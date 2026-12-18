@@ -1,0 +1,28 @@
+# Credentials and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependencies and build output
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Runtime agent state (curated runs/ evidence is intentionally not ignored)
+.omega/
+.nightshift-proof-state/
+.worktrees/
+*.tmp
+
+# Logs and caches outside curated run exports
+.npm/
+.cache/
+
+# OS/editor files
+.DS_Store
+.vscode/
+.idea/

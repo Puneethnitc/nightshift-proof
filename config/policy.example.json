@@ -1,0 +1,81 @@
+{
+  "schema": "nightshift-proof/policy-v1",
+  "policyVersion": "1.0.0",
+  "defaultDecision": "NEEDS_HUMAN",
+  "repository": {
+    "owner": "your-github-owner",
+    "name": "your-target-repo",
+    "baseBranch": "main"
+  },
+  "limits": {
+    "repairConcurrency": 1,
+    "maxAttemptsPerWorkItem": 2,
+    "maxChangedFiles": 3,
+    "maxChangedLines": 120,
+    "tirionTimeoutSeconds": 600,
+    "tirionMaxModelRequests": 20,
+    "verificationTimeoutSeconds": 600
+  },
+  "paths": {
+    "allowed": [
+      "src/**"
+    ],
+    "forbidden": [
+      ".github/**",
+      ".env*",
+      "**/*secret*",
+      "**/*credential*",
+      "**/migrations/**",
+      "**/infra/**",
+      "**/terraform/**",
+      "**/k8s/**",
+      "package.json",
+      "package-lock.json",
+      "pnpm-lock.yaml",
+      "yarn.lock",
+      "sonar-project.properties",
+      "nightshift-proof/**"
+    ]
+  },
+  "verification": {
+    "commands": [
+      {
+        "id": "tests",
+        "display": "npm test -- --runInBand",
+        "argv": [
+          "npm",
+          "test",
+          "--",
+          "--runInBand"
+        ],
+        "required": true,
+        "timeoutSeconds": 300
+      }
+    ],
+    "requireCandidateCommit": true,
+    "requireFreshVerificationWorktree": true,
+    "requireMatchingSonarAnalysisSha": true,
+    "requireTargetIssueResolution": true,
+    "pendingOrUnknownFailsClosed": true
+  },
+  "publication": {
+    "draftOnly": true,
+    "allowAutoMerge": false,
+    "allowDirectMainPush": false,
+    "requireEvidenceManifest": true,
+    "requireRemoteReconciliation": true,
+    "singleWriterLease": true
+  },
+  "rules": [
+    {
+      "sonarRuleKey": "REPLACE_WITH_TESTED_RULE_KEY",
+      "enabled": false,
+      "allowedPathPatterns": [
+        "src/**"
+      ],
+      "maxChangedFiles": 2,
+      "maxChangedLines": 40,
+      "notes": "Enable only after a real issue and remediation path have been tested. Unknown rules are always denied."
+    }
+  ]
+}

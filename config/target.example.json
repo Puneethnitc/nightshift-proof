@@ -1,0 +1,36 @@
+{
+  "schema": "nightshift-proof/target-v1",
+  "repository": {
+    "owner": "your-github-owner",
+    "name": "your-target-repo",
+    "baseBranch": "main",
+    "localCheckout": "/absolute/path/to/owned/target/checkout"
+  },
+  "sonarqube": {
+    "organization": "your-organization-key",
+    "projectKey": "your-target-project-key",
+    "baseUrl": "https://sonarcloud.io"
+  },
+  "verification": {
+    "install": null,
+    "commands": [
+      {
+        "id": "tests",
+        "display": "npm test -- --runInBand",
+        "argv": [
+          "npm",
+          "test",
+          "--",
+          "--runInBand"
+        ],
+        "timeoutSeconds": 300
+      }
+    ]
+  },
+  "run": {
+    "scanIntervalSeconds": 900,
+    "durationHours": 6,
+    "maxAttemptsPerWorkItem": 2,
+    "maxNewPullRequests": 5
+  }
+}
