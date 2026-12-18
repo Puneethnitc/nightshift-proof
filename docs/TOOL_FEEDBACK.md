@@ -16,3 +16,17 @@
 - `npm run typecheck` completed with exit code 0. `npm run format` completed with exit code 0 and formatted 14 files. The first lint pass found one unused destructured variable in the ledger hash helper; it was replaced with explicit key filtering, with no behavior redesign.
 - Earlier execution time limits interrupted the run after the 11-test pass but before formatting and the aggregate check. The final verification pass was resumed without adding features or starting later phases.
 - Final `npm run check` completed with exit code 0: Prettier check, ESLint, TypeScript typecheck, build, and all 11 tests passed.
+
+## Phase 2A supervised Tirion adapter and live smoke
+
+- Seven deterministic stand-in tests were added for patch/base binding, argument/stdin/environment safety, publisher and unsafe-loader rejection, invalid results, interrupted worktrees, forbidden paths, diff bounds, and timeout capture. A stand-in mismatch was corrected after comparing it with real Tirion `result-json`: `outcome` is an object whose `status` becomes the receipt outcome. `npm run check` passes with 18 tests.
+- The first live repair attempt failed closed before Tirion started because this host cannot enforce Omega's `egress` network mode with restricted unprivileged user namespaces. No code changed. The controlled-target retry explicitly used `network: "full"` and `confineShell: "off"`; this is a host limitation, not a claim of full sandbox isolation.
+- Real Tirion session `sess_635d49aefdd676db` completed successfully in Omega subagent session `subagent_session_cc18f3c6-a759-4580-9e13-a12d3e6166c7`. It changed only Morgan issue `AaKJ47iBvqd8CN3Eg_tF` (`javascript:S7773`) from `parseFloat(line)` to `Number.parseFloat(line)` at `test/morgan.js:826`.
+- Candidate `a01015d2b4684bcbcf8e9263d2c31fbde6c4b63f` is bound to base `b1272e70812dbc504321eeb5a43d14b0822c150d`; the patch has SHA-256 `0b6d7931b2a9f62ebb5dc13b1fbfb551ef8e0ebfc50f95a29156af16ffdd51ea` and exactly one insertion plus one deletion in one file.
+- A separate fresh verification worktree was checked out at the immutable candidate and initially verified clean. `npm test` passed 95 + 6 tests and `npm run lint` passed. The candidate was not pushed and no PR was created. Curated public-safe evidence is in `docs/evidence/phase2a-live-smoke.json` and `docs/evidence/phase2a-candidate.patch`.
+
+## Phase 2A deterministic adapter evidence
+
+- Added seven focused integration tests using a clearly labeled deterministic Tirion stand-in and temporary Git repositories. They cover argument/stdin/environment safety, result and session capture, exact patch/base/candidate binding, publisher and unsafe environment rejection, invalid results, existing-worktree preservation, forbidden paths, diff bounds, and supervised timeout classification.
+- The tests exposed a concrete Omega `LocalSandbox` behavior: its command allowlist rejects child-level `PATH` and `HOME` overrides. Removing those two overrides fixed stand-in startup; explicit task-specific environment values and host publisher-secret exclusion remain tested.
+- `npm run format && npm run check` completed with exit code 0: formatting, ESLint, TypeScript typecheck, build, and all 18 tests passed. No live model, SonarQube, GitHub, push, or PR operation was used; the real Tirion smoke test remains for the operator.

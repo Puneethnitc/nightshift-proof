@@ -1,0 +1,50 @@
+{
+  "schema": "nightshift-proof/phase-evidence-v1",
+  "phase": "2A-live-smoke",
+  "capturedAt": "2026-12-18T18:09:45Z",
+  "source": {
+    "repository": "https://github.com/Puneethnitc/nightshift-target-morgan",
+    "sonarProjectKey": "Puneethnitc_nightshift-target-morgan",
+    "issueKey": "AaKJ47iBvqd8CN3Eg_tF",
+    "rule": "javascript:S7773",
+    "component": "test/morgan.js",
+    "baseSha": "b1272e70812dbc504321eeb5a43d14b0822c150d"
+  },
+  "tirion": {
+    "version": "0.5.0.983+a793bae22837",
+    "sessionId": "sess_635d49aefdd676db",
+    "outcome": "completed",
+    "exitClassification": "success",
+    "exitCode": 0,
+    "omegaSubagentSessionId": "subagent_session_cc18f3c6-a759-4580-9e13-a12d3e6166c7",
+    "startedAt": "2026-12-18T17:58:20.003Z",
+    "finishedAt": "2026-12-18T18:02:42.574Z"
+  },
+  "candidate": {
+    "sha": "a01015d2b4684bcbcf8e9263d2c31fbde6c4b63f",
+    "patchSha256": "0b6d7931b2a9f62ebb5dc13b1fbfb551ef8e0ebfc50f95a29156af16ffdd51ea",
+    "files": ["test/morgan.js"],
+    "additions": 1,
+    "deletions": 1,
+    "change": "- var ms = parseFloat(line)\n+ var ms = Number.parseFloat(line)"
+  },
+  "verification": {
+    "freshWorktreeAtCandidate": true,
+    "initialWorktreeClean": true,
+    "commands": [
+      { "command": "npm test", "exitCode": 0, "result": "95 + 6 tests passed" },
+      { "command": "npm run lint", "exitCode": 0, "result": "passed" }
+    ],
+    "publication": "NONE - local candidate only; no push or PR"
+  },
+  "environment": {
+    "network": "full",
+    "confineShell": "off",
+    "reason": "This host cannot enforce Omega egress allowlists or local shell confinement because unprivileged user namespaces are restricted. The earlier egress run failed closed before Tirion started. The successful controlled-target run used explicit full network access and a minimal filtered environment."
+  },
+  "limitations": [
+    "This is a live repair smoke test, not the qualifying six-hour run.",
+    "Morgan dependency audit warnings predate the candidate and were outside the allowed repair lane.",
+    "Tests and lint provide evidence, not a formal proof of correctness."
+  ]
+}

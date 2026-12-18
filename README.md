@@ -2,7 +2,7 @@
 
 > Autonomous repository maintenance with receipts.
 
-**Status:** Phase 1 complete — the real Omega walking workflow, durable checkpoint/resume, evidence ledger, fake adapters, and deterministic reports pass all 11 tests plus formatting, lint, and type checking. Real Tirion/SonarQube/GitHub repair integration is next; no live repair or six-hour run has been claimed yet.
+**Status:** Phase 2A complete — the Omega walking workflow, durable checkpoint/resume, evidence ledger, and supervised headless Tirion adapter pass all 18 tests plus formatting, lint, and type checking. A real Tirion repair produced a one-line Morgan candidate that passed 101 tests and lint in a fresh worktree. SonarQube-driven discovery, candidate analysis, and GitHub publication are next; no six-hour run has been claimed yet.
 
 NightShift Proof is a focused entry for the WeMakeDevs Night Shift hackathon. An Omega agent crew reads real SonarQube Cloud issues, selects only low-risk work, delegates each fix to Tirion's headless coding agent in an isolated Git worktree, independently verifies the result, and opens a draft pull request only when every release gate passes.
 
