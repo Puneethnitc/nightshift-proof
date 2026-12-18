@@ -25,8 +25,23 @@
 - Candidate `a01015d2b4684bcbcf8e9263d2c31fbde6c4b63f` is bound to base `b1272e70812dbc504321eeb5a43d14b0822c150d`; the patch has SHA-256 `0b6d7931b2a9f62ebb5dc13b1fbfb551ef8e0ebfc50f95a29156af16ffdd51ea` and exactly one insertion plus one deletion in one file.
 - A separate fresh verification worktree was checked out at the immutable candidate and initially verified clean. `npm test` passed 95 + 6 tests and `npm run lint` passed. The candidate was not pushed and no PR was created. Curated public-safe evidence is in `docs/evidence/phase2a-live-smoke.json` and `docs/evidence/phase2a-candidate.patch`.
 
+## Phase 3A/3B live discovery and exact-head analysis
+
+- The read-only SonarQube client uses HTTP Basic token authentication, bounded pagination/timeouts, schema validation, and token redaction. The Morgan policy allows only `javascript:S7773` in `test/morgan.js` with a one-file/two-line limit; every other finding defaults to `NEEDS_HUMAN`.
+- Live `npm run scan` discovered 19 issues: 4 allowed and 15 denied. A real bug was found when the checkout was on a candidate branch: Scout initially used its HEAD instead of the configured base. A regression fix/test now resolves `master` explicitly; the verified scan used base `38c189bb7a039f53f3dbad0c218d9d49a5c14772`. The full suite now has 24 passing tests.
+- Standalone branch Automatic Analysis did not analyze the candidate. A draft pending-verification PR was created for the analysis-order spike, but Automatic Analysis did not produce a PR result. Explicit CI-based PR analysis was therefore configured. The first CI scan failed because Automatic Analysis was still enabled; it was disabled only for the target, not for the orchestrator.
+- CI setup initially introduced two `master` gate failures: an unpinned action and unlocked dependency installation. These were fixed without suppression: all three actions are pinned to full commit SHAs, the SonarQube action uses v8.0.0 with signature verification support, `package-lock.json` is tracked, and CI runs `npm ci --ignore-scripts`. The unnecessary legacy Node matrix was disabled on the fork.
+- [Draft PR #1](https://github.com/Puneethnitc/nightshift-target-morgan/pull/1) now has candidate `7daa3ecac6cae5bd1666264a688ae1068bab87c7`, base `38c189bb7a039f53f3dbad0c218d9d49a5c14772`, real Tirion session `sess_635d49aefdd676db`, successful [test/lint/SonarQube CI](https://github.com/Puneethnitc/nightshift-target-morgan/actions/runs/50366867769), and exact-head PR quality gate `OK`. The PR issue query returned zero open issues and the targeted issue is absent. Target `master` also returns `OK`. The PR remains a draft and is not merged.
+- Public-safe receipts are in `docs/evidence/phase3a-live-discovery.json` and `docs/evidence/pr1-verification.json`.
+
 ## Phase 2A deterministic adapter evidence
 
 - Added seven focused integration tests using a clearly labeled deterministic Tirion stand-in and temporary Git repositories. They cover argument/stdin/environment safety, result and session capture, exact patch/base/candidate binding, publisher and unsafe environment rejection, invalid results, existing-worktree preservation, forbidden paths, diff bounds, and supervised timeout classification.
 - The tests exposed a concrete Omega `LocalSandbox` behavior: its command allowlist rejects child-level `PATH` and `HOME` overrides. Removing those two overrides fixed stand-in startup; explicit task-specific environment values and host publisher-secret exclusion remain tested.
 - `npm run format && npm run check` completed with exit code 0: formatting, ESLint, TypeScript typecheck, build, and all 18 tests passed. No live model, SonarQube, GitHub, push, or PR operation was used; the real Tirion smoke test remains for the operator.
+
+## Phase 3A read-only SonarQube discovery
+
+- Added a strict `api/issues/search` client with explicit SonarQube Cloud base URL, call-time environment token, HTTP Basic authentication (`token:`), bounded timeout/page limits, and parsed responses. Mocked tests cover success, paging and page refusal, malformed data, timeout, HTTP/fetch failures, and token redaction.
+- Added real-issue Scout conversion with configured target Git HEAD binding, deterministic default-denied Morgan policy, and typed Planner work orders. Only `javascript:S7773` in `test/morgan.js` can be ALLOWed, with a one-file/two-changed-line budget.
+- Added safe target/policy configuration and a sanitized `npm run scan` CLI. It prints counts and candidate decisions only; it does not write analysis, query candidate gates, call a model, or publish to GitHub. The live read-only scan remains an operator action.

@@ -1,0 +1,37 @@
+{
+  "schema": "nightshift-proof/target-v1",
+  "repository": {
+    "owner": "Puneethnitc",
+    "name": "nightshift-target-morgan",
+    "baseBranch": "master",
+    "localCheckout": "/mnt/storage/nightshift-target-morgan"
+  },
+  "sonarqube": {
+    "organization": "puneethnitc",
+    "projectKey": "Puneethnitc_nightshift-target-morgan",
+    "baseUrl": "https://sonarcloud.io"
+  },
+  "verification": {
+    "install": null,
+    "commands": [
+      {
+        "id": "tests",
+        "display": "npm test",
+        "argv": ["npm", "test"],
+        "timeoutSeconds": 300
+      },
+      {
+        "id": "lint",
+        "display": "npm run lint",
+        "argv": ["npm", "run", "lint"],
+        "timeoutSeconds": 300
+      }
+    ]
+  },
+  "run": {
+    "scanIntervalSeconds": 900,
+    "durationHours": 6,
+    "maxAttemptsPerWorkItem": 2,
+    "maxNewPullRequests": 0
+  }
+}

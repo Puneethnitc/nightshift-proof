@@ -1,0 +1,37 @@
+{
+  "schema": "nightshift-proof/phase-evidence-v1",
+  "phase": "3B-exact-head-pr-verification",
+  "pullRequest": "https://github.com/Puneethnitc/nightshift-target-morgan/pull/1",
+  "state": "OPEN_DRAFT_NOT_MERGED",
+  "sourceIssueKey": "AaKJ47iBvqd8CN3Eg_tF",
+  "rule": "javascript:S7773",
+  "tirionSessionId": "sess_635d49aefdd676db",
+  "baseSha": "38c189bb7a039f53f3dbad0c218d9d49a5c14772",
+  "candidateSha": "7daa3ecac6cae5bd1666264a688ae1068bab87c7",
+  "githubActions": {
+    "run": "https://github.com/Puneethnitc/nightshift-target-morgan/actions/runs/50366867769",
+    "status": "success",
+    "tests": "passed",
+    "lint": "passed"
+  },
+  "sonarqube": {
+    "projectKey": "Puneethnitc_nightshift-target-morgan",
+    "pullRequest": "1",
+    "analysisDate": "2026-12-18T19:02:25+0000",
+    "analyzedSha": "7daa3ecac6cae5bd1666264a688ae1068bab87c7",
+    "qualityGate": "OK",
+    "bugs": 0,
+    "vulnerabilities": 0,
+    "codeSmells": 0,
+    "openIssuesInPrAnalysis": 0,
+    "targetIssuePresent": false
+  },
+  "targetMainQualityGate": "OK",
+  "analysisMethod": "CI-based PR analysis after disabling conflicting Automatic Analysis for the target only",
+  "actionsPinnedToFullSha": true,
+  "lockedDependencyInstall": "npm ci --ignore-scripts",
+  "limitations": [
+    "The Tirion patch was rebased without semantic changes while CI was configured; the receipt names the final analyzed SHA.",
+    "This is one verified vertical slice, not the qualifying six-hour unattended run."
+  ]
+}

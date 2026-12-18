@@ -1,0 +1,27 @@
+{
+  "schema": "nightshift-proof/phase-evidence-v1",
+  "phase": "3A-live-read-only-discovery",
+  "command": "npm run scan",
+  "exitCode": 0,
+  "projectKey": "Puneethnitc_nightshift-target-morgan",
+  "branch": "master",
+  "baseSha": "38c189bb7a039f53f3dbad0c218d9d49a5c14772",
+  "discovered": 19,
+  "allowed": 4,
+  "needsHuman": 15,
+  "allowedRule": "javascript:S7773",
+  "allowedComponent": "test/morgan.js",
+  "allowedIssueKeys": [
+    "AaKJ47iBvqd8CN3Eg_tE",
+    "AaKJ47iBvqd8CN3Eg_tF",
+    "AaKJ47iBvqd8CN3Eg_tG",
+    "AaKJ47iBvqd8CN3Eg_tH"
+  ],
+  "policy": {
+    "maxChangedFiles": 1,
+    "maxChangedLines": 2,
+    "defaultDecision": "NEEDS_HUMAN"
+  },
+  "regressionCheck": "The checkout remained on the candidate branch, but Scout correctly resolved the configured master base SHA.",
+  "secretHandling": "HTTP Basic token authentication was used; no token was printed."
+}

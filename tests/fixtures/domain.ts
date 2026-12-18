@@ -18,8 +18,12 @@ export function source(issueKey = "AX-1"): SourceIssue {
     rule: "typescript:S101",
     component: "src/example.ts",
     message: "Untrusted issue text remains data",
+    severity: "MAJOR",
+    line: 1,
+    status: "OPEN",
     issueUrl: `https://example.test/issues/${issueKey}`,
     baseSha: BASE_SHA,
+    queriedAt: START,
   };
 }
 

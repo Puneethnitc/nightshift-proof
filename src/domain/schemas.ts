@@ -11,8 +11,12 @@ const source = z.strictObject({
   rule: z.string().min(1),
   component: z.string().min(1),
   message: z.string(),
+  severity: z.string().min(1),
+  line: z.int().positive().optional(),
+  status: z.string().min(1),
   issueUrl: z.url(),
   baseSha: gitSha,
+  queriedAt: timestamp,
 });
 export const PolicyDecisionSchema = z.strictObject({
   schema: z.literal("nightshift-proof/policy-decision-v1"),

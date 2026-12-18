@@ -1,0 +1,79 @@
+{
+  "schema": "nightshift-proof/policy-v1",
+  "policyVersion": "3A.0.0",
+  "defaultDecision": "NEEDS_HUMAN",
+  "repository": {
+    "owner": "Puneethnitc",
+    "name": "nightshift-target-morgan",
+    "baseBranch": "master"
+  },
+  "limits": {
+    "repairConcurrency": 1,
+    "maxAttemptsPerWorkItem": 2,
+    "maxChangedFiles": 1,
+    "maxChangedLines": 2,
+    "tirionTimeoutSeconds": 600,
+    "tirionMaxModelRequests": 20,
+    "verificationTimeoutSeconds": 600
+  },
+  "paths": {
+    "allowed": ["test/morgan.js"],
+    "forbidden": [
+      ".github/**",
+      ".env*",
+      "**/*secret*",
+      "**/*credential*",
+      "**/migrations/**",
+      "**/infra/**",
+      "**/terraform/**",
+      "**/k8s/**",
+      "package.json",
+      "package-lock.json",
+      "pnpm-lock.yaml",
+      "yarn.lock",
+      "sonar-project.properties",
+      "nightshift-proof/**"
+    ]
+  },
+  "verification": {
+    "commands": [
+      {
+        "id": "tests",
+        "display": "npm test",
+        "argv": ["npm", "test"],
+        "required": true,
+        "timeoutSeconds": 300
+      },
+      {
+        "id": "lint",
+        "display": "npm run lint",
+        "argv": ["npm", "run", "lint"],
+        "required": true,
+        "timeoutSeconds": 300
+      }
+    ],
+    "requireCandidateCommit": true,
+    "requireFreshVerificationWorktree": true,
+    "requireMatchingSonarAnalysisSha": true,
+    "requireTargetIssueResolution": true,
+    "pendingOrUnknownFailsClosed": true
+  },
+  "publication": {
+    "draftOnly": true,
+    "allowAutoMerge": false,
+    "allowDirectMainPush": false,
+    "requireEvidenceManifest": true,
+    "requireRemoteReconciliation": true,
+    "singleWriterLease": true
+  },
+  "rules": [
+    {
+      "sonarRuleKey": "javascript:S7773",
+      "enabled": true,
+      "allowedPathPatterns": ["test/morgan.js"],
+      "maxChangedFiles": 1,
+      "maxChangedLines": 2,
+      "notes": "Phase 3A discovery and planning only; every other rule and path needs a human."
+    }
+  ]
+}

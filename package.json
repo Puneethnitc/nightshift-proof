@@ -10,6 +10,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "scan": "npm run build && node dist/src/scan.js",
     "test": "npm run build && node --test dist/tests/*/*.test.js",
     "lint": "eslint src tests --max-warnings=0",
     "format": "prettier --write src tests eslint.config.js package.json package-lock.json tsconfig.json tsconfig.build.json",
