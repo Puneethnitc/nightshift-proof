@@ -2,7 +2,7 @@
 
 > Autonomous repository maintenance with receipts.
 
-**Status:** architecture and execution blueprint — implementation has not started yet.
+**Status:** Phase 1 complete — the real Omega walking workflow, durable checkpoint/resume, evidence ledger, fake adapters, and deterministic reports pass all 11 tests plus formatting, lint, and type checking. Real Tirion/SonarQube/GitHub repair integration is next; no live repair or six-hour run has been claimed yet.
 
 NightShift Proof is a focused entry for the WeMakeDevs Night Shift hackathon. An Omega agent crew reads real SonarQube Cloud issues, selects only low-risk work, delegates each fix to Tirion's headless coding agent in an isolated Git worktree, independently verifies the result, and opens a draft pull request only when every release gate passes.
 
@@ -96,4 +96,13 @@ Do not commit credentials, raw unredacted worker transcripts, employer code, or 
 
 ## Quickstart
 
-Implementation commands will be added by the Tirion-led build. The intended prerequisites are Node.js 22.18+, Git, Tirion, Omega 1.5.x, a model provider, GitHub CLI, and SonarQube Cloud. See the [build plan](docs/04_BUILD_PLAN.md) for the first executable milestone.
+Prerequisites: Node.js 22.18+, Git, Tirion, Omega 1.5.x, a model provider, GitHub CLI, and SonarQube Cloud for live phases.
+
+```bash
+npm ci --ignore-scripts
+npm run check
+```
+
+The current suite runs the real Omega engine with explicitly labeled fake external adapters. It does not require credentials and is not presented as live repair evidence. See the [build plan](docs/04_BUILD_PLAN.md) for upcoming live-integration milestones and [tool feedback](docs/TOOL_FEEDBACK.md) for actual implementation evidence.
+
+The selected live target candidate is [Puneethnitc/nightshift-target-morgan](https://github.com/Puneethnitc/nightshift-target-morgan), an MIT-licensed Express Morgan fork with 101 passing tests. The initial policy lane is restricted to four genuine `javascript:S7773` findings in `test/morgan.js`; other rule classes remain denied.
