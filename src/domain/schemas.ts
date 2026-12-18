@@ -23,20 +23,39 @@ export const PolicyDecisionSchema = z.strictObject({
   decision: z.enum(["ALLOW", "NEEDS_HUMAN"]),
   reasons: z.array(z.string().min(1)),
 });
-export const CheckReceiptSchema = z.strictObject({
-  schema: z.literal("nightshift-proof/check-receipt-v1"),
-  id: z.string().min(1),
-  commandDisplay: z.string().min(1),
-  argv: z.array(z.string()).min(1),
-  candidateSha: gitSha,
-  startedAt: timestamp,
-  finishedAt: timestamp,
-  exitCode: z.int(),
-  status: z.enum(["PASSED", "FAILED"]),
-  freshWorktree: z.boolean(),
-  executor: z.enum(["PROCESS", "TEST_FAKE"]),
-  outputSha256: sha256.optional(),
-});
+export const CheckReceiptSchema = z
+  .strictObject({
+    schema: z.literal("nightshift-proof/check-receipt-v1"),
+    id: z.string().min(1),
+    commandDisplay: z.string().min(1),
+    argv: z.array(z.string()).min(1),
+    candidateSha: gitSha,
+    startedAt: timestamp,
+    finishedAt: timestamp,
+    exitCode: z.int(),
+    status: z.enum(["PASSED", "FAILED"]),
+    freshWorktree: z.boolean(),
+    executor: z.enum(["PROCESS", "TEST_FAKE"]),
+    outputSha256: sha256.optional(),
+    outputArtifact: z.string().min(1).optional(),
+  })
+  .superRefine((check, context) => {
+    if (check.status === "PASSED" && check.exitCode !== 0) {
+      context.addIssue({
+        code: "custom",
+        message: "A nonzero process exit cannot pass",
+      });
+    }
+    if (
+      check.executor === "PROCESS" &&
+      (!check.outputSha256 || !check.outputArtifact)
+    ) {
+      context.addIssue({
+        code: "custom",
+        message: "Process checks require a hashed output artifact",
+      });
+    }
+  });
 export const WorkOrderSchema = z.strictObject({
   schema: z.literal("nightshift-proof/work-order-v1"),
   workItemId,

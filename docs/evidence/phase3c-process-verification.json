@@ -1,0 +1,40 @@
+{
+  "schema": "nightshift-proof/phase-evidence-v1",
+  "phase": "3C-independent-process-verification",
+  "candidateSha": "7daa3ecac6cae5bd1666264a688ae1068bab87c7",
+  "baseSha": "38c189bb7a039f53f3dbad0c218d9d49a5c14772",
+  "workItemId": "issue-b1c49ab17bedef04a73e0d0f6b39702f2f5295fe860c1b9ec7a87b48d86ee15d",
+  "freshDetachedWorktree": true,
+  "initialHeadAndCleanStateVerified": true,
+  "executor": "PROCESS",
+  "receipts": [
+    {
+      "id": "install",
+      "commandDisplay": "npm ci --ignore-scripts",
+      "status": "PASSED",
+      "exitCode": 0,
+      "outputSha256": "4befaeb4593b6b004098279eebe5e4c1fc49074a59921abdbaec0f47525bbfa0"
+    },
+    {
+      "id": "tests",
+      "commandDisplay": "npm test",
+      "status": "PASSED",
+      "exitCode": 0,
+      "outputSha256": "5df1e76da9150d7b8fa17b01b85a5e380df723c619c08e833bd780e3a9c46261"
+    },
+    {
+      "id": "lint",
+      "commandDisplay": "npm run lint",
+      "status": "PASSED",
+      "exitCode": 0,
+      "outputSha256": "b3807698c614c1ac12e051e8b0eb6718da36d8488fdd4db1b344983059dc0864"
+    }
+  ],
+  "suite": {
+    "command": "npm run check",
+    "exitCode": 0,
+    "testsPassed": 31,
+    "testsFailed": 0
+  },
+  "notes": "Every receipt binds the command, timestamps, candidate SHA, actual process result, and sanitized output artifact. Commands that fail or cannot spawn cannot produce PASSED receipts."
+}

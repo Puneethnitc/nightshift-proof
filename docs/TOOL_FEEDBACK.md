@@ -34,11 +34,21 @@
 - [Draft PR #1](https://github.com/Puneethnitc/nightshift-target-morgan/pull/1) now has candidate `7daa3ecac6cae5bd1666264a688ae1068bab87c7`, base `38c189bb7a039f53f3dbad0c218d9d49a5c14772`, real Tirion session `sess_635d49aefdd676db`, successful [test/lint/SonarQube CI](https://github.com/Puneethnitc/nightshift-target-morgan/actions/runs/50366867769), and exact-head PR quality gate `OK`. The PR issue query returned zero open issues and the targeted issue is absent. Target `master` also returns `OK`. The PR remains a draft and is not merged.
 - Public-safe receipts are in `docs/evidence/phase3a-live-discovery.json` and `docs/evidence/pr1-verification.json`.
 
+## Phase 3C independent process verification
+
+- `VerifierAdapter` requires an immutable candidate, creates a fresh detached worktree outside the target, verifies exact HEAD/clean state, and executes only configured argv commands. It captures timestamps, actual exit codes, bounded redacted output artifacts/digests, `freshWorktree: true`, and `executor: PROCESS`; failed/unspawned commands cannot yield a pass.
+- Seven focused tests cover successful fresh verification, failing and unspawned commands, missing/unknown candidates, existing path refusal, timeout, and bounded secret redaction. The full suite now has 31 passing tests.
+- Live verification of PR candidate `7daa3ecac6cae5bd1666264a688ae1068bab87c7` produced passing `PROCESS` receipts for `npm ci --ignore-scripts`, `npm test`, and `npm run lint`, all at that exact SHA. Public-safe receipt hashes are in `docs/evidence/phase3c-process-verification.json`.
+
 ## Phase 2A deterministic adapter evidence
 
 - Added seven focused integration tests using a clearly labeled deterministic Tirion stand-in and temporary Git repositories. They cover argument/stdin/environment safety, result and session capture, exact patch/base/candidate binding, publisher and unsafe environment rejection, invalid results, existing-worktree preservation, forbidden paths, diff bounds, and supervised timeout classification.
 - The tests exposed a concrete Omega `LocalSandbox` behavior: its command allowlist rejects child-level `PATH` and `HOME` overrides. Removing those two overrides fixed stand-in startup; explicit task-specific environment values and host publisher-secret exclusion remain tested.
 - `npm run format && npm run check` completed with exit code 0: formatting, ESLint, TypeScript typecheck, build, and all 18 tests passed. No live model, SonarQube, GitHub, push, or PR operation was used; the real Tirion smoke test remains for the operator.
+
+## Phase 3C independent process verification
+
+- Added a real argv-only process verifier with exact-candidate detached worktrees, locked installation, fail-closed existing paths, bounded timeouts, and hashed redacted output artifacts. Temporary-Git negative controls cover failed, missing, stale, unspawned, and timed-out commands; no SonarQube gate lookup, GitHub publishing, or model calls were added.
 
 ## Phase 3A read-only SonarQube discovery
 

@@ -12,7 +12,12 @@
     "baseUrl": "https://sonarcloud.io"
   },
   "verification": {
-    "install": null,
+    "install": {
+      "id": "install",
+      "display": "npm ci --ignore-scripts",
+      "argv": ["npm", "ci", "--ignore-scripts"],
+      "timeoutSeconds": 300
+    },
     "commands": [
       {
         "id": "tests",

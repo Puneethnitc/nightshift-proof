@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { z } from "zod";
 
-const command = z.strictObject({
+export const VerificationCommandSchema = z.strictObject({
   id: z.string().min(1),
   display: z.string().min(1),
   argv: z.array(z.string().min(1)).min(1),
@@ -22,8 +22,8 @@ export const TargetConfigSchema = z.strictObject({
     baseUrl: z.url(),
   }),
   verification: z.strictObject({
-    install: z.null(),
-    commands: z.array(command).min(1),
+    install: VerificationCommandSchema,
+    commands: z.array(VerificationCommandSchema).min(1),
   }),
   run: z.strictObject({
     scanIntervalSeconds: z.int().positive(),
@@ -52,7 +52,9 @@ export const PolicyConfigSchema = z.strictObject({
     forbidden: z.array(z.string().min(1)),
   }),
   verification: z.strictObject({
-    commands: z.array(command.extend({ required: z.boolean() })).min(1),
+    commands: z
+      .array(VerificationCommandSchema.extend({ required: z.boolean() }))
+      .min(1),
     requireCandidateCommit: z.literal(true),
     requireFreshVerificationWorktree: z.literal(true),
     requireMatchingSonarAnalysisSha: z.literal(true),
@@ -79,6 +81,7 @@ export const PolicyConfigSchema = z.strictObject({
   ),
 });
 
+export type VerificationCommand = z.infer<typeof VerificationCommandSchema>;
 export type TargetConfig = z.infer<typeof TargetConfigSchema>;
 export type PolicyConfig = z.infer<typeof PolicyConfigSchema>;
 
