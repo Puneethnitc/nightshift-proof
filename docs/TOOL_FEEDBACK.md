@@ -40,6 +40,12 @@
 - Seven focused tests cover successful fresh verification, failing and unspawned commands, missing/unknown candidates, existing path refusal, timeout, and bounded secret redaction. The full suite now has 31 passing tests.
 - Live verification of PR candidate `7daa3ecac6cae5bd1666264a688ae1068bab87c7` produced passing `PROCESS` receipts for `npm ci --ignore-scripts`, `npm test`, and `npm run lint`, all at that exact SHA. Public-safe receipt hashes are in `docs/evidence/phase3c-process-verification.json`.
 
+## Phase 3D exact-head SonarQube PR verification
+
+- Added bounded, read-only PR polling with exact candidate SHA and `OK` gate requirements, PR-scoped source-issue absence checks, strict response validation, and token redaction. Evidence uses the API `pullRequestId` (alongside its required `analysisDate`) as `analysisId`; stale/other-SHA analyses, non-OK gates, present target issues, timeouts, malformed data, and API errors fail closed.
+- Added `npm run verify-pr -- <pull-request> <candidate-sha> <source-issue-key> [target-config]` for operator checks such as PR 1. Mocked fetch tests cover success/polling and all required failure classes; no GitHub publishing or live model calls were added.
+- Live check caught a real API contract mismatch: `api/project_pull_requests/list` requires the `project` query parameter, not `projectKey` (HTTP 400 otherwise). After fixing the parameter and tightening the test assertion, live verification of PR 1 succeeded: exact candidate SHA `7daa3ecac6cae5bd1666264a688ae1068bab87c7`, gate `OK`, target issue resolved, `analysisId` `b14d5fec-6820-4cd6-b9dd-6dc2792ff767`. Full suite: 38/38. Public-safe receipt: `docs/evidence/phase3d-pr-verification.json`.
+
 ## Phase 2A deterministic adapter evidence
 
 - Added seven focused integration tests using a clearly labeled deterministic Tirion stand-in and temporary Git repositories. They cover argument/stdin/environment safety, result and session capture, exact patch/base/candidate binding, publisher and unsafe environment rejection, invalid results, existing-worktree preservation, forbidden paths, diff bounds, and supervised timeout classification.

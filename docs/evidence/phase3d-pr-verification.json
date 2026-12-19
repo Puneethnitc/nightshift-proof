@@ -1,0 +1,34 @@
+{
+  "schema": "nightshift-proof/phase-evidence-v1",
+  "phase": "3D-exact-head-pr-verification",
+  "verifiedAt": "2026-12-19",
+  "pullRequest": {
+    "number": 1,
+    "url": "https://github.com/Puneethnitc/nightshift-target-morgan/pull/1",
+    "state": "DRAFT_UNMERGED"
+  },
+  "candidateSha": "7daa3ecac6cae5bd1666264a688ae1068bab87c7",
+  "sonarqube": {
+    "analysisId": "b14d5fec-6820-4cd6-b9dd-6dc2792ff767",
+    "analyzedSha": "7daa3ecac6cae5bd1666264a688ae1068bab87c7",
+    "qualityGate": "OK",
+    "targetIssueResolved": true,
+    "projectUrl": "https://sonarcloud.io/dashboard?id=Puneethnitc_nightshift-target-morgan&pullRequest=1"
+  },
+  "failClosedCoverage": [
+    "wrong or stale analyzed SHA",
+    "missing configured PR",
+    "PENDING/NONE/ERROR gate",
+    "target issue still present",
+    "malformed response",
+    "request timeout",
+    "API/HTTP error",
+    "token redaction"
+  ],
+  "apiContractNote": "api/project_pull_requests/list requires the 'project' parameter (not 'projectKey'); verified live. The endpoint exposes pullRequestId (UUID) and analysisDate, not the internal analysis key, so analysisId is bound to that UUID.",
+  "suite": {
+    "command": "npm run check",
+    "testsPassed": 38,
+    "testsFailed": 0
+  }
+}
