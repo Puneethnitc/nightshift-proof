@@ -90,3 +90,56 @@ Each entry must record:
 - Do not commit `.env`, tokens, raw sessions, or unredacted logs.
 - Unprivileged user namespaces are restricted on this host; do not claim
   stronger sandboxing/egress isolation than is actually available.
+
+---
+
+## 2026-12-19 — Phase 4: idempotent GitHub draft-PR publisher
+
+### Steps performed
+
+1. Wrote `docs/09_PUBLISHER_DESIGN.md` defining the publisher contract,
+   safety invariants, production adapters, and required test cases.
+2. Launched Tirion headless for Phase 4. First launch was accidentally given a
+   1-second shell timeout and was killed immediately (no file changes). Second
+   launch ran for the full 20-minute limit but produced no tool calls or file
+   changes because the provider repeatedly stalled on stream reconnect
+   (`moonshotai/kimi-k3.1-pro`).
+3. Implemented `src/workflow/github-publisher.ts` directly:
+   - `GitHubPublisher` implementing `PublishAdapter` (`receiptKind = REAL`)
+   - `GitHubRestRemote` (fetch-based GitHub REST, timeout, token redaction)
+   - `GitCliPusher` (argv-only push, auth via `GIT_CONFIG_*` env, no force,
+     refuses base/non-nightshift branches)
+   - `resolveGitHubToken` (valid env token or `gh auth token`; rejects
+     placeholder values)
+4. Added `tests/integration/github-publisher.test.ts` with 16 tests covering all
+   12 required design cases plus token/redaction/push-guard negatives.
+5. Ran `npm run format && npm run check` → **54/54 tests pass**.
+6. Ran a read-only live check of `GitHubRestRemote` against the target repo:
+   - branch `nightshift/analysis-spike-a01015` resolves to
+     `7daa3ecac6cae5bd1666264a688ae1068bab87c7`
+   - PR #1 is `draft`, `open`, head/base match, and has **no** publication
+     marker (publisher will fail closed / not hijack it).
+
+### Important facts for the next agent
+
+- `.env` contains **placeholder** `GITHUB_*` values, not real credentials.
+  Real GitHub auth is via the local `gh` keyring; `resolveGitHubToken` accepts
+  only real token prefixes and falls back to `gh auth token` in memory.
+- PR #1 was created with branch `nightshift/analysis-spike-a01015` and has no
+  marker. Do not modify the publisher to hijack it. A new run will use the
+  deterministic branch from `branchName()` and its own marked draft PR.
+- Publisher is implemented and unit/integration-tested, but **not yet wired
+  into the walking workflow/CLI** (`nodes.ts` still uses whatever adapter is
+  injected; no production CLI wiring yet). It also does not yet incorporate
+  the pending-PR → SonarQube exact-head verification → eligible ordering.
+
+### Next steps
+
+1. Wire the production workflow adapters/CLI (Scout, Policy, Planner, Repair,
+   Verify, Publisher) and wire SonarQube PR verification into the run so the
+   pending draft PR is only marked eligible after exact-head gate OK.
+2. Add explicit Omega agent roles with typed handoffs.
+3. Real abrupt `SIGKILL` crash/recovery tests, including after PR creation but
+   before local publication checkpoint.
+4. Six-hour unattended run with honest heartbeats and sanitized log export.
+5. Morning report, demo (≤3 min), feedback form, final submission.
