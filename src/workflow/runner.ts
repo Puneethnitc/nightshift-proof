@@ -17,7 +17,7 @@ import {
   type CheckpointEnvelope,
 } from "../state/store.js";
 import { RecoveryReceiptSchema, type Run } from "../domain/schemas.js";
-import type { WalkingAdapters } from "./adapters.js";
+import type { ProductionAdapters, WalkingAdapters } from "./adapters.js";
 import {
   parseContext,
   WORKFLOW_NODES,
@@ -25,17 +25,31 @@ import {
   type WorkflowContext,
 } from "./context.js";
 import { createWalkingWorkflow } from "./nodes.js";
+import {
+  createProductionWorkflow,
+  PRODUCTION_NODES,
+  PRODUCTION_WORKFLOW_VERSION,
+} from "./production.js";
 
 export interface WorkflowResult {
   readonly omega: AgentWorkflowRunOutput;
   readonly context: WorkflowContext;
 }
 
+export type WorkflowProfile = "walking" | "production";
+
 export interface OmegaRunnerOptions {
   readonly stateDir: string;
   readonly run: Run;
-  readonly adapters: WalkingAdapters;
-  readonly crashAfterNode?: (typeof WORKFLOW_NODES)[number];
+  readonly adapters: WalkingAdapters | ProductionAdapters;
+  readonly workflow?: WorkflowProfile;
+  readonly crashAfterNode?: string;
+  /** Filesystem key for checkpoints/work items; defaults to run.runId. */
+  readonly layoutRunId?: string;
+  /** Shared evidence ledger; defaults to the layout's own events.jsonl. */
+  readonly ledgerPath?: string;
+  /** Single-writer attempt lease TTL; defaults to 30 seconds. */
+  readonly leaseTtlMs?: number;
 }
 
 class CheckpointPersistence {
@@ -44,6 +58,7 @@ class CheckpointPersistence {
   constructor(
     private readonly store: CheckpointStore,
     private readonly input: JsonObject,
+    private readonly workflowVersion: string,
     previousCheckpoints: readonly AgentWorkflowCheckpoint[] = [],
   ) {
     this.checkpoints = [...previousCheckpoints];
@@ -59,7 +74,7 @@ class CheckpointPersistence {
     this.checkpoints.push(checkpoint);
     await this.store.save({
       schema: "nightshift-proof/checkpoint-v1",
-      workflowVersion: WORKFLOW_VERSION,
+      workflowVersion: this.workflowVersion,
       workflowId: identity.workflowId,
       omegaRunId: identity.workflowRunId,
       savedAt: new Date().toISOString(),
@@ -93,15 +108,37 @@ export class NightShiftOmegaRunner {
   private readonly layout: ReturnType<typeof runLayout>;
   private readonly ledger: HashLinkedLedger;
   private readonly store: CheckpointStore;
+  private readonly workflowId: string;
+  private readonly workflowVersion: string;
+  private readonly nodes: readonly string[];
+  private readonly layoutId: string;
+  private readonly leaseTtlMs: number;
   private crashed = false;
 
   constructor(private readonly options: OmegaRunnerOptions) {
-    this.layout = runLayout(options.stateDir, options.run.runId);
-    this.ledger = new HashLinkedLedger(this.layout.events);
+    this.layoutId = options.layoutRunId ?? options.run.runId;
+    this.layout = runLayout(options.stateDir, this.layoutId);
+    this.leaseTtlMs = options.leaseTtlMs ?? 30_000;
+    if (!Number.isInteger(this.leaseTtlMs) || this.leaseTtlMs < 50) {
+      throw new TypeError("leaseTtlMs must be an integer of at least 50ms");
+    }
+    this.ledger = new HashLinkedLedger(
+      options.ledgerPath ?? this.layout.events,
+    );
     this.store = new CheckpointStore(
       this.layout.checkpoint,
       this.layout.history,
     );
+    const profile = options.workflow ?? "walking";
+    if (profile === "production") {
+      this.workflowId = "nightshift-proof-production";
+      this.workflowVersion = PRODUCTION_WORKFLOW_VERSION;
+      this.nodes = PRODUCTION_NODES;
+    } else {
+      this.workflowId = "nightshift-proof-walking-skeleton";
+      this.workflowVersion = WORKFLOW_VERSION;
+      this.nodes = WORKFLOW_NODES;
+    }
   }
 
   async run(): Promise<WorkflowResult> {
@@ -109,7 +146,11 @@ export class NightShiftOmegaRunner {
       run: this.options.run,
       revision: 0,
     }) as JsonObject;
-    const persistence = new CheckpointPersistence(this.store, input);
+    const persistence = new CheckpointPersistence(
+      this.store,
+      input,
+      this.workflowVersion,
+    );
     await atomicWrite(
       this.layout.runFile,
       `${JSON.stringify(this.options.run, null, 2)}\n`,
@@ -117,11 +158,21 @@ export class NightShiftOmegaRunner {
     return this.execute(input, persistence);
   }
 
+  async hasCheckpoint(): Promise<boolean> {
+    try {
+      await this.store.load();
+      return true;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
+      throw error;
+    }
+  }
+
   async resume(): Promise<WorkflowResult> {
     const envelope = await this.store.load();
     if (
-      envelope.workflowVersion !== WORKFLOW_VERSION ||
-      envelope.workflowId !== "nightshift-proof-walking-skeleton"
+      envelope.workflowVersion !== this.workflowVersion ||
+      envelope.workflowId !== this.workflowId
     ) {
       throw new Error("Checkpoint workflow version is incompatible");
     }
@@ -129,6 +180,7 @@ export class NightShiftOmegaRunner {
     const persistence = new CheckpointPersistence(
       this.store,
       envelope.input,
+      this.workflowVersion,
       envelope.previousCheckpoints,
     );
     return this.execute(envelope.input, persistence, envelope);
@@ -142,13 +194,27 @@ export class NightShiftOmegaRunner {
     const lease = new FileSingleWriterLease(
       this.layout.lease,
       `${this.options.run.runId}:${process.pid}:${randomUUID()}`,
+      this.leaseTtlMs,
     );
     await lease.acquire();
+    const renewal = setInterval(
+      () => {
+        void lease.renew().catch(() => undefined);
+      },
+      Math.max(25, Math.min(10_000, Math.floor(this.leaseTtlMs / 3))),
+    );
+    renewal.unref?.();
     try {
-      const definition = createWalkingWorkflow(
-        this.options.adapters,
-        this.ledger,
-      );
+      const definition =
+        (this.options.workflow ?? "walking") === "production"
+          ? createProductionWorkflow(
+              this.options.adapters as ProductionAdapters,
+              this.ledger,
+            )
+          : createWalkingWorkflow(
+              this.options.adapters as WalkingAdapters,
+              this.ledger,
+            );
       const app = createOmega({ tools: definition.tools });
       const runner = new AgentWorkflowRunner({
         runtime: app.runtime,
@@ -189,6 +255,7 @@ export class NightShiftOmegaRunner {
       }
       return { omega, context };
     } finally {
+      clearInterval(renewal);
       await lease.release();
     }
   }
@@ -197,7 +264,7 @@ export class NightShiftOmegaRunner {
     if (
       event.kind !== "workflow.step.finished" ||
       !event.step ||
-      !WORKFLOW_NODES.includes(event.nodeId as (typeof WORKFLOW_NODES)[number])
+      !this.nodes.includes(event.nodeId ?? "")
     ) {
       return;
     }
@@ -218,8 +285,38 @@ export class NightShiftOmegaRunner {
         reason: context.item.reasons.at(-1) ?? "UNKNOWN",
         url: context.item.publication?.url ?? null,
         revision: context.revision,
+        ...(context.item.candidateSha
+          ? { candidateSha: context.item.candidateSha }
+          : {}),
+        issueKey: context.item.source.issueKey,
+        issueUrl: context.item.source.issueUrl,
+        rule: context.item.source.rule,
+        component: context.item.source.component,
+        baseSha: context.item.source.baseSha,
+        ...(context.item.publication
+          ? {
+              publicationId: context.item.publication.id,
+              publicationDraft: context.item.publication.draft,
+            }
+          : {}),
+        ...(context.item.sonar
+          ? {
+              sonarAnalysisId: context.item.sonar.analysisId,
+              sonarAnalyzedSha: context.item.sonar.analyzedSha,
+              sonarQualityGate: context.item.sonar.qualityGate,
+              sonarTargetIssuePatched: context.item.sonar.targetIssuePatched,
+              sonarProjectUrl: context.item.sonar.projectUrl,
+            }
+          : {}),
+        checks: context.item.checks.map((check) => ({
+          id: check.id,
+          status: check.status,
+          exitCode: check.exitCode,
+          freshWorktree: check.freshWorktree,
+          candidateSha: check.candidateSha,
+        })),
       },
-      idempotencyKey: `${context.run.runId}/${context.item.workItemId}/${context.revision}`,
+      idempotencyKey: `${context.run.runId}/${this.layoutId}/${context.item.workItemId}/${context.revision}`,
     });
   }
 
@@ -252,7 +349,7 @@ export class NightShiftOmegaRunner {
           reusedCandidateSha: receipt.reusedCandidateSha ?? null,
         },
       },
-      idempotencyKey: `recovery/${envelope.checkpoint.id}`,
+      idempotencyKey: `recovery/${this.layoutId}/${envelope.checkpoint.id}`,
     });
   }
 }

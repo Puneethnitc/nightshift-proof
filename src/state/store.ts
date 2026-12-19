@@ -168,6 +168,20 @@ export class FileSingleWriterLease {
     this.record = record;
     return record.fencing;
   }
+  async renew(): Promise<void> {
+    if (!this.record) throw new Error("Lease has not been acquired");
+    const current = LeaseRecordSchema.parse(
+      JSON.parse(await readFile(this.path, "utf8")),
+    );
+    if (current.token !== this.record.token)
+      throw new Error("Lease ownership changed");
+    const renewed: LeaseRecord = {
+      ...current,
+      expiresAt: this.now() + this.ttlMs,
+    };
+    await atomicWrite(this.path, JSON.stringify(renewed));
+    this.record = renewed;
+  }
   async release(): Promise<void> {
     if (!this.record) return;
     const current = LeaseRecordSchema.parse(

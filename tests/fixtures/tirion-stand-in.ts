@@ -1,5 +1,5 @@
 // TEST ONLY: deterministic Tirion CLI stand-in. It never loads a provider or model.
-import { mkdir, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 function argument(name: string): string {
@@ -14,6 +14,11 @@ const resultPath = argument("--result-file");
 const capturePath = process.env.TIRION_TEST_STANDIN_CAPTURE;
 if (!capturePath) throw new Error("Missing stand-in capture path");
 const scenario = process.env.TIRION_TEST_STANDIN_SCENARIO ?? "success";
+const countPath = process.env.TIRION_TEST_STANDIN_COUNT;
+if (countPath) {
+  await mkdir(dirname(countPath), { recursive: true });
+  await appendFile(countPath, "invoked\n");
+}
 let task = "";
 process.stdin.setEncoding("utf8");
 for await (const chunk of process.stdin) task += String(chunk);
@@ -44,7 +49,21 @@ if (scenario === "forbidden") {
   await writeFile(join(worktree, "src/example.ts"), `original\n${addition}`);
 }
 
-if (scenario === "timeout") {
+if (scenario === "timeout" || scenario === "crash") {
+  const readyPath = process.env.TIRION_TEST_CRASH_READY;
+  if (scenario === "crash" && readyPath) {
+    await mkdir(dirname(readyPath), { recursive: true });
+    await writeFile(readyPath, "ready\n");
+  }
+  if (scenario === "crash") {
+    // TEST ONLY: wait for the parent fixture to be abruptly killed, then exit.
+    const originalParent = process.ppid;
+    const deadline = Date.now() + 30_000;
+    while (process.ppid === originalParent && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    process.exit(1);
+  }
   // The supervisor must terminate this deterministic child; no provider timer is involved.
   await new Promise((resolve) => setTimeout(resolve, 60_000));
 }

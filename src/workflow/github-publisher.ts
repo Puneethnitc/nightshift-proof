@@ -7,6 +7,7 @@ import { branchName } from "../domain/identity.js";
 import {
   WorkItemSchema,
   type Publication,
+  type SonarEvidence,
   type WorkItem,
   type WorkOrder,
 } from "../domain/schemas.js";
@@ -33,6 +34,8 @@ export type PublisherErrorCode =
   | "BRANCH_MISMATCH"
   | "PUSH_FAILED"
   | "CREATE_FAILED"
+  | "PENDING_PR_MISSING"
+  | "UPDATE_FAILED"
   | "INVALID_RESPONSE"
   | "MISSING_TOKEN"
   | "HTTP_ERROR"
@@ -122,6 +125,10 @@ export interface GitHubRemote {
     title: string;
     body: string;
   }): Promise<RemotePullRequest>;
+  updateDraftPullRequest(
+    number: number,
+    input: { body: string },
+  ): Promise<RemotePullRequest>;
 }
 
 export interface GitPusher {
@@ -271,6 +278,269 @@ export class GitHubPublisher implements PublishAdapter {
       `${JSON.stringify(publication, null, 2)}\n`,
     );
     return publication;
+  }
+
+  private expectedFor(
+    item: WorkItem,
+    order: WorkOrder,
+    candidateSha: string,
+  ): ExpectedPublication {
+    const idempotencyKey = order.idempotencyKey;
+    if (!safeKey.test(idempotencyKey)) {
+      throw new PublisherError(
+        "Idempotency key contains unsafe characters",
+        "INVALID_ITEM",
+      );
+    }
+    if (order.targetBranch !== this.options.baseBranch) {
+      throw new PublisherError(
+        "Work order target branch does not match the publisher base branch",
+        "BASE_MISMATCH",
+      );
+    }
+    const branch = branchName(
+      item.source.issueKey,
+      item.source.baseSha,
+      item.workItemId,
+    );
+    if (
+      branch === this.options.baseBranch ||
+      !branch.startsWith("nightshift/")
+    ) {
+      throw new PublisherError(
+        "Refusing to publish to a protected or non-nightshift branch",
+        "INVALID_BRANCH",
+      );
+    }
+    return {
+      idempotencyKey,
+      candidateSha,
+      branch,
+      baseBranch: this.options.baseBranch,
+      marker: publicationMarker(idempotencyKey),
+    };
+  }
+
+  private async pushIfNeeded(
+    candidateSha: string,
+    branch: string,
+  ): Promise<void> {
+    const remoteBranchSha = await this.options.remote.getBranchSha(branch);
+    if (remoteBranchSha !== null && remoteBranchSha !== candidateSha) {
+      throw new PublisherError(
+        `Remote branch ${branch} points at a different commit; refusing to overwrite`,
+        "BRANCH_MISMATCH",
+      );
+    }
+    if (remoteBranchSha !== null) return;
+    try {
+      await this.options.pusher.pushCandidate(candidateSha, branch);
+    } catch (error) {
+      if (error instanceof PublisherError) throw error;
+      throw new PublisherError(
+        `Candidate push failed: ${errorDetail(error).slice(0, 300)}`,
+        "PUSH_FAILED",
+      );
+    }
+  }
+
+  /**
+   * Create or reuse the draft PR before exact-head verification exists.
+   * This is deliberately separate from `publish()`/`finalize()`: a pending
+   * draft is never presented as evidence-eligible.
+   */
+  async publishPending(value: WorkItem): Promise<Publication> {
+    const parsed = WorkItemSchema.safeParse(value);
+    if (!parsed.success) {
+      throw new PublisherError("Work item schema is invalid", "INVALID_ITEM");
+    }
+    const item = parsed.data;
+    if (item.policyDecision?.decision !== "ALLOW") {
+      throw new PublisherError("Policy did not allow the work", "REFUSED");
+    }
+    const order = item.workOrder;
+    const candidateSha = item.candidateSha;
+    if (!order || !candidateSha) {
+      throw new PublisherError(
+        "Work order and candidate SHA are required for a pending draft PR",
+        "INVALID_ITEM",
+      );
+    }
+    if (item.status !== "VERIFYING" && item.status !== "READY_TO_PUBLISH") {
+      throw new PublisherError(
+        "Work item is not in a pending-publishable state",
+        "REFUSED",
+      );
+    }
+    const expected = this.expectedFor(item, order, candidateSha);
+    await this.writeIntent(item, expected);
+    const existing = await this.reconcileExisting(expected);
+    if (existing) return existing;
+    await this.pushIfNeeded(candidateSha, expected.branch);
+    let created: RemotePullRequest;
+    try {
+      created = await this.options.remote.createDraftPullRequest({
+        head: expected.branch,
+        base: this.options.baseBranch,
+        title: pullRequestTitle(item),
+        body: pendingPullRequestBody(item, order, expected.marker),
+      });
+    } catch (error) {
+      const reconciled = await this.reconcileExisting(expected);
+      if (reconciled) return reconciled;
+      if (error instanceof PublisherError) throw error;
+      throw new PublisherError(
+        `Pending draft PR creation failed: ${errorDetail(error).slice(0, 300)}`,
+        "CREATE_FAILED",
+      );
+    }
+    validatePullRequest(created, expected);
+    return publicationFromPullRequest(created, expected);
+  }
+
+  /**
+   * Recompute every release-gate predicate, require exact-head OK Sonar
+   * evidence, and update the existing marked draft PR body. Never merges.
+   */
+  async finalize(value: WorkItem): Promise<Publication> {
+    const refusals = publicationRefusals(value, this.receiptKind);
+    if (refusals.length > 0) {
+      throw new PublisherError(refusals.join("; "), "REFUSED");
+    }
+    const parsed = WorkItemSchema.safeParse(value);
+    if (!parsed.success) {
+      throw new PublisherError("Work item schema is invalid", "INVALID_ITEM");
+    }
+    const item = parsed.data;
+    const order = item.workOrder;
+    const candidateSha = item.candidateSha;
+    if (!order || !candidateSha) {
+      throw new PublisherError(
+        "Work order and candidate SHA are required",
+        "INVALID_ITEM",
+      );
+    }
+    const sonar = item.sonar;
+    if (
+      !sonar ||
+      sonar.qualityGate !== "OK" ||
+      sonar.analyzedSha !== candidateSha ||
+      sonar.targetIssuePatched !== true
+    ) {
+      throw new PublisherError(
+        "Exact-head OK SonarQube evidence with a verified target issue patch is required",
+        "REFUSED",
+      );
+    }
+    const pending = item.publication;
+    if (
+      !pending ||
+      pending.kind !== "draft_pull_request" ||
+      pending.draft !== true ||
+      pending.idempotencyKey !== order.idempotencyKey
+    ) {
+      throw new PublisherError(
+        "A reconciled pending draft PR is required before finalization",
+        "PENDING_PR_MISSING",
+      );
+    }
+    const expected = this.expectedFor(item, order, candidateSha);
+    await this.writeIntent(item, expected);
+    const existing = await this.reconcileExisting(expected);
+    if (!existing) {
+      throw new PublisherError(
+        "No marked draft PR exists to finalize",
+        "PENDING_PR_MISSING",
+      );
+    }
+    if (existing.id !== pending.id || existing.url !== pending.url) {
+      throw new PublisherError(
+        "Reconciled draft PR does not match the pending publication",
+        "REFUSED",
+      );
+    }
+    const number = Number(existing.id);
+    if (!Number.isInteger(number) || number <= 0) {
+      throw new PublisherError(
+        "Pending publication ID is not a pull request number",
+        "PENDING_PR_MISSING",
+      );
+    }
+    let updated: RemotePullRequest;
+    try {
+      updated = await this.options.remote.updateDraftPullRequest(number, {
+        body: finalPullRequestBody(item, order, expected.marker, sonar),
+      });
+    } catch (error) {
+      if (error instanceof PublisherError) throw error;
+      throw new PublisherError(
+        `Draft PR evidence update failed: ${errorDetail(error).slice(0, 300)}`,
+        "UPDATE_FAILED",
+      );
+    }
+    validatePullRequest(updated, expected);
+    if (updated.number !== number) {
+      throw new PublisherError(
+        "Updated pull request number does not match",
+        "INVALID_RESPONSE",
+      );
+    }
+    const publication = publicationFromPullRequest(updated, expected);
+    await atomicWrite(
+      join(
+        this.options.stateDir,
+        "publisher",
+        "publications",
+        `${expected.idempotencyKey}.json`,
+      ),
+      `${JSON.stringify(publication, null, 2)}\n`,
+    );
+    return publication;
+  }
+
+  /**
+   * Read-only reconciliation view used by crash recovery receipts. Never
+   * creates, updates, pushes, or merges anything.
+   */
+  async inspectPublication(value: WorkItem): Promise<{
+    branch: string;
+    allOnBranch: number;
+    marked: Array<{
+      id: string;
+      url: string;
+      draft: boolean;
+      headSha: string;
+    }>;
+  }> {
+    const parsed = WorkItemSchema.safeParse(value);
+    if (!parsed.success) {
+      throw new PublisherError("Work item schema is invalid", "INVALID_ITEM");
+    }
+    const item = parsed.data;
+    const order = item.workOrder;
+    const candidateSha = item.candidateSha;
+    if (!order || !candidateSha) {
+      throw new PublisherError(
+        "Work order and candidate SHA are required for reconciliation",
+        "INVALID_ITEM",
+      );
+    }
+    const expected = this.expectedFor(item, order, candidateSha);
+    const pulls = await this.options.remote.findPullRequests(
+      expected.branch,
+      expected.baseBranch,
+    );
+    const marked = pulls.filter((pull) => pull.body.includes(expected.marker));
+    return {
+      branch: expected.branch,
+      allOnBranch: pulls.length,
+      marked: marked.map((pull) => ({
+        id: String(pull.number),
+        url: pull.htmlUrl,
+        draft: pull.draft,
+        headSha: pull.headSha,
+      })),
+    };
   }
 
   private async writeIntent(
@@ -466,6 +736,73 @@ function pullRequestBody(
   ].join("\n");
 }
 
+function pendingPullRequestBody(
+  item: WorkItem,
+  order: WorkOrder,
+  marker: string,
+): string {
+  return [
+    marker,
+    "",
+    "## NightShift Proof pending draft",
+    "",
+    "Draft only — pending verification. This pull request is not evidence-eligible yet.",
+    "",
+    `- Source issue: ${item.source.issueUrl} (\`${item.source.issueKey}\`, rule \`${item.source.rule}\`)`,
+    `- Base SHA: \`${item.source.baseSha}\``,
+    `- Candidate SHA: \`${item.candidateSha ?? "MISSING"}\``,
+    `- Work item: \`${item.workItemId}\``,
+    `- Work order: \`${order.idempotencyKey}\``,
+    "",
+    "This draft exists so exact-head checks and SonarQube analysis can run at the immutable candidate SHA. It will only receive the evidence summary after the pinned checks pass, the exact-head quality gate is OK, and the targeted issue is resolved.",
+    "",
+  ].join("\n");
+}
+
+function finalPullRequestBody(
+  item: WorkItem,
+  order: WorkOrder,
+  marker: string,
+  sonar: SonarEvidence,
+): string {
+  const checkLines = item.checks.map((check) => {
+    const digestPart = check.outputSha256
+      ? `, output SHA-256 \`${check.outputSha256}\``
+      : "";
+    return `- \`${check.id}\` — ${check.status} (exit ${check.exitCode}, fresh worktree: ${String(check.freshWorktree)}${digestPart}): \`${check.commandDisplay}\``;
+  });
+  return [
+    marker,
+    "",
+    "## NightShift Proof verified draft — human review required",
+    "",
+    `Repairs SonarQube rule \`${item.source.rule}\` in \`${item.source.component}\`.`,
+    "",
+    "### Immutable identity",
+    `- Source issue: ${item.source.issueUrl} (\`${item.source.issueKey}\`)`,
+    `- Base SHA: \`${item.source.baseSha}\``,
+    `- Candidate SHA: \`${item.candidateSha ?? "MISSING"}\``,
+    `- Work item: \`${item.workItemId}\``,
+    `- Work order: \`${order.idempotencyKey}\``,
+    "",
+    "### Executed checks",
+    ...(checkLines.length > 0 ? checkLines : ["- No checks recorded"]),
+    "",
+    "### Exact-head SonarQube evidence",
+    `- Analysis ID: \`${sonar.analysisId}\``,
+    `- Analyzed SHA: \`${sonar.analyzedSha}\``,
+    `- Quality gate: **${sonar.qualityGate}**`,
+    `- Target issue patched in candidate: **${String(sonar.targetIssuePatched)}**`,
+    `- Project: ${sonar.projectUrl}`,
+    "",
+    "### Trust boundary",
+    "- This remains a **draft PR** for human review. No autonomous merge is enabled.",
+    "- Passing checks and automated analysis are evidence, not proof of correctness.",
+    "- A human maintainer must review and merge.",
+    "",
+  ].join("\n");
+}
+
 const BranchRefSchema = z.looseObject({
   object: z.looseObject({ sha: gitSha }),
 });
@@ -494,25 +831,36 @@ function toRemotePullRequest(pull: RestPullRequest): RemotePullRequest {
   };
 }
 
-async function runGhAuthToken(): Promise<string> {
+async function runGhAuthToken(
+  environment: NodeJS.ProcessEnv = process.env,
+): Promise<string> {
+  // `gh auth token` echoes GITHUB_TOKEN/GH_TOKEN from the process environment
+  // when present, so a placeholder in .env would otherwise mask a real
+  // keyring login. Read the keyring path without those inherited variables.
+  const childEnvironment = { ...environment };
+  delete childEnvironment.GITHUB_TOKEN;
+  delete childEnvironment.GH_TOKEN;
   const { stdout } = await execFileAsync("gh", ["auth", "token"], {
     timeout: 10_000,
     maxBuffer: 4096,
     encoding: "utf8",
+    env: childEnvironment,
   });
   return String(stdout).trim();
 }
 
 export async function resolveGitHubToken(
   environment: NodeJS.ProcessEnv = process.env,
-  ghAuthToken: () => Promise<string> = runGhAuthToken,
+  ghAuthToken?: () => Promise<string>,
 ): Promise<string> {
   for (const name of ["GITHUB_TOKEN", "GH_TOKEN"] as const) {
     const value = environment[name]?.trim();
     if (value && tokenPattern.test(value)) return value;
   }
   try {
-    const value = (await ghAuthToken()).trim();
+    const value = (
+      await (ghAuthToken ? ghAuthToken() : runGhAuthToken(environment))
+    ).trim();
     if (tokenPattern.test(value)) return value;
   } catch {
     // Fall through to the fail-closed error below.
@@ -645,8 +993,56 @@ export class GitHubRestRemote implements GitHubRemote {
     return pull;
   }
 
+  async updateDraftPullRequest(
+    number: number,
+    input: { body: string },
+  ): Promise<RemotePullRequest> {
+    if (!Number.isInteger(number) || number <= 0) {
+      throw new PublisherError(
+        "Pull request number must be a positive integer",
+        "INVALID_ITEM",
+      );
+    }
+    const result = await this.request(
+      "PATCH",
+      `/repos/${this.owner}/${this.repo}/pulls/${number}`,
+      PullRequestSchema,
+      { body: { body: input.body } },
+    );
+    if (!result) {
+      throw new PublisherError(
+        "GitHub pull request update returned no data",
+        "INVALID_RESPONSE",
+      );
+    }
+    const pull = toRemotePullRequest(result);
+    if (pull.draft !== true) {
+      throw new PublisherError(
+        "GitHub returned a non-draft pull request after update",
+        "NOT_DRAFT",
+      );
+    }
+    return pull;
+  }
+
+  async listOpenPullRequests(): Promise<RemotePullRequest[]> {
+    const parameters = new URLSearchParams({ state: "open", per_page: "100" });
+    const result = await this.request(
+      "GET",
+      `/repos/${this.owner}/${this.repo}/pulls?${parameters.toString()}`,
+      PullRequestListSchema,
+    );
+    if (!result) {
+      throw new PublisherError(
+        "GitHub open pull request list returned no data",
+        "INVALID_RESPONSE",
+      );
+    }
+    return result.map(toRemotePullRequest);
+  }
+
   private async request<Schema extends z.ZodType>(
-    method: "GET" | "POST",
+    method: "GET" | "POST" | "PATCH",
     path: string,
     schema: Schema,
     options: { body?: unknown; allowNotFound?: boolean } = {},

@@ -27,13 +27,6 @@ function response(value: unknown, status = 200): Response {
 function list(value: unknown): Response {
   return response({ pullRequests: [value] });
 }
-function page(issues: unknown[]): Response {
-  return response({
-    paging: { pageIndex: 1, pageSize: 100, total: issues.length },
-    issues,
-    components: [],
-  });
-}
 function client(
   fetch: typeof globalThis.fetch,
   options: Partial<SonarQubeClientOptions> = {},
@@ -66,8 +59,9 @@ async function expectError(
   return error;
 }
 
-test("exact-head PR verification polls, uses pullRequestId, and checks the source issue", async () => {
+test("exact-head PR verification polls, uses pullRequestId, and never treats absent PR issues as issue resolution", async () => {
   let polls = 0;
+  let issueQueries = 0;
   const instance = client(
     async (input) => {
       const url = new URL(String(input));
@@ -79,21 +73,18 @@ test("exact-head PR verification polls, uses pullRequestId, and checks the sourc
           polls === 1 ? pullRequest(OTHER_SHA, "NONE") : pullRequest(),
         );
       }
-      assert.equal(url.pathname, "/api/issues/search");
-      assert.equal(url.searchParams.get("pullRequest"), "1");
-      assert.equal(url.searchParams.get("issues"), ISSUE_KEY);
-      assert.equal(url.searchParams.get("branch"), null);
-      return page([]);
+      if (url.pathname === "/api/issues/search") issueQueries += 1;
+      return response({}, 500);
     },
     { pollAttempts: 2 },
   );
   const result = await verify(instance);
   assert.equal(polls, 2);
+  assert.equal(issueQueries, 0);
   assert.deepEqual(result, {
     analysisId: ANALYSIS_ID,
     analyzedSha: CANDIDATE_SHA,
     qualityGate: "OK",
-    targetIssueResolved: true,
     projectUrl: "https://sonarcloud.io/dashboard?id=project&pullRequest=1",
   });
 });
@@ -113,24 +104,6 @@ test("PENDING, NONE, and ERROR gates fail closed", async () => {
     const instance = client(async () => list(pullRequest(CANDIDATE_SHA, gate)));
     await expectError(verify(instance), "QUALITY_GATE_FAILED");
   }
-});
-
-test("target issue still present fails closed", async () => {
-  const instance = client(async (input) => {
-    if (String(input).includes("project_pull_requests"))
-      return list(pullRequest());
-    return page([
-      {
-        key: ISSUE_KEY,
-        rule: "javascript:S7773",
-        severity: "MAJOR",
-        component: "project:file.js",
-        message: "message",
-        status: "OPEN",
-      },
-    ]);
-  });
-  await expectError(verify(instance), "TARGET_ISSUE_PRESENT");
 });
 
 test("PR polling timeout is bounded", async () => {

@@ -2,7 +2,7 @@
 
 > Autonomous repository maintenance with receipts.
 
-**Status:** Phase 4 complete — 54 tests pass; live SonarQube discovery found 19 real issues with 4 allowed and 15 denied; [draft PR #1](https://github.com/Puneethnitc/nightshift-target-morgan/pull/1) has a real Tirion patch, exact-head SonarQube gate **OK**, fresh-worktree `PROCESS` receipts for locked install/tests/lint, and an independent read-only PR verifier. The idempotent GitHub draft-PR publisher is implemented and tested with side-effect intent, remote branch/PR reconciliation, deterministic markers, token redaction, and no merge/base-branch push. The PR remains unmerged. Production workflow/CLI wiring, explicit Omega agent roles, crash hardening, and the six-hour run are still pending.
+**Status:** Phase 5 production wiring is implemented and verified — **68 tests pass**, including production Omega workflow, publisher pending→verify→Sonar gate→finalize ordering, typed agent handoffs, watch budget enforcement, and real child-process `SIGKILL` crash/recovery tests. Live `doctor` passes against the real target and credentials. [Draft PR #1](https://github.com/Puneethnitc/nightshift-target-morgan/pull/1) from the earlier manually-driven spike remains unmerged and untouched. The six-hour unattended production run has **not** completed yet; this status will be updated only after its real wall-clock completion and sanitized export.
 
 NightShift Proof is a focused entry for the WeMakeDevs Night Shift hackathon. An Omega agent crew reads real SonarQube Cloud issues, selects only low-risk work, delegates each fix to Tirion's headless coding agent in an isolated Git worktree, independently verifies the result, and opens a draft pull request only when every release gate passes.
 
@@ -59,6 +59,66 @@ SonarQube issues
                                               v
                                    evidence-only morning report
 ```
+
+## Production commands
+
+```bash
+npm ci --ignore-scripts
+npm run build
+node dist/src/nightshift.js doctor
+node dist/src/nightshift.js run --duration-hours 6 --run-id night-20261219-sixhour
+node dist/src/nightshift.js verify <run-id>
+node dist/src/nightshift.js report <run-id>
+node dist/src/nightshift.js export <run-id>
+node dist/src/nightshift.js resume <run-id>
+```
+
+`.env` is loaded locally and never committed. `doctor` checks configs, target base,
+tokens, SonarQube reachability, Tirion, and state-directory separation without printing
+secrets. The watch runner scans on its configured interval, renews a single-writer lease,
+records heartbeats (liveness only, not work), enforces `maxNewPullRequests`, and resumes
+an interrupted attempt from Omega checkpoints with remote-publication reconciliation.
+
+### Production workflow and agent roles
+
+The production graph runs through Omega tools with explicit roles and typed handoffs:
+
+`Scout → Policy → Planner → RepairSupervisor (Tirion) → Publisher (pending draft) → Verifier → SonarVerifier → Publisher (finalize) → Reporter`
+
+- **Pending draft before eligibility:** the publisher pushes the immutable candidate SHA
+  to a deterministic `nightshift/...` branch and creates a draft PR without evidence claims.
+- **Independent verification:** a fresh detached worktree runs locked install, tests, and
+  lint at the candidate SHA; `PROCESS` receipts are hash-bound to the output artifacts.
+- **Exact-head SonarQube gate:** waits for PR analysis at the exact candidate SHA with
+  quality gate `OK` and Sonar analysis ID; pending/stale/error results fail closed.
+- **Targeted issue patch check:** because SonarCloud PR issue queries only expose issues
+  introduced or changed by the PR, the gate separately verifies the exact candidate tree
+  replaces bare `parseFloat(` with `Number.parseFloat(` on the source issue line. The
+  base-branch Sonar issue closes after a human merges the PR; it is not claimed closed
+  before merge.
+- **Finalize in place:** only after all gates pass is the same draft PR body updated with
+  the verified evidence summary. No merge and no push to the base branch are implemented.
+
+### Crash and recovery model
+
+Execution is at-least-once; external effects are reconciled to be effectively-once using
+deterministic publication markers, branches, and IDs. If the process is abruptly killed
+after PR creation but before a local checkpoint, resume reuses the same marked draft PR
+and branch without creating another PR. Interrupted repair worktrees are classified
+`INTERRUPTED_WORKTREE` and never silently cleaned or retried. Verification can use a new
+unique worktree path after a crash conflict rather than reusing stale paths. The test
+suite includes real `SIGKILL` child-process tests (`tests/integration/crash-recovery.test.ts`).
+
+### Limitations and honest scope
+
+- No autonomous merge; all output is a draft PR for human review.
+- Passing tests and automated analysis are evidence, not formal correctness proof.
+- Model token usage/cost is recorded as `UNKNOWN` unless the provider exposes it.
+- Unprivileged user namespaces are restricted on this host, so Omega runs Tirion with
+  explicit full network and no shell confinement; the run metadata records this limitation
+  and the Tirion worker never receives publisher or SonarQube tokens.
+- Local hash-linked ledgers are tamper-evident, not remotely immutable or signed.
+- The watch runner is not a cluster scheduler; one lease-guarded supervisor owns a run.
 
 ## Documentation map
 

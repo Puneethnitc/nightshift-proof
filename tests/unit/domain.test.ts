@@ -85,7 +85,7 @@ test("evidence rejects mismatched candidate SHAs and non-executed checks", () =>
       analysisId: "test-only",
       analyzedSha: OTHER_SHA,
       qualityGate: "OK",
-      targetIssueResolved: true,
+      targetIssuePatched: true,
       projectUrl: "https://fake.invalid/project",
     },
     recovery: [],

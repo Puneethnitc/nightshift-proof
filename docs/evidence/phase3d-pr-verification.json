@@ -12,8 +12,10 @@
     "analysisId": "b14d5fec-6820-4cd6-b9dd-6dc2792ff767",
     "analyzedSha": "7daa3ecac6cae5bd1666264a688ae1068bab87c7",
     "qualityGate": "OK",
-    "targetIssueResolved": true,
-    "projectUrl": "https://sonarcloud.io/dashboard?id=Puneethnitc_nightshift-target-morgan&pullRequest=1"
+    "targetIssueResolved": null,
+    "projectUrl": "https://sonarcloud.io/dashboard?id=Puneethnitc_nightshift-target-morgan&pullRequest=1",
+    "targetIssuePatchVerified": true,
+    "note": "Exact-head PR analysis gate OK is valid from project_pull_requests/list. The earlier absence check on /api/issues/search?pullRequest=1 was later found to be non-probative on SonarCloud because PR issue queries only expose issues introduced or changed by the PR; Phase 5 replaces it with an explicit candidate-tree patch check for the allowed rule. The source issue remains OPEN on master until a human merges the draft PR."
   },
   "failClosedCoverage": [
     "wrong or stale analyzed SHA",

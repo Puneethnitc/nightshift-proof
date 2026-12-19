@@ -81,6 +81,13 @@ export const PublicationSchema = z.strictObject({
   draft: z.literal(true),
   receiptKind: z.enum(["REAL", "TEST_FAKE"]),
 });
+export const SonarEvidenceSchema = z.strictObject({
+  analysisId: z.string().min(1),
+  analyzedSha: gitSha,
+  qualityGate: z.enum(["OK", "ERROR", "PENDING", "UNKNOWN"]),
+  targetIssuePatched: z.boolean(),
+  projectUrl: z.url(),
+});
 export const RecoveryReceiptSchema = z.strictObject({
   schema: z.literal("nightshift-proof/recovery-v1"),
   runId,
@@ -113,13 +120,7 @@ export const EvidenceManifestSchema = z
       resultArtifact: z.string().min(1),
     }),
     checks: z.array(CheckReceiptSchema).min(1),
-    sonarqube: z.strictObject({
-      analysisId: z.string().min(1),
-      analyzedSha: gitSha,
-      qualityGate: z.enum(["OK", "ERROR", "PENDING", "UNKNOWN"]),
-      targetIssueResolved: z.boolean(),
-      projectUrl: z.url(),
-    }),
+    sonarqube: SonarEvidenceSchema,
     recovery: z.array(RecoveryReceiptSchema),
     publication: PublicationSchema.optional(),
     limitations: z.array(z.string()),
@@ -157,6 +158,7 @@ export const WorkItemSchema = z.strictObject({
   workOrder: WorkOrderSchema.optional(),
   candidateSha: gitSha.optional(),
   checks: z.array(CheckReceiptSchema),
+  sonar: SonarEvidenceSchema.optional(),
   publication: PublicationSchema.optional(),
   reasons: z.array(z.string()),
 });
@@ -187,6 +189,7 @@ export type WorkItem = z.infer<typeof WorkItemSchema>;
 export type WorkOrder = z.infer<typeof WorkOrderSchema>;
 export type PolicyDecision = z.infer<typeof PolicyDecisionSchema>;
 export type CheckReceipt = z.infer<typeof CheckReceiptSchema>;
+export type SonarEvidence = z.infer<typeof SonarEvidenceSchema>;
 export type EvidenceManifest = z.infer<typeof EvidenceManifestSchema>;
 export type RecoveryReceipt = z.infer<typeof RecoveryReceiptSchema>;
 export type Publication = z.infer<typeof PublicationSchema>;

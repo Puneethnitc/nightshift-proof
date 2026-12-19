@@ -176,7 +176,7 @@ Versioned JSON, conceptually:
     "analysisId": "...",
     "analyzedSha": "...",
     "qualityGate": "OK",
-    "targetIssueResolved": true,
+    "targetIssuePatched": true,
     "projectUrl": "..."
   },
   "recovery": [],

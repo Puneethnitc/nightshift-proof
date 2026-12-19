@@ -1,5 +1,5 @@
 import { execFile, spawn } from "node:child_process";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { lstat, mkdir, realpath, writeFile } from "node:fs/promises";
 import { constants as osConstants } from "node:os";
 import {
@@ -57,6 +57,12 @@ export const VerifierConfigSchema = z
     secrets: z.array(z.string().min(1)).default([]),
     maxOutputBytes: z.int().min(1024).max(1_048_576).default(65_536),
     processGraceMs: z.int().nonnegative().max(60_000).default(1000),
+    /**
+     * After an abrupt crash the same candidate may need verification again.
+     * When true, leftover paths are never reused; a new fresh worktree with a
+     * unique suffix is created instead. Defaults to strict refusal.
+     */
+    freshAttemptOnConflict: z.boolean().default(false),
   })
   .superRefine((config, context) => {
     const ids = [config.install, ...config.commands].map(
@@ -266,9 +272,15 @@ export class VerifierAdapter implements VerifyAdapter {
       );
     }
 
-    const leaf = `${item.workItemId}-${candidateSha}`;
-    const worktree = resolve(this.worktreeRoot, leaf);
-    const artifacts = resolve(this.artifactDir, leaf);
+    let leaf = `${item.workItemId}-${candidateSha}`;
+    let worktree = resolve(this.worktreeRoot, leaf);
+    let artifacts = resolve(this.artifactDir, leaf);
+    const conflicts = (await exists(worktree)) || (await exists(artifacts));
+    if (conflicts && this.config.freshAttemptOnConflict) {
+      leaf = `${leaf}-${randomUUID().slice(0, 8)}`;
+      worktree = resolve(this.worktreeRoot, leaf);
+      artifacts = resolve(this.artifactDir, leaf);
+    }
     if (await exists(worktree)) {
       throw new VerifierError(
         "Existing verification worktree is never reused",

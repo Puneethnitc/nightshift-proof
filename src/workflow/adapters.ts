@@ -3,6 +3,7 @@ import type {
   PolicyDecision,
   Publication,
   Run,
+  SonarEvidence,
   WorkItem,
   WorkOrder,
 } from "../domain/schemas.js";
@@ -32,6 +33,21 @@ export interface PublishAdapter {
   publish(item: WorkItem): Promise<Publication>;
 }
 
+export interface PendingPublisher {
+  publishPending(item: WorkItem): Promise<Publication>;
+}
+
+export interface PublicationFinalizer {
+  finalize(item: WorkItem): Promise<Publication>;
+}
+
+export interface SonarGatePort {
+  verifyPullRequestGate(
+    item: WorkItem,
+    publication: Publication,
+  ): Promise<SonarEvidence>;
+}
+
 /** Ports only. Production integrations are deliberately not implemented in Phase 1. */
 export interface WalkingAdapters {
   readonly scout: ScoutAdapter;
@@ -40,4 +56,11 @@ export interface WalkingAdapters {
   readonly repair: RepairAdapter;
   readonly verifier: VerifyAdapter;
   readonly publisher: PublishAdapter;
+}
+
+/** Production remediation graph: pending draft PR before exact-head gates. */
+export interface ProductionAdapters extends WalkingAdapters {
+  readonly pendingPublisher: PendingPublisher;
+  readonly finalizer: PublicationFinalizer;
+  readonly sonarGate: SonarGatePort;
 }

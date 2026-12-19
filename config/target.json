@@ -15,20 +15,31 @@
     "install": {
       "id": "install",
       "display": "npm ci --ignore-scripts",
-      "argv": ["npm", "ci", "--ignore-scripts"],
+      "argv": [
+        "npm",
+        "ci",
+        "--ignore-scripts"
+      ],
       "timeoutSeconds": 300
     },
     "commands": [
       {
         "id": "tests",
         "display": "npm test",
-        "argv": ["npm", "test"],
+        "argv": [
+          "npm",
+          "test"
+        ],
         "timeoutSeconds": 300
       },
       {
         "id": "lint",
         "display": "npm run lint",
-        "argv": ["npm", "run", "lint"],
+        "argv": [
+          "npm",
+          "run",
+          "lint"
+        ],
         "timeoutSeconds": 300
       }
     ]
@@ -37,6 +48,6 @@
     "scanIntervalSeconds": 900,
     "durationHours": 6,
     "maxAttemptsPerWorkItem": 2,
-    "maxNewPullRequests": 0
+    "maxNewPullRequests": 1
   }
 }

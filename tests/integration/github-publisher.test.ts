@@ -74,6 +74,7 @@ class FakeRemote implements GitHubRemote {
   readonly pulls: RemotePullRequest[] = [];
   branchReads = 0;
   createCalls = 0;
+  updateCalls = 0;
   failCreateAfterStore = false;
   failCreateBeforeStore = false;
 
@@ -89,6 +90,17 @@ class FakeRemote implements GitHubRemote {
     return this.pulls.filter(
       (pull) => pull.headRef === headBranch && pull.baseRef === baseBranch,
     );
+  }
+
+  async updateDraftPullRequest(
+    number: number,
+    input: { body: string },
+  ): Promise<RemotePullRequest> {
+    this.updateCalls += 1;
+    const pull = this.pulls.find((candidate) => candidate.number === number);
+    if (!pull) throw new Error("Pull request not found");
+    pull.body = input.body;
+    return { ...pull };
   }
 
   async createDraftPullRequest(input: {
@@ -367,6 +379,98 @@ test("existing intent that mismatches the candidate fails closed", async (t) => 
   await expectPublisherError(f.publisher.publish(f.work), "INTENT_MISMATCH");
   assert.equal(f.pusher.pushes.length, 0);
   assert.equal(f.remote.createCalls, 0);
+});
+
+test("pending publish creates a non-eligible draft that finalization later upgrades in place", async (t) => {
+  const f = await fixture(t);
+  const pendingItem: WorkItem = readyItem({
+    status: "VERIFYING",
+    checks: [],
+  });
+  const pending = await f.publisher.publishPending(pendingItem);
+  assert.equal(pending.draft, true);
+  assert.equal(f.remote.createCalls, 1);
+  assert.equal(f.remote.updateCalls, 0);
+  const pendingBody = f.remote.pulls[0]?.body ?? "";
+  assert.match(pendingBody, /pending verification/i);
+  assert.equal(/Exact-head SonarQube evidence/.test(pendingBody), false);
+
+  const ready: WorkItem = {
+    ...pendingItem,
+    status: "READY_TO_PUBLISH",
+    publication: pending,
+    checks: readyItem().checks,
+    sonar: {
+      analysisId: "analysis-1",
+      analyzedSha: CANDIDATE_SHA,
+      qualityGate: "OK",
+      targetIssuePatched: true,
+      projectUrl: "https://sonarcloud.example/dashboard?id=project",
+    },
+  };
+  const finalized = await f.publisher.finalize(ready);
+  assert.deepEqual(finalized, pending);
+  assert.equal(f.remote.createCalls, 1);
+  assert.equal(f.remote.updateCalls, 1);
+  assert.equal(f.remote.pulls.length, 1);
+  const finalBody = f.remote.pulls[0]?.body ?? "";
+  assert.match(finalBody, /verified draft/i);
+  assert.match(finalBody, /Quality gate: \*\*OK\*\*/);
+  assert.match(finalBody, /Target issue patched in candidate: \*\*true\*\*/);
+  assert.match(finalBody, /No autonomous merge is enabled/);
+});
+
+test("finalization fails closed without exact-head OK Sonar evidence", async (t) => {
+  const f = await fixture(t);
+  const pendingItem: WorkItem = readyItem({ status: "VERIFYING", checks: [] });
+  const pending = await f.publisher.publishPending(pendingItem);
+  const ready: WorkItem = {
+    ...pendingItem,
+    status: "READY_TO_PUBLISH",
+    publication: pending,
+    checks: readyItem().checks,
+  };
+  await expectPublisherError(f.publisher.finalize(ready), "REFUSED");
+  assert.equal(f.remote.updateCalls, 0);
+  await expectPublisherError(
+    f.publisher.finalize({
+      ...ready,
+      sonar: {
+        analysisId: "analysis-1",
+        analyzedSha: OTHER_SHA,
+        qualityGate: "OK",
+        targetIssuePatched: true,
+        projectUrl: "https://sonarcloud.example/dashboard?id=project",
+      },
+    }),
+    "REFUSED",
+  );
+  assert.equal(f.remote.updateCalls, 0);
+});
+
+test("finalization requires a reconciled pending draft PR", async (t) => {
+  const f = await fixture(t);
+  await expectPublisherError(f.publisher.finalize(readyItem()), "REFUSED");
+  const ready = readyItem({
+    publication: {
+      schema: "nightshift-proof/publication-v1",
+      kind: "draft_pull_request",
+      idempotencyKey: f.key,
+      id: "99",
+      url: "https://github.example/owner/repo/pull/99",
+      draft: true,
+      receiptKind: "REAL",
+    },
+    sonar: {
+      analysisId: "analysis-1",
+      analyzedSha: CANDIDATE_SHA,
+      qualityGate: "OK",
+      targetIssuePatched: true,
+      projectUrl: "https://sonarcloud.example/dashboard?id=project",
+    },
+  });
+  await expectPublisherError(f.publisher.finalize(ready), "PENDING_PR_MISSING");
+  assert.equal(f.remote.updateCalls, 0);
 });
 
 test("GitHub token resolution rejects placeholders and accepts valid tokens", async () => {

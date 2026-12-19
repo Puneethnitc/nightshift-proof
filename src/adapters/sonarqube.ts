@@ -92,6 +92,10 @@ export interface IssueSearchClient {
   ): Promise<IssueSearchResult>;
   issueUrl(projectKey: string, issueKey: string): string;
 }
+export type PullRequestAnalysisEvidence = Omit<
+  EvidenceManifest["sonarqube"],
+  "targetIssuePatched"
+> & { qualityGate: "OK" };
 export type SonarQubeErrorCode =
   | "MISSING_TOKEN"
   | "TIMEOUT"
@@ -101,8 +105,7 @@ export type SonarQubeErrorCode =
   | "PAGINATION_LIMIT"
   | "PR_NOT_FOUND"
   | "STALE_ANALYSIS"
-  | "QUALITY_GATE_FAILED"
-  | "TARGET_ISSUE_PRESENT";
+  | "QUALITY_GATE_FAILED";
 
 export function redactSecret(
   value: string,
@@ -202,7 +205,7 @@ export class SonarQubeClient implements IssueSearchClient {
     itemValue: PullRequestVerificationItem,
     queryValue: PullRequestVerificationQuery,
     environment: NodeJS.ProcessEnv = process.env,
-  ): Promise<EvidenceManifest["sonarqube"]> {
+  ): Promise<PullRequestAnalysisEvidence> {
     const item = PullRequestVerificationItemSchema.parse(itemValue);
     const query = PullRequestVerificationQuerySchema.parse(queryValue);
     const token = environment.SONARQUBE_TOKEN;
@@ -229,21 +232,11 @@ export class SonarQubeClient implements IssueSearchClient {
         pullRequest?.commit.sha === item.candidateSha &&
         pullRequest.status.qualityGateStatus === "OK"
       ) {
-        const issues = await this.searchIssues(
-          {
-            organization: query.organization,
-            projectKey: query.projectKey,
-            pullRequest: query.pullRequest,
-            issueKey: item.source.issueKey,
-          },
-          environment,
-        );
-        if (issues.issues.some((issue) => issue.key === item.source.issueKey)) {
-          throw new SonarQubeClientError(
-            `Source issue ${item.source.issueKey} is still present in PR ${query.pullRequest}`,
-            "TARGET_ISSUE_PRESENT",
-          );
-        }
+        // SonarCloud PR issue queries only expose issues introduced or changed
+        // by the PR (and return an empty list when the PR adds no new issues),
+        // so absence there is NOT evidence that the base-branch source issue
+        // was fixed. The gate adapter separately verifies the candidate patch
+        // at the source issue's exact line before marking the target patched.
         const projectUrl = new URL("/dashboard", this.options.baseUrl);
         projectUrl.searchParams.set("id", query.projectKey);
         projectUrl.searchParams.set("pullRequest", query.pullRequest);
@@ -251,7 +244,6 @@ export class SonarQubeClient implements IssueSearchClient {
           analysisId: pullRequest.pullRequestId,
           analyzedSha: pullRequest.commit.sha,
           qualityGate: "OK",
-          targetIssueResolved: true,
           projectUrl: projectUrl.toString(),
         };
       }

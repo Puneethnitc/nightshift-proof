@@ -12,6 +12,7 @@
     "build": "tsc -p tsconfig.build.json",
     "scan": "npm run build && node dist/src/scan.js",
     "verify-pr": "npm run build && node dist/src/verify-pr.js",
+    "nightshift": "npm run build && node dist/src/nightshift.js",
     "test": "npm run build && node --test dist/tests/*/*.test.js",
     "lint": "eslint src tests --max-warnings=0",
     "format": "prettier --write src tests eslint.config.js package.json package-lock.json tsconfig.json tsconfig.build.json",
