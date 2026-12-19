@@ -159,13 +159,12 @@ test("SIGKILL after real draft PR creation but before local checkpoint reconcile
       },
     ],
   };
-  const jobPath = join(root, "job.json");
-  await writeFile(jobPath, JSON.stringify(job, null, 2));
-  child = spawn(process.execPath, [watchCrashChildPath, jobPath], {
+  child = spawn(process.execPath, [watchCrashChildPath], {
     cwd: process.cwd(),
     detached: true,
-    stdio: ["ignore", "pipe", "pipe"],
+    stdio: ["pipe", "pipe", "pipe"],
   });
+  child.stdin?.end(JSON.stringify(job));
   await waitForFile(prCreatedMarkerPath(dir), child);
   const killed = await killProcessGroupAbruptly(child);
   child = undefined;
@@ -476,13 +475,12 @@ test("SIGKILL during a real supervised Tirion call is classified as INTERRUPTED_
     workOrder,
     leaseTtlMs: 200,
   };
-  const jobPath = join(root, "job.json");
-  await writeFile(jobPath, JSON.stringify(job, null, 2));
-  child = spawn(process.execPath, [tirionCrashChildPath, jobPath], {
+  child = spawn(process.execPath, [tirionCrashChildPath], {
     cwd: process.cwd(),
     detached: true,
-    stdio: ["ignore", "pipe", "pipe"],
+    stdio: ["pipe", "pipe", "pipe"],
   });
+  child.stdin?.end(JSON.stringify(job));
   await waitForFile(readyPath, child);
   const killed = await killProcessGroupAbruptly(child);
   child = undefined;

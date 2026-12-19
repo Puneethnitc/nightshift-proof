@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -411,11 +412,7 @@ async function commandRun(
   const startedAt = new Date();
   const runId =
     flagString(flags, "run-id") ??
-    `night-${compactUtc(startedAt).slice(0, 15)}-${startedAt.getMilliseconds().toString(16).padStart(3, "0")}${Math.floor(
-      Math.random() * 0xffff,
-    )
-      .toString(16)
-      .padStart(4, "0")}`;
+    `night-${compactUtc(startedAt).slice(0, 15)}-${randomBytes(2).toString("hex")}`;
   const runtime = productionRuntime(configs, stateDir);
   const baseSha = await targetBaseSha(configs.target);
   const metadata = await startWatchMetadata(
@@ -487,11 +484,7 @@ async function commandRunOnce(
   const now = new Date();
   const runId =
     flagString(flags, "run-id") ??
-    `night-once-${compactUtc(now).slice(0, 15)}-${Math.floor(
-      Math.random() * 0xffff,
-    )
-      .toString(16)
-      .padStart(4, "0")}`;
+    `night-once-${compactUtc(now).slice(0, 15)}-${randomBytes(2).toString("hex")}`;
   const run: Run = RunSchema.parse({
     schema: "nightshift-proof/run-v1",
     runId,

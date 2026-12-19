@@ -1,12 +1,13 @@
 // TEST ONLY: runs the NightShift watch with file-backed fake adapters so the
 // parent test can abruptly SIGKILL it at the external PR-creation boundary.
-import { readFile } from "node:fs/promises";
 import { createFileWatchRuntime } from "../fakes/watch-file-runtime.js";
 import { NightShiftWatchRunner } from "../../src/watch/watch.js";
 
-const jobPath = process.argv[2];
-if (!jobPath) throw new Error("Missing job file path");
-const job = JSON.parse(await readFile(jobPath, "utf8")) as {
+// The job JSON arrives on stdin so the test harness never passes a
+// filesystem path through CLI arguments.
+const chunks: Buffer[] = [];
+for await (const chunk of process.stdin) chunks.push(Buffer.from(chunk));
+const job = JSON.parse(Buffer.concat(chunks).toString("utf8")) as {
   stateDir: string;
   dir: string;
   runId: string;

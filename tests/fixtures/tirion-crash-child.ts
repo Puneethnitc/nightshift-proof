@@ -1,7 +1,6 @@
 // TEST ONLY: runs the production Omega workflow until the real supervised
 // Tirion adapter launches the deterministic stand-in, so the parent can
 // abruptly SIGKILL the whole process group mid-repair.
-import { readFile } from "node:fs/promises";
 import {
   RunSchema,
   WorkItemSchema,
@@ -11,9 +10,11 @@ import type { ProductionAdapters } from "../../src/workflow/adapters.js";
 import { SupervisedTirionRepairAdapter } from "../../src/workflow/tirion-repair.js";
 import { NightShiftOmegaRunner } from "../../src/workflow/runner.js";
 
-const jobPath = process.argv[2];
-if (!jobPath) throw new Error("Missing job file path");
-const job = JSON.parse(await readFile(jobPath, "utf8")) as {
+// The job JSON arrives on stdin so the test harness never passes a
+// filesystem path through CLI arguments.
+const chunks: Buffer[] = [];
+for await (const chunk of process.stdin) chunks.push(Buffer.from(chunk));
+const job = JSON.parse(Buffer.concat(chunks).toString("utf8")) as {
   stateDir: string;
   runId: string;
   repositoryRoot: string;
