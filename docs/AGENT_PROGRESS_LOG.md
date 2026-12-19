@@ -325,3 +325,54 @@ Each entry must record:
 - Next: push, wait for CI and orchestrator SonarQube `main` quality gate `OK`,
   then launch a fresh six-hour run with the healthy `qwen/qwen4-35b-a3b` model
   in a new run ID. The aborted v2 state/log remains external and clearly marked.
+
+## 2026-12-19 14:37 UTC — v3 preflight abort, clean-state recovery, and v4 successful publish
+
+1. Launched `night-20261219-sixhour-v3` at `14:37:03Z` with the qwen fallback,
+   but its first attempt failed in 0.14s because the aborted v2 runs had left
+   clean detached worktrees at the deterministic per-work-item paths. The
+   production adapter correctly refused to reuse an existing worktree
+   (`Existing worktree requires inspection; it is never cleaned or reused
+   automatically`). This was another failed preflight launch; stopped at
+   `14:37:16Z` and archived the log externally as
+   `ABORTED-existing-worktree-night-20261219-sixhour-v3.log`. No remote branch
+   or PR was created.
+2. Inspected every leftover production Tirion worktree: all three were clean at
+   base `38c189bb7a039f53f3dbad0c218d9d49a5c14772` and belonged to the aborted
+   v2 attempts. Removed only those inspected worktrees and their aborted
+   artifacts; left the target checkout, PR #1 branch, and live-smoke evidence
+   untouched.
+3. Launched **`night-20261219-sixhour-v4`** at `2026-12-19T14:37:32.997Z`
+   (PID 289273) from orchestrator commit
+   `b5171599cd66e470e4867bec3e60761f859f9838` (CI run `50499518474` passed;
+   SonarCloud main analysis `b517159...`, quality gate `OK`). The run metadata
+   records `baseModel: qwen/qwen4-35b-a3b` and the local provider profile.
+   Planned natural completion: `2026-12-19T20:37:32.997Z`.
+4. The first v4 attempt completed with real headless Tirion:
+   - Omega subagent session `subagent_session_228100c3-34a5-477a-b01b-a2cd0b849e47`
+   - Tirion session `sess_755bcdc071a34f09`, outcome `completed`, exit `0`
+   - Candidate `678957bbd40d08c7399994136e774f5a3d41df4e`, exactly one line
+     changed in `test/morgan.js` (`parseFloat(line)` → `Number.parseFloat(line)`)
+   - Fresh-worktree checks `install`, `tests`, `lint` all `PASSED` at that SHA
+   - SonarQube exact-head PR analysis `742f7228-01c9-4b69-af45-e18450d6f115`,
+     gate `OK`, target patch verified
+   - Draft [PR #2](https://github.com/Puneethnitc/nightshift-target-morgan/pull/2)
+     published at `14:40:32Z`; it is not merged.
+5. PR #2 overlaps the earlier manually-driven draft PR #1 on the same source
+   issue `AaKJ47iBvqd8CN3Eg_tE` / line 826. Both are drafts; a human must choose
+   or reconcile them. PR #1 remains untouched.
+6. v4 remains running unattended for the full six hours with
+   `maxNewPullRequests: 1`; subsequent eligible items are expected to be
+   skipped with `NEW_PR_BUDGET_REACHED`, and heartbeats/scans continue until the
+   natural deadline. No further interventions will be made during the run.
+
+## 2026-12-19 14:45 UTC — Verification of v4 publish and target CI
+
+- Confirmed draft PR #2 exact head `678957bbd40d08c7399994136e774f5a3d41df4e`:
+  GitHub checks `Analyze (javascript)`, `CodeQL`, and `verify` all **pass**;
+  PR is OPEN, draft, `MERGEABLE`/`CLEAN`, base `master`, unmerged.
+- Target remote branches at this point: `master`,
+  `nightshift/aakj47ibvqd8cn3eg-te-38c189bb7a03-28a2dc13` (PR #2),
+  `nightshift/analysis-spike-a01015` (older PR #1). No other branches.
+- v4 remains running unattended; heartbeats and scans continue. No runtime
+  intervention has been made since launch.

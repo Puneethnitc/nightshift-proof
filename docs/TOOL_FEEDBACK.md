@@ -69,3 +69,81 @@
 - Added a strict `api/issues/search` client with explicit SonarQube Cloud base URL, call-time environment token, HTTP Basic authentication (`token:`), bounded timeout/page limits, and parsed responses. Mocked tests cover success, paging and page refusal, malformed data, timeout, HTTP/fetch failures, and token redaction.
 - Added real-issue Scout conversion with configured target Git HEAD binding, deterministic default-denied Morgan policy, and typed Planner work orders. Only `javascript:S7773` in `test/morgan.js` can be ALLOWed, with a one-file/two-changed-line budget.
 - Added safe target/policy configuration and a sanitized `npm run scan` CLI. It prints counts and candidate decisions only; it does not write analysis, query candidate gates, call a model, or publish to GitHub. The live read-only scan remains an operator action.
+
+## Phase 5 production run, provider fallback, and submission feedback
+
+### What worked
+
+- **Tirion (0.5.0.983+a793bae22837):** headless `--prompt - --format result-json
+  --prompt-permission-mode fail-on-ask --timeout ... --max-model-requests ...
+  --no-subagents` is a good governed-worker interface. The real repair session
+  `sess_755bcdc071a34f09` changed exactly one line in `test/morgan.js` and
+  produced a parseable result. Its `result-json` usage block exposed token
+  counts and the actual served model, which made evidence honest.
+- **Omega (`@future-agi/omega-core@1.5.0`):** typed workflow nodes, awaited
+  checkpoints, `LocalSandbox`, `SubagentSupervisor`, and child-process
+  termination behavior supported a real at-least-once workflow with explicit
+  handoffs. The workflow quarantined failed attempts rather than silently
+  retrying them, and the local ledger/report retained those failures.
+- **Exact-head publication order:** a pending draft PR was created before
+  verification, then finalized in place only after the exact candidate SHA had
+  passing checks and an `OK` SonarQube PR analysis. The target PR #2 remained a
+  draft and no merge or base-branch push occurred.
+
+### Exact friction and failures observed
+
+- **Omega `LocalSandbox` reserved environment:** passing `HOME` or `PATH` in a
+  call-level environment is rejected with
+  `Sandbox command is not in commandAllowlist: the call's environment sets
+  PATH...`. The production adapter now passes only model credentials/provider
+  settings; the sandbox supplies its own `HOME`/`PATH`. This is sensible but
+  easy to trip over when porting a CLI worker.
+- **Tirion provider retry/timeout masking:** with the local NVIDIA
+  `moonshotai/kimi-k3.1-pro` profile returning HTTP `429 Too Many Requests`,
+  Tirion retried stream reconnects until its 10-minute limit and reported
+  `timed_out/1` or `failed/143`; the underlying 429 was only visible in stderr.
+  Three real attempts were therefore quarantined. A structured
+  provider/status classification in `result-json` would make this failure
+  diagnosable without raw logs.
+- **Fallback model needed:** the same API key returned HTTP `200` for
+  `qwen/qwen4-35b-a3b` and `nvidia/nemotron-3.5-lightning-30b-a3b`.
+  `TIRION_BUILD_BASE_MODEL=qwen/qwen4-35b-a3b` worked with the existing NVIDIA
+  provider profile; the real v4 run then completed the repair. A documented
+  model-fallback path or a clear model-specific quota error would have avoided
+  two aborted launches.
+- **Offline worktree behavior:** a clean worktree has no `node_modules`, so a
+  model that decides to run `npm install` can hit `fail-on-ask` and lose an
+  otherwise correct patch. The task prompt now explicitly says dependencies
+  are absent, forbids install/network/test execution, and permits only offline
+  syntax/diff checks; independent verification runs the pinned checks later.
+- **Test fixture race:** the SIGKILL crash fixture used an unresolved promise
+  with no referenced handles; under full-suite load Node could exit with code
+  13 before the parent killed it. A referenced interval fixed the test. This
+  was a test harness issue, not a production recovery failure.
+
+### Missing capabilities / suggestions
+
+- Tirion: expose the final provider HTTP status and retry cause in
+  `result-json`, and distinguish model quota/rate-limit from generic timeout.
+- Tirion: support a first-class fallback model/profile chain for unattended
+  runs, or fail immediately with a non-retryable classification on 429.
+- Omega: allow an explicit, documented way for a shell worker to inherit the
+  sandbox's normal process environment without manually re-listing `PATH` and
+  `HOME`; the current failure is safe but the diagnostic is low-level.
+- Omega: provide a bounded "test-only" sandbox profile that can run a worker
+  with dependencies available, so agents do not try to install packages inside
+  a clean worktree.
+- Both: surface machine-readable failure classes in the checkpoint/event
+  stream so a morning report can say "provider rate-limited" rather than only
+  "timed out".
+
+### Sanitized reproduction references
+
+- Orchestrator commit: `b5171599cd66e470e4867bec3e60761f859f9838`
+- Run ID: `night-20261219-sixhour-v4`
+- Real Tirion session: `sess_755bcdc071a34f09`
+- Candidate SHA: `678957bbd40d08c7399994136e774f5a3d41df4e`
+- Draft PR: https://github.com/Puneethnitc/nightshift-target-morgan/pull/2
+- SonarQube PR analysis: `742f7228-01c9-4b69-af45-e18450d6f115`
+- Aborted provider-outage run: `night-20261219-sixhour-v2` (external state/log;
+  not submitted as qualifying evidence)
