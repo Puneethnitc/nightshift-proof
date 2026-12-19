@@ -128,16 +128,15 @@ export function createProductionRuntime(
 
   // Tirion needs its profile, HOME, and model credential, but never the
   // publisher or SonarQube credentials.
+  // Omega's LocalSandbox supplies a fixed PATH and HOME to each command and
+  // refuses calls that override them; only model credentials and explicit
+  // Tirion provider settings are passed through.
   const tirionEnvironment: Record<string, string> = {};
   for (const name of [
-    "HOME",
-    "PATH",
     "NVIDIA_API_KEY",
     "OPENAI_API_KEY",
     "TIRION_BUILD_PROVIDER_PROFILE",
     "TIRION_BUILD_BASE_MODEL",
-    "XDG_CONFIG_HOME",
-    "XDG_CACHE_HOME",
   ] as const) {
     const value = environment[name];
     if (value) tirionEnvironment[name] = value;

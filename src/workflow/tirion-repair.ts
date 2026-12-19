@@ -23,6 +23,7 @@ const publisherEnvironment = new Set([
   "SONAR_TOKEN",
   "SONARQUBE_TOKEN",
 ]);
+const reservedSandboxEnvironment = new Set(["HOME", "PATH"]);
 const unsafeEnvironment = new Set(["LD_PRELOAD", "NODE_OPTIONS"]);
 
 export const TirionRepairConfigSchema = z
@@ -38,7 +39,15 @@ export const TirionRepairConfigSchema = z
       .default({})
       .superRefine((environment, context) => {
         for (const name of Object.keys(environment)) {
-          if (publisherEnvironment.has(name) || unsafeEnvironment.has(name)) {
+          if (reservedSandboxEnvironment.has(name)) {
+            context.addIssue({
+              code: "custom",
+              message: `Environment variable ${name} is reserved by the Omega sandbox`,
+            });
+          } else if (
+            publisherEnvironment.has(name) ||
+            unsafeEnvironment.has(name)
+          ) {
             context.addIssue({
               code: "custom",
               message: `Environment variable ${name} is not allowed`,

@@ -207,6 +207,16 @@ test("configuration rejects publisher credentials and unsafe loader environment"
       new RegExp(`${name} is not allowed`),
     );
   }
+  for (const name of ["HOME", "PATH"]) {
+    assert.throws(
+      () =>
+        new SupervisedTirionRepairAdapter({
+          ...f.configuration,
+          environment: { [name]: "/test-only-reserved-value" },
+        }),
+      new RegExp(`${name} is reserved by the Omega sandbox`),
+    );
+  }
 });
 
 test("TEST STAND-IN: invalid result fails closed and preserves the dirty worktree", async (t) => {
