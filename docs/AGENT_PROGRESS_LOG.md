@@ -221,3 +221,107 @@ Each entry must record:
    curate `runs/night-20261219-sixhour/`, commit reviewed evidence.
 4. Prepare demo (≤3 min), feedback form, social posts, final integrity/secret
    checks, and submission.
+
+---
+
+## 2026-12-19 13:21 UTC — Qualifying run preflight attempt and abort
+
+1. Launched the first qualifying attempt detached as
+   `node dist/src/nightshift.js run --duration-hours 6 --run-id night-20261219-sixhour`
+   at `2026-12-19T13:21:33Z` (PID 212083) from orchestrator commit
+   `4bea27ad4291e6c7be8e6568c279dc42cde115e1`, after CI run `50492030756` succeeded
+   and orchestrator SonarQube analysis `4bea27ad...` / quality gate `OK`.
+2. First scan selected `AaKJ47iBvqd8CN3Eg_tE` (`javascript:S7773`,
+   `test/morgan.js:826`), but Omega's `LocalSandbox` rejected the Tirion call before
+   spawn because `production-adapters.ts` passed `PATH` and `HOME` in the worker
+   environment (`Sandbox command is not in commandAllowlist: the call's environment
+   sets PATH...`). The attempt was classified `QUARANTINED` after 17 ms with exit code 1.
+3. Stopped this preflight-failed run immediately. No branch was pushed and no PR was
+   created. Its state remains only in the external runtime state directory as an
+   aborted run, and is not presented as the qualifying run.
+4. Fixed the production runtime:
+   - `src/workflow/production-adapters.ts`: Tirion now receives only model credentials
+     and explicit Tirion provider/model settings; Omega supplies the sandbox `PATH`
+     and `HOME`.
+   - `src/workflow/tirion-repair.ts`: rejects `HOME` and `PATH` in explicit worker
+     configuration with a clear error.
+   - `tests/integration/tirion-repair.test.ts`: asserts both reserved variables are
+     rejected. `npm run check` passes **68/68**.
+   - Commit `19b49fcbeb18ea258f56786e9b3b1c3438eb3888`: CI run `50492766784`
+     succeeded and orchestrator SonarQube analysis `19b49fcb...` / quality gate `OK`.
+5. Removed the aborted attempt's detached worktree and artifact directory so the
+   fresh qualifying run starts clean.
+
+## 2026-12-19 13:25 UTC — Qualifying six-hour unattended run launched
+
+- **Run ID:** `night-20261219-sixhour-v2`
+- **Launched:** `2026-12-19T13:25:15Z`; watch `startedAt` `2026-12-19T13:25:17.464Z`
+- **PID / session:** 216770 (`setsid nohup node dist/src/nightshift.js run --duration-hours 6 --run-id night-20261219-sixhour-v2`)
+- **Orchestrator commit:** `19b49fcbeb18ea258f56786e9b3b1c3438eb3888` (worktree clean at start)
+- **Omega/Tirion/Git:** Omega `1.5.0`, Tirion `0.5.0.983+a793bae22837`, Git `2.43.0`, Node `v22.23.3`
+- **Target:** `Puneethnitc/nightshift-target-morgan`, base branch `master`, base SHA `38c189bb7a039f53f3dbad0c218d9d49a5c14772`
+- **Config/policy digests:** target config `f8944b559615af540dd7f11e11c0faf7ad861e6d40d91cab6ce97166b0d926fc`; policy `5da76717f3da7147562236945ed62547e3f7340b958423b8586b0c3b46f56df0`
+- **Settings:** 6 hours (`21600s`), scan interval `900s`, heartbeat `60s`, `maxNewPullRequests: 1`, `maxAttemptsPerWorkItem: 2`
+- **Planned natural completion:** `2026-12-19T19:25:17Z`
+- **Raw runtime log:** external `NIGHTSHIFT_STATE_DIR/run-logs/night-20261219-sixhour-v2.log` (never committed raw; export is sanitized)
+- **Unattended policy:** no prompts, edits, restarts, or convenience interventions during the run; only read-only monitoring and documentation work outside the process.
+
+## 2026-12-19 14:25 UTC — Incident: v2 upstream model outage; aborted (not qualifying)
+
+1. The `night-20261219-sixhour-v2` run remained alive and did 3 scans, but all 3
+   repair attempts timed out after exactly 10 minutes with no tool calls:
+   - `AaKJ47iBvqd8CN3Eg_tE` — Tirion status `timed_out`, exit `1`, `13:25:21Z`→`13:35:27Z`
+   - `AaKJ47iBvqd8CN3Eg_tF` — Tirion status `failed`, exit `143`, `13:50:28Z`→`14:00:33Z`
+   - `AaKJ47iBvqd8CN3Eg_tG` — Tirion status `failed`, exit `143`, `14:15:34Z`→`14:25:38Z`
+   Each was classified `QUARANTINED` by the workflow with
+   `TirionRepairError: Tirion did not complete successfully (...)`.
+2. Root cause isolated with read-only provider probes (no secrets printed):
+   `moonshotai/kimi-k3.1-pro` returned HTTP `429 Too Many Requests` even with no
+   active call, while `qwen/qwen4-35b-a3b` and
+   `nvidia/nemotron-3.5-lightning-30b-a3b` returned HTTP `200` with the same key.
+   `/v1/models` shows `qwen/qwen4-35b-a3b` supports tools and structured output.
+   SonarQube discovery was healthy (19 open, 4 allowed, 15 needs-human).
+3. Stopped the `v2` process at `2026-12-19T14:28:57Z` after it had produced no
+   candidate commit, branch, or PR. Its raw log was copied to external
+   `NIGHT_SHIFT_STATE_DIR/run-logs/ABORTED-provider-429-night-20261219-sixhour-v2.log`.
+   **Correction to the earlier entry:** `v2` is an aborted provider-outage run,
+   not the qualifying six-hour run. Its external state is retained and not
+   presented as qualifying evidence. No target remote branch or PR was created
+   (only existing PR #1 remains).
+4. Diagnosed a second production issue while testing a fallback model with real
+   headless Tirion in a temporary detached worktree (no push, no PR):
+   - First qwen smoke run patched `test/morgan.js:826` correctly in 44s but then
+     tried `npm install` because dependencies are intentionally absent from the
+     clean worktree; `--prompt-permission-mode fail-on-ask` rejected the network
+     permission ask and Tirion exited non-zero (`permission_fail`). A correct
+     patch would therefore be discarded as an attempt failure.
+   - Updated `taskFor` in `src/workflow/tirion-repair.ts` to state that
+     dependencies are intentionally absent, forbid `npm install`/network/project
+     test runs, and permit only offline syntax/diff checks; the independent
+     verifier runs tests in a separate worktree.
+   - Updated `startWatchMetadata` in `src/nightshift.ts` to record actual
+     `TIRION_BUILD_PROVIDER_PROFILE` / `TIRION_BUILD_BASE_MODEL` overrides (or
+     explicit local defaults) instead of hardcoding one model.
+   - Added prompt assertions to `tests/integration/tirion-repair.test.ts`.
+   - A second real headless Tirion smoke with
+     `TIRION_BUILD_BASE_MODEL=qwen/qwen4-35b-a3b` and the updated prompt
+     completed successfully at `2026-12-19T14:31:35Z` in 51s, session
+     `sess_4dd9d28327d62112`, changing only the expected line 826 from
+     `parseFloat(line)` to `Number.parseFloat(line)`. Temp worktree removed after.
+   - A full-suite run exposed a race in the test-only SIGKILL fixture: after
+     writing the PR-created marker, the child awaited a promise with no
+     referenced handles and Node exited with code 13 (`unsettled top-level
+     await`) under load before the parent could kill it. `watch-file-runtime.ts`
+     now keeps a referenced interval alive while waiting for SIGKILL; the crash
+     recovery test passes deterministically.
+   - `npm run check` passes **68/68** tests; the crash-recovery suite separately
+     passes 3/3. Prepared local `.env` override
+     `TIRION_BUILD_BASE_MODEL=qwen/qwen4-35b-a3b` (gitignored) for the next run.
+
+## 2026-12-19 14:35 UTC — Recovery configuration committed for provider fallback
+
+- Commit the prompt fix, real model metadata, SIGKILL fixture stability fix,
+  `.env.example` optional override documentation, and this log.
+- Next: push, wait for CI and orchestrator SonarQube `main` quality gate `OK`,
+  then launch a fresh six-hour run with the healthy `qwen/qwen4-35b-a3b` model
+  in a new run ID. The aborted v2 state/log remains external and clearly marked.

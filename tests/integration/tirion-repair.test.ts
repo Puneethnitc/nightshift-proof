@@ -178,6 +178,8 @@ test("TEST STAND-IN: success binds result, exact patch, and candidate to the bas
   assert.ok(capture.argv.includes("--no-subagents"));
   assert.ok(!capture.argv.join(" ").includes("TIRION_SHELL_INJECTION"));
   assert.match(capture.task, /TIRION_SHELL_INJECTION/);
+  assert.match(capture.task, /Do not run npm install/);
+  assert.match(capture.task, /independent verifier runs tests/);
   assert.deepEqual(capture.environment, {
     explicitMarker: "test-only-explicit-value",
     hostSecretPresent: false,

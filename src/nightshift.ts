@@ -373,9 +373,13 @@ async function startWatchMetadata(
       heartbeatIntervalSeconds: 60,
     },
     model: {
-      providerProfile: "nvidia-kimi",
-      baseModel: "moonshotai/kimi-k3.1-pro",
-      note: "Observed local Tirion profile identifiers; no keys recorded.",
+      providerProfile:
+        process.env.TIRION_BUILD_PROVIDER_PROFILE ??
+        "nvidia-kimi (local default)",
+      baseModel:
+        process.env.TIRION_BUILD_BASE_MODEL ??
+        "moonshotai/kimi-k3.1-pro (local default)",
+      note: "Observed local Tirion profile identifiers and explicit environment overrides; no keys recorded.",
     },
     guardrails: {
       draftPullRequestsOnly: true,

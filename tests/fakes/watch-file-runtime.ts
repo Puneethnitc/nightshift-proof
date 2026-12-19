@@ -121,7 +121,11 @@ export class FileGitHubRemote implements GitHubRemote {
       await atomicWrite(prCreatedMarkerPath(this.dir), `${pull.number}\n`);
       // Stay alive until the parent abruptly SIGKILLs this process. The PR is
       // externally durable, while no local Omega checkpoint records it yet.
-      await new Promise<void>(() => undefined);
+      // Keep a referenced timer so Node cannot exit with an unsettled
+      // top-level await before the parent's SIGKILL arrives.
+      await new Promise<void>(() => {
+        setInterval(() => undefined, 60_000);
+      });
     }
     return { ...pull };
   }
