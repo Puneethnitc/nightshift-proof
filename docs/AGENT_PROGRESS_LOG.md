@@ -408,3 +408,41 @@ Each entry must record:
    `night-20261220-sixhour-v5` under `systemd-inhibit` (shutdown/sleep/idle/lid)
    so the host poweroff does not repeat. No target branch/PR is modified before
    that launch.
+
+## 2026-12-20 18:00 UTC — Fresh qualifying run v5 launched under host inhibit
+
+1. Verified orchestrator `main` at `42be1be` (commit
+   `feat: exclude issues already covered by an open draft PR before repair`):
+   GitHub CI run `50660081839` **success**; SonarQube project
+   `Puneethnitc_nightshift-proof` main analysis **alert_status=OK**, violations 0.
+   Live `doctor` passed (19 SonarQube issues; target base
+   `38c189bb7a039f53f3dbad0c218d9d49a5c14772`). Target checkout clean; remote
+   PR list still only draft PR #1 and draft PR #2.
+2. Live read-only scan after the exclusion: `discovered:19, allowed:3,
+   needsHuman:16`; `_tE` now returns `NEEDS_HUMAN` with
+   `EXCLUDED_ALREADY_PUBLISHED` pointing at draft PR #2. No target branch or PR
+   was changed before launch.
+3. Launched **`night-20261220-sixhour-v5`** at `2026-12-20T18:00:26.714Z`
+   (node PID 35261, wrapper `systemd-inhibit` PID 35257) wrapped with
+   `systemd-inhibit --what=shutdown:sleep:idle:handle-lid-switch --mode=block`
+   so a repeat of the v4 host poweroff is inhibited. Expected natural
+   completion: **`2026-12-21T00:00:26.714Z`** (`05:30:26 IST`).
+4. Scan 1 selected `AaKJ47iBvqd8CN3Eg_tF` (`javascript:S7773`,
+   `test/morgan.js`) with 3 allowed, 16 needs-human. v4/v5 attempt worktree
+   identities differ, so the aborted v4 worktrees are untouched.
+5. First v5 attempt completed with real headless Tirion:
+   - Omega session/Tirion session `sess_4b090e7962299d90`, outcome `completed`,
+     exit `0`, served model `qwen/qwen4-35b-a3b` on the `nvidia` profile.
+   - Candidate `6f7ce03aef194fe01d69cd92d72d35b185585c16` in
+     `test/morgan.js` line 895.
+   - Fresh-worktree checks `install`, `tests`, and `lint` all `PASSED`
+     (exit `0`, fresh worktree true) at that SHA.
+   - Exact-head SonarQube PR analysis `fc8b0f39-5ca8-48f4-abed-32eaef924bf9`
+     with `analyzedSha` equal to the candidate, quality gate `OK`, and
+     `targetIssuePatched: true`.
+   - Draft [PR #3](https://github.com/Puneethnitc/nightshift-target-morgan/pull/3)
+     reconciled by the publisher at `2026-12-20T18:02:56Z`; target checks
+     `Analyze (javascript)`, `CodeQL`, and `verify` all pass; unmerged.
+6. v5 continues unattended under the inhibitor with `maxNewPullRequests: 1`.
+   PR #1 and PR #2 remain untouched drafts; PR #2 covers the excluded `_tE`
+   issue and is disclosed as an aborted-run artifact.
