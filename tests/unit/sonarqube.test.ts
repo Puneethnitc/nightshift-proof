@@ -214,6 +214,37 @@ test("timeouts are bounded and fetch errors redact the call-time token", async (
   assert.match(error.message, /\[REDACTED\]/);
 });
 
+test("policy excludes issues already covered by an open draft PR", async () => {
+  const config = await loadPolicyConfig("config/policy.json");
+  const exclusion = config.excludedIssues.find(
+    (candidate) => candidate.issueKey === "AaKJ47iBvqd8CN3Eg_tE",
+  );
+  assert.ok(exclusion);
+  assert.match(exclusion.pullRequestUrl ?? "", /\/pull\/2$/);
+  const policy = new MorganPolicyAdapter(config);
+
+  const alreadyPublished = item("AaKJ47iBvqd8CN3Eg_tE");
+  alreadyPublished.source = {
+    ...alreadyPublished.source,
+    rule: "javascript:S7773",
+    component: "test/morgan.js",
+  };
+  const excludedDecision = await policy.decide(alreadyPublished);
+  assert.equal(excludedDecision.decision, "NEEDS_HUMAN");
+  assert.match(
+    excludedDecision.reasons[0] ?? "",
+    /^EXCLUDED_ALREADY_PUBLISHED: .*pull\/2\)$/,
+  );
+
+  const fresh = item("AaKJ47iBvqd8CN3Eg_tF");
+  fresh.source = {
+    ...fresh.source,
+    rule: "javascript:S7773",
+    component: "test/morgan.js",
+  };
+  assert.equal((await policy.decide(fresh)).decision, "ALLOW");
+});
+
 test("HTTP errors are sanitized and every non-S7773 Morgan rule is denied", async () => {
   const client = new SonarQubeClient({
     baseUrl: "https://sonarcloud.io",

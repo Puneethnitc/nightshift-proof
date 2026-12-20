@@ -75,5 +75,12 @@
       "maxChangedLines": 2,
       "notes": "Phase 3A discovery and planning only; every other rule and path needs a human."
     }
+  ],
+  "excludedIssues": [
+    {
+      "issueKey": "AaKJ47iBvqd8CN3Eg_tE",
+      "reason": "Open draft PR #2 already covers this issue from the interrupted pre-qualifying v4 run; do not create a duplicate draft PR",
+      "pullRequestUrl": "https://github.com/Puneethnitc/nightshift-target-morgan/pull/2"
+    }
   ]
 }

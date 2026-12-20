@@ -79,6 +79,15 @@ export const PolicyConfigSchema = z.strictObject({
       notes: z.string(),
     }),
   ),
+  excludedIssues: z
+    .array(
+      z.strictObject({
+        issueKey: z.string().min(1),
+        reason: z.string().min(1).max(300),
+        pullRequestUrl: z.url().optional(),
+      }),
+    )
+    .default([]),
 });
 
 export type VerificationCommand = z.infer<typeof VerificationCommandSchema>;

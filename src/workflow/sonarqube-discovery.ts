@@ -151,6 +151,18 @@ export class MorganPolicyAdapter implements PolicyAdapter {
 
   async decide(itemValue: WorkItem): Promise<PolicyDecision> {
     const item = WorkItemSchema.parse(itemValue);
+    const exclusion = this.config.excludedIssues.find(
+      (candidate) => candidate.issueKey === item.source.issueKey,
+    );
+    if (exclusion) {
+      const suffix = exclusion.pullRequestUrl
+        ? ` (${exclusion.pullRequestUrl})`
+        : "";
+      return decision(
+        "NEEDS_HUMAN",
+        `EXCLUDED_ALREADY_PUBLISHED: ${exclusion.reason}${suffix}`,
+      );
+    }
     const rule = this.config.rules.find(
       (candidate) => candidate.sonarRuleKey === item.source.rule,
     );

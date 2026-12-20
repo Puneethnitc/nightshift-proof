@@ -376,3 +376,35 @@ Each entry must record:
   `nightshift/analysis-spike-a01015` (older PR #1). No other branches.
 - v4 remains running unattended; heartbeats and scans continue. No runtime
   intervention has been made since launch.
+
+## 2026-12-20 17:57 UTC — Incident: v4 ended by host poweroff at 5h15m; aborted (not qualifying)
+
+1. On resuming after the environment restart, `night-20261219-sixhour-v4`
+   was no longer running: state remained `RUNNING` at scan 21 with last durable
+   heartbeat `2026-12-19T19:52:34.887Z`. The host journal shows a clean system
+   poweroff at `2026-12-19T19:52:52Z` (`2026-12-20 01:22:52 IST`), then a fresh
+   boot at `2026-12-20T16:05Z` (`21:35 IST`). The process itself had not crashed
+   or failed; the machine was powered off **5h15m19s** after start and
+   **44m58s before** the natural `20:37:32.997Z` completion.
+2. Before poweroff, v4 made real progress: 21 completed scans, one published
+   draft PR (#2), three eligible items skipped by `NEW_PR_BUDGET_REACHED (1)`,
+   15 `NEEDS_HUMAN`, zero scan failures, and heartbeats every minute. Later
+   scans found `eligible: 0`.
+3. **v4 is not the qualifying six-hour run.** It is archived as interrupted by
+   external host poweroff; raw log copied to external
+   `NIGHT_SHIFT_STATE_DIR/run-logs/ABORTED-host-poweroff-night-20261219-sixhour-v4.log`.
+   No `verify`/`export` is claimed for it. Its state and worktrees remain
+   external and are not presented as qualifying evidence.
+4. To prevent a fresh qualifying run from creating a duplicate draft PR for
+   issue `AaKJ47iBvqd8CN3Eg_tE` (already covered by draft PR #2), added optional
+   `excludedIssues` entries to `policy.json` schema and
+   `MorganPolicyAdapter`: matching issues return
+   `NEEDS_HUMAN` with `EXCLUDED_ALREADY_PUBLISHED` and the recorded reason/URL.
+   This narrows work, never weakens verification. `config/policy.json` now
+   excludes only `AaKJ47iBvqd8CN3Eg_tE` with the open draft PR #2 URL.
+   `npm run check` passes **69/69** tests (new test covers the exclusion while
+   another S7773 issue remains ALLOWed).
+5. Next: push, wait for CI and SonarQube `main` gate `OK`, then launch
+   `night-20261220-sixhour-v5` under `systemd-inhibit` (shutdown/sleep/idle/lid)
+   so the host poweroff does not repeat. No target branch/PR is modified before
+   that launch.
