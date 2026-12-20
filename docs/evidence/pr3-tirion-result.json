@@ -1,0 +1,29 @@
+{
+  "schema": "nightshift-proof/pr3-tirion-evidence-v1",
+  "note": "Curated subset of the real headless Tirion result-json for the PR #3 repair; raw worker transcripts are not committed.",
+  "sessionId": "sess_4b090e7962299d90",
+  "outcome": {
+    "status": "completed"
+  },
+  "exitCode": 0,
+  "exitClassification": "success",
+  "stopReason": "end_turn",
+  "configuredModel": "qwen/qwen4-35b-a3b",
+  "effectiveModel": "qwen/qwen4-35b-a3b",
+  "provider": "openai_compatible",
+  "modelSteps": 4,
+  "sandboxDegraded": true,
+  "approvalBypass": false,
+  "effectiveRestrictions": {
+    "max_model_requests": 20,
+    "no_subagents": true
+  },
+  "usage": {
+    "inputTokens": 47506,
+    "outputTokens": 1367,
+    "reasoningOutputTokens": 661,
+    "cachedInputTokens": 31680,
+    "estimatedUsdMicros": null,
+    "pricingCoverageUnknown": true
+  }
+}

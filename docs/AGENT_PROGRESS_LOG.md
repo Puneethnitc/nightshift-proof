@@ -446,3 +446,35 @@ Each entry must record:
 6. v5 continues unattended under the inhibitor with `maxNewPullRequests: 1`.
    PR #1 and PR #2 remain untouched drafts; PR #2 covers the excluded `_tE`
    issue and is disclosed as an aborted-run artifact.
+
+## 2026-12-20 18:20 UTC — v5 scan 2 budget behavior, PR #3 curated evidence, crash-test demo harness
+
+1. v5 scan 2 at `2026-12-20T18:17:56.699Z`: `discovered:19, allowed:3,
+   needsHuman:16, eligible:2, selected:null`. Both remaining allowed issues
+   (not selected in scan 1) were marked `SKIPPED` by `maxNewPullRequests: 1`,
+   leaving 1 `PUBLISHED`, 16 `NEEDS_HUMAN`, 2 `SKIPPED`; `scanFailures: 0`.
+   The scan after publication did not create extra PRs or repeat work.
+2. Added curated public-safe evidence from the real v5/PR #3 repair:
+   - `docs/evidence/pr3-verification.json` (PR metadata, policy decision,
+     exact candidate/base SHA, 3 fresh-worktree checks with hashes, diff stats,
+     Sonar analysis ID/gate, target checks; all copied from real artifacts),
+   - `docs/evidence/pr3-candidate.patch` (`gh pr diff 3`, one line),
+   - `docs/evidence/pr3-tirion-result.json` (sanitized subset of real
+     `result-json`: session `sess_4b090e7962299d90`, outcome completed, exit 0,
+     effective model `qwen/qwen4-35b-a3b`, 4 model steps, token usage; no raw
+     worker transcript). `sandbox_degraded: true` is recorded honestly.
+3. Added `scripts/demo-crash-recovery.mjs`, an explicitly labeled TEST HARNESS
+   only (deterministic file-backed fake GitHub, real detached child process,
+   real `process.kill(-pid, "SIGKILL")`, expired-lease resume) for the demo's
+   pull-the-plug footage. It uses only test adapters, never production GitHub
+   or target branches, and prints before/after state, recovery receipt, and
+   assertions (createCalls 1, pulls 1, pushCalls 1, draft true, VERIFIED,
+   completed nodes not repeated). Verified passing locally; optional
+   `DEMO_PACE_MS` only pauses before the real SIGKILL/resume for narration
+   timing and changes no state/result.
+4. Began demo production work in `/tmp/opencode/demo`: narration audio for
+   sections 1–4 and 6 generated (~133.9s of speech), real terminal segments
+   recorded via GNOME ScreenCast (temporary; not evidence artifacts), and
+   public GitHub PR #3 screenshot captured for the result segment. Section 2
+   (Omega/Tirion trace from exported run ledger) and section 5 (morning report
+   + `verify`) wait for natural v5 completion and export.
