@@ -640,3 +640,76 @@ Each entry must record:
 4. Remaining work is human-only: hosted video upload if required, feedback
    form submission, X/LinkedIn posts, final hackathon form submission, and
    optional Omega star. The submission packet and social drafts are ready.
+
+## 2026-12-21 18:08 UTC — Tirion-drafted morning dashboard, extended demo, and final verification
+
+1. **Dashboard feature (Tirion draft + OpenCode integration fixes):** a real
+   headless Tirion session `sess_8d461670cc79a8e4` (`qwen/qwen4-35b-a3b`, NVIDIA
+   `openai_compatible`, low reasoning effort, `fail-on-ask`, `--no-subagents`,
+   publisher/Sonar tokens removed from child env) authored the initial shared
+   report model `src/reporting/model.ts`, refactored `markdown.ts`, created the
+   self-contained HTML renderer `src/reporting/html.ts`, wired the `dashboard`
+   CLI command, and added `tests/unit/html-report.test.ts`. The stream ran
+   `2026-12-21T16:35:03.714Z` → `17:18:03.624Z` (initial run plus one resumed
+   continuation; 81 tool starts total: `read_slice` 43, `shell` 22,
+   `apply_patch` 8, `grep` 7, `diff_context` 1) and was stopped by SIGTERM
+   after the agent looped on a failing-test diagnosis. Sanitized evidence:
+   `docs/evidence/dashboard-tirion-session.json` (ordered `apply_patch`
+   timeline, pre-fix 71/73 tests, OpenCode integration fixes, post-fix 73/73).
+   OpenCode fixed payload extraction in `model.ts` (`optionalString`/
+   `optionalBoolean`) so Markdown output stayed byte-identical, and fixed
+   unsafe-URL handling/test ordering in `html.ts`/`html-report.test.ts`.
+   Earlier attempt `sess_bf2c625940af2439` was stopped after repeated
+   `read_slice` schema errors with a clean worktree. Feature commit `830e67b`
+   (`feat: add self-contained HTML morning dashboard`).
+2. **Artifacts and hosted dashboard:** `docs/index.html` and
+   `docs/demo/morning-dashboard.html` are the generated self-contained
+   dashboard from the curated v6 export only (13,639 bytes, SHA-256
+   `57c951ed6a59249194ee86a28660b1791bf04611c1caa2a5d6576cea1b01616c`).
+   Markdown v6 report remains byte-identical (SHA-256
+   `abdaa22384d483bbe381e51012bfa6a8c53da47a48b129889f0d59f5b82bf371`).
+   GitHub Pages enabled on `main` `/docs`; hosted at
+   https://dontuknow.me/nightshift-proof/ (HTTP 200, SHA-256 matches
+   `docs/index.html`). Artifact/evidence commit `afd3bae`.
+3. **Demo rebuilt:** final cut is **179.400 s** (≤180 s), 1920×1080, 30 fps,
+   H.264/AAC stereo 48 kHz, 8,253,233 bytes, SHA-256
+   `8b1b51a757b32f784f24bfeb530b48da940e85667b3d976277331c9aaf6dfd00`
+   (`docs/demo/nightshift-proof-demo.mp4`). Added s7 (real Tirion dashboard
+   build-session trace: `sess_8d461670cc79a8e4`, ordered create/edit timeline,
+   pre-fix 71/73, then `nightshift dashboard` generation; 5.3 s pre-speed) and
+   s8 (hosted dashboard composite; 7.4 s pre-speed); final order
+   s0→s1→s2→s3→s4→s5→s7→s8→s6 at ~1.028× speed to fit under 180 s. A first s7
+   recording captured an unrelated browser window; QC caught it, the clip was
+   discarded, the terminal was focused, and s7 was re-recorded. All segments
+   were frame-QC'd, decode check clean, audio mean ≈ -22.7 dB / max ≈ -5.1 dB.
+4. **Tests and validation:** `npm run check` passes **73/73** tests on main
+   after feature merge (format, lint, typecheck, build). Dashboard generation
+   from a temporary copy of curated v6 export produced the identical 13,639-byte
+   artifact; Markdown output byte-identical; secret-pattern scan clean; no raw
+   sessions/transcripts committed.
+5. **Accidental local run (disclosed):** local watch run
+   `night-20261221T154657-ebfc` was started at ~15:46Z, immediately stopped with
+   SIGTERM, and its local state was removed. No target PR/branch or external
+   side effect was created; target PRs remained #1–#4. It is not qualifying
+   evidence.
+6. **Branch and form corrections:** target repository default branch is
+   `master` (not `main`); target SonarQube `master` gate is `OK`, and no target
+   `main` gate evidence is claimed. The live hackathon submission API was
+   re-read; exact fields are documented in `docs/SUBMISSION_PACKET.md`. The
+   Demo video field requires a YouTube or Loom link (human upload), and the
+   optional morning-report link can be https://dontuknow.me/nightshift-proof/.
+7. **Content/evidence commit `3ccc8d3`** (docs, final demo, dashboard session
+   evidence and submission packet) pushed to `main`.
+   - CI run **`50865225191`** completed **success**.
+   - Orchestrator SonarQube `main` gate **OK**, analysis
+     `067f5e56-96af-43d0-a74d-46608fddfe9c`, revision `3ccc8d3`; all conditions
+     OK (reliability/security/maintainability 1, duplicated lines 1.7%,
+     hotspots reviewed 100%).
+   - Pages build for `3ccc8d3` completed `built`; hosted SHA matches
+     `docs/index.html`.
+   Any subsequent log-only commit(s) were re-verified by the agent after push;
+   exact final IDs are in the session handoff.
+8. **Remaining steps are human-only:** register/verify, upload the 179.4-second
+   demo to YouTube or Loom, post the X and LinkedIn updates with required tags,
+   submit the feedback form and hackathon form using `docs/SUBMISSION_PACKET.md`,
+   save confirmations, and optionally star Omega for the HomeView draw.
