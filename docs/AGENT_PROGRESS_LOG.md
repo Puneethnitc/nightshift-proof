@@ -512,3 +512,115 @@ Each entry must record:
    (reversible); lid-close AC/battery actions set to `nothing`. No v6 run has
    been launched yet; waiting for the choice of a daytime (today
    ~13:30–19:30 IST) or overnight (22:00–04:00 IST) clean six-hour window.
+
+## 2026-12-21 07:58 UTC — Fresh clean run v6 launched (today window)
+
+1. User selected the daytime window (~13:30–19:30 IST) for a fresh clean run.
+   Pre-launch checks: orchestrator `main` at `f84b439`, CI run `50754315785`
+   completed `success`, SonarQube `main` gate `OK` for revision `f84b439`;
+   no production run was active; charger connected/charging (94%); GNOME idle
+   AC/battery suspend settings both `nothing`; lid-close AC/battery actions both
+   `nothing`.
+2. Launched **`night-20261221-sixhour-v6`** via
+   `/mnt/storage/.nightshift-proof-state/run-logs/launch-v6.sh` under
+   `systemd-inhibit --what=shutdown:sleep:idle:handle-lid-switch --mode=block`.
+   Start metadata: `2026-12-21T07:58:26.885Z` (`13:28:26 IST`), Node PID
+   `391443`, `systemd-inhibit` wrapper PID `391435`; detached post-run watcher
+   PID `391438`. Expected natural completion: `2026-12-21T13:58:27Z`
+   (`19:28:27 IST`, about 6h 5m from this log entry).
+3. Scan 1 at `07:58:28.145Z`: `discovered:19, allowed:2, needsHuman:17,
+   eligible:2, selected:AaKJ47iBvqd8CN3Eg_tG`; attempt 1 started at
+   `07:58:28.149Z`. Exclusions for `_tE` (PR #2) and `_tF` (PR #3) worked as
+   intended so v6 does not duplicate prior pre-qualifying-run PRs.
+4. No intervention, restart, or manual triggering will be performed during v6.
+   Only read-only inspection and non-run documentation/demo preparation will
+   continue; completion verification/export and final submission work are
+   scheduled after the natural deadline.
+
+## 2026-12-21 08:10 UTC — v6 intermediate: real draft PR #4 published; early health check clean (run still active)
+
+1. Scan 1 selected `AaKJ47iBvqd8CN3Eg_tG` (`_tG`) and queued `_tH`.
+   Attempt 1 started at `07:58:28.149Z` in layout
+   `night-20261221-sixhour-v6-attempt-1-f5909b5b`. Real headless Tirion
+   session `sess_0808df2b1acf5450` completed with exit code 0, outcome
+   `completed`, 17 model steps, served model `qwen/qwen4-35b-a3b` on the
+   NVIDIA `openai_compatible` profile, `sandbox_degraded: true` (host
+   unprivileged user namespaces restricted). Usage: 223,463 input tokens,
+   5,924 output tokens (3,367 reasoning), 190,080 cached input tokens;
+   pricing unknown/unattributed.
+2. Candidate commit `fe2f32608f8868d57d6071f311f2a92f865cfcf6` changed one
+   file (`test/morgan.js`) by +1/-1: line 1053
+   `parseFloat(line)` -> `Number.parseFloat(line)`. Omega then ran
+   pending-draft publication, fresh-worktree `PROCESS` checks (`install`,
+   `tests`, `lint` all PASSED at the candidate), exact-head SonarQube PR
+   analysis `7347dad7-7af6-41d6-9685-a6efeb23f47c` (`OK`, target patch
+   verified), and in-place finalization.
+3. Draft PR #4: https://github.com/Puneethnitc/nightshift-target-morgan/pull/4
+   (created `08:01:27Z` pending verification; attempt ended `PUBLISHED` at
+   `08:02:44.851Z`; `isDraft: true`, `state: OPEN`, unmerged, base
+   `38c189bb7a039f53f3dbad0c218d9d49a5c14772`, head
+   `fe2f32608f8868d57d6071f311f2a92f865cfcf6`; CI checks
+   `Analyze (javascript)`, `verify`, `CodeQL` all completed `SUCCESS`).
+   Curated evidence: `docs/evidence/pr4-verification.json`,
+   `pr4-tirion-result.json`, `pr4-candidate.patch`.
+4. Read-only early health check at `08:10Z`: wrapper PID `391435`, Node PID
+   `391443`, post-run watcher PID `391438` alive; watch status `RUNNING`;
+   1 scan, 0 scan failures, 1 published PR, next scan `08:17:44.851Z`;
+   idle heartbeats arriving each minute; no errors in log. GSettings idle
+   AC/battery types remain `nothing`, charger connected, battery 97%.
+   Zero interventions; **v6 is still running and has not yet completed.**
+5. Demo production preparation (not completion claim): refreshed title/PR
+   slide/banners and evidence commands for PR #4, rebuilt s1 and s3 clips,
+   verified s4 crash-harness frames, created s5 narration/audio/subtitle
+   assets and recording script, and prepared `docs/FEEDBACK_FORM_RESPONSE.md`
+   (draft feedback text; final counts/URLs to be checked after completion).
+
+## 2026-12-21 13:58 UTC — v6 completed naturally; qualifying six-hour run achieved
+
+1. `night-20261221-sixhour-v6` completed naturally at
+   `2026-12-21T13:58:27.520Z` (`19:28:27 IST`), with no restart, no prompts,
+   no manual code/policy edits, and no run-state intervention. Start was
+   `2026-12-21T07:58:26.885Z`; wall elapsed **21,600,635 ms** (6 h 0 m
+   0.635 s) and monotonic elapsed **21,600,003 ms** against the 21,600,000 ms
+   target. Post-run watcher verified and exported automatically.
+2. **Integrity/verification:** `watch.json` status `COMPLETED`; `verify`
+   returned `ok: true`, `ledgerEvents: 447`, `artifactsChecked: 3`,
+   `artifactsOk: 3`, `failures: []`, ledger head
+   `71642f4ce5927fc3b59ac68585a379054d7f198bbbeb1eb3b7f4ed537d9cbe87`.
+   Regenerating `report` from the exported run produced an identical file.
+   Export manifest hashes matched all 6 exported files; secret-pattern scan
+   found 0 hits; no raw sessions/transcripts/env files in the export.
+3. **Counts:** 24 scans completed, 0 scan failures (last scan
+   `13:48:07.645Z`); 359 heartbeats from `07:59:27.525Z` to
+   `13:57:29.633Z`, maximum heartbeat gap 60.099 s (liveness only, not counted
+   as work). 19 work items: **1 PUBLISHED** (PR #4), **17 NEEDS_HUMAN**
+   (15 `RULE_NOT_ALLOWED`; 2 `EXCLUDED_ALREADY_PUBLISHED` for PR #2/PR #3),
+   and **1 SKIPPED** (`NEW_PR_BUDGET_REACHED (1)`, issue `_tH`).
+4. **PR #4 remains open, draft, unmerged:** head
+   `fe2f32608f8868d57d6071f311f2a92f865cfcf6`, base
+   `38c189bb7a039f53f3dbad0c218d9d49a5c14772`. Exact-head SonarQube
+   re-check returned gate `OK`, analyzed SHA matching the candidate, analysis
+   `7347dad7-7af6-41d6-9685-a6efeb23f47c`. Target PRs #1–#4 are all open
+   drafts and unmerged; no autonomous merge or base-branch push occurred.
+5. **Host power disclosure:** the charger was briefly disconnected mid-run and
+   reconnected at about `13:11Z`; at `13:11:30Z` `ADP1 online=1`, battery
+   100%/Full, draw 0 W. No run process, state, policy, target, or timing was
+   touched, and heartbeats/scans remained continuous through the period. The
+   run is qualified on continuous wall and monotonic time with zero run
+   interventions; this host power note is disclosed for transparency.
+6. **Curated evidence and docs:** wrote
+   `docs/evidence/v6-run-verification.json`; refreshed PR #4 verification
+   note; copied final demo to `docs/demo/nightshift-proof-demo.mp4`
+   (**173.621 s**, 1920×1080, 30 fps, H.264/AAC); wrote
+   `docs/demo/README.md`, `docs/SOCIAL_POSTS.md`, `docs/SUBMISSION_PACKET.md`;
+   updated `README.md`, `docs/FEEDBACK_FORM_RESPONSE.md`,
+   `docs/TOOL_FEEDBACK.md`, `docs/06_DEMO_AND_STORY.md`, and
+   `docs/07_SUBMISSION_CHECKLIST.md` with honest v6 facts, tool/model
+   disclosures, and human-only remaining steps.
+7. **Demo assembly:** recorded real v6 s2 and s5 terminal clips, rebuilt s1/s3
+   with PR #4 evidence, added silence track to s0 so all segments have
+   audio, rebuilt all segments, concatenated s0→s6, and frame-QC'd the final
+   cut. s4 remains the clearly labeled fake-GitHub/real-SIGKILL test harness.
+   Final duration 173.621 s (≤180 s), audio mean ≈ -22.8 dB / max -5.0 dB,
+   decode clean. `docs/FEEDBACK_FORM_RESPONSE.md` and social/submission
+   drafts remain human-submitted only.

@@ -1,0 +1,136 @@
+{
+  "schema": "nightshift-proof/pr-verification-evidence-v1",
+  "phase": "production-run-v6-pr4",
+  "capturedAt": "2026-12-21T08:05:07Z",
+  "runId": "night-20261221-sixhour-v6",
+  "note": "PR #4 was published by the clean six-hour run v6 while the watch was still in progress. v6 later completed naturally at 2026-12-21T13:58:27.520Z (6h 0m 0.635s wall, 21,600,003 ms monotonic, 24 scans, 0 failures, 1 published draft PR); see runs/night-20261221-sixhour-v6/ and docs/evidence/v6-run-verification.json.",
+  "pullRequest": {
+    "number": 4,
+    "url": "https://github.com/Puneethnitc/nightshift-target-morgan/pull/4",
+    "state": "OPEN",
+    "isDraft": true,
+    "merged": false,
+    "headRefName": "nightshift/aakj47ibvqd8cn3eg-tg-38c189bb7a03-f5909b5b",
+    "headSha": "fe2f32608f8868d57d6071f311f2a92f865cfcf6",
+    "baseRefName": "master",
+    "baseSha": "38c189bb7a039f53f3dbad0c218d9d49a5c14772"
+  },
+  "workItem": {
+    "workItemId": "issue-8f734f6f0e452199e6cd42b8615d6a0a81c3a5714f4d89cfad4b33c15c6c2bbc",
+    "sourceIssueKey": "AaKJ47iBvqd8CN3Eg_tG",
+    "rule": "javascript:S7773",
+    "component": "test/morgan.js",
+    "line": 1053,
+    "policyDecision": "ALLOW",
+    "policyReasons": [
+      "MORGAN_S7773_VERSIONED_POLICY_MATCH"
+    ],
+    "status": "PUBLISHED"
+  },
+  "tirion": {
+    "sessionId": "sess_0808df2b1acf5450",
+    "outcome": "completed",
+    "exitCode": 0,
+    "effectiveModel": "qwen/qwen4-35b-a3b",
+    "sandboxDegraded": true
+  },
+  "candidateSha": "fe2f32608f8868d57d6071f311f2a92f865cfcf6",
+  "checks": [
+    {
+      "id": "install",
+      "commandDisplay": "npm ci --ignore-scripts",
+      "argv": [
+        "npm",
+        "ci",
+        "--ignore-scripts"
+      ],
+      "candidateSha": "fe2f32608f8868d57d6071f311f2a92f865cfcf6",
+      "startedAt": "2026-12-21T08:01:28.346Z",
+      "finishedAt": "2026-12-21T08:01:32.479Z",
+      "exitCode": 0,
+      "status": "PASSED",
+      "freshWorktree": true,
+      "executor": "PROCESS",
+      "outputSha256": "4cc33301c4920d8224c43ca7da273af5c548480d79ed8122cf096dc55fb5ead7"
+    },
+    {
+      "id": "tests",
+      "commandDisplay": "npm test",
+      "argv": [
+        "npm",
+        "test"
+      ],
+      "candidateSha": "fe2f32608f8868d57d6071f311f2a92f865cfcf6",
+      "startedAt": "2026-12-21T08:01:32.485Z",
+      "finishedAt": "2026-12-21T08:01:34.898Z",
+      "exitCode": 0,
+      "status": "PASSED",
+      "freshWorktree": true,
+      "executor": "PROCESS",
+      "outputSha256": "5e37364431716ee8faf915dd29873e82af6578078e0674fc7035c54990cf1611"
+    },
+    {
+      "id": "lint",
+      "commandDisplay": "npm run lint",
+      "argv": [
+        "npm",
+        "run",
+        "lint"
+      ],
+      "candidateSha": "fe2f32608f8868d57d6071f311f2a92f865cfcf6",
+      "startedAt": "2026-12-21T08:01:34.902Z",
+      "finishedAt": "2026-12-21T08:01:35.772Z",
+      "exitCode": 0,
+      "status": "PASSED",
+      "freshWorktree": true,
+      "executor": "PROCESS",
+      "outputSha256": "1983e1d1e55205b1f93b2e902b3c9fa003e0865ec97e1da645502673aac9b04e"
+    }
+  ],
+  "sonarqube": {
+    "analysisId": "7347dad7-7af6-41d6-9685-a6efeb23f47c",
+    "analyzedSha": "fe2f32608f8868d57d6071f311f2a92f865cfcf6",
+    "qualityGate": "OK",
+    "targetIssuePatched": true,
+    "projectUrl": "https://sonarcloud.io/dashboard?id=Puneethnitc_nightshift-target-morgan&pullRequest=4"
+  },
+  "publication": {
+    "kind": "draft_pull_request",
+    "url": "https://github.com/Puneethnitc/nightshift-target-morgan/pull/4",
+    "draft": true,
+    "receiptKind": "REAL",
+    "publishedAt": "2026-12-21T08:02:44.851Z"
+  },
+  "limitations": [
+    "Passing checks and SonarQube analysis are evidence, not proof of program correctness.",
+    "The source SonarQube issue remains open on master until a human reviews and merges the draft PR.",
+    "The Tirion worker runs with sandbox_degraded=true on this host because unprivileged user namespaces restrict local egress isolation."
+  ],
+  "diff": {
+    "changedFiles": 1,
+    "additions": 1,
+    "deletions": 1,
+    "patchFile": "docs/evidence/pr4-candidate.patch",
+    "policyLimits": {
+      "maxChangedFiles": 1,
+      "maxChangedLines": 2
+    }
+  },
+  "targetChecks": [
+    {
+      "name": "Analyze (javascript)",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS"
+    },
+    {
+      "name": "CodeQL",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS"
+    },
+    {
+      "name": "verify",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS"
+    }
+  ]
+}

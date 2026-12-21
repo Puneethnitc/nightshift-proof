@@ -6,6 +6,31 @@
 
 Short tagline: **Autonomous fixes with receipts. No executed evidence, no eligible PR. No autonomous merge.**
 
+## Produced demo (final)
+
+- **File:** [`docs/demo/nightshift-proof-demo.mp4`](demo/nightshift-proof-demo.mp4)
+- **Duration / format:** **173.621 s** (2:53.6, ≤180 s), 1920×1080, 30 fps,
+  H.264 video + AAC stereo 48 kHz audio, ~7.2 MB.
+- **Qualifying run shown:** `night-20261221-sixhour-v6`, completed naturally
+  after 6 h 0 m 0.635 s wall / 21,600,003 ms monotonic with 24 scans, 0
+  failures, 1 verified draft PR (#4), 17 `NEEDS_HUMAN`, 1 skipped, and
+  `verify ok: true`.
+- **Segment map:** s0 title (3.3 s); s1 PR #4 public screenshot + verified
+  evidence banners (22.4 s); s2 real exported v6 Omega/Tirion trace (30.4 s);
+  s3 real terminal evidence commands/patch/checks (24.9 s); s4 **clearly
+  labeled crash-recovery test harness** with real detached child, real
+  `SIGKILL`, resume/reconciliation, one PR before and the same PR after
+  (42.9 s); s5 real exported morning report + `verify` terminal view (33.1 s);
+  s6 close/contract (16.6 s).
+- **Honest labeling:** s4 is a test harness using a deterministic file-backed
+  fake GitHub (`scripts/demo-crash-recovery.mjs`), not production GitHub; it
+  prints a persistent `TEST HARNESS` label. s2/s3/s5 are real terminal
+  captures from the exported v6 evidence; s1 uses a public GitHub PR #4
+  screenshot. No private desktop windows, notifications, or secrets appear.
+- **Audio/captions:** synthetic narration generated with gTTS; burned-in
+  captions/subtitles for key claims. Mean audio level about -22.8 dB, max
+  -5.0 dB; decode check clean.
+
 ## 2. Narrative arc
 
 1. **Outcome:** a real SonarQube issue became a verified draft PR while the operator was away.
@@ -16,6 +41,13 @@ Short tagline: **Autonomous fixes with receipts. No executed evidence, no eligib
 6. **Boundary:** narrow allowlist and human merge; this is trustworthy autonomy, not magical correctness.
 
 ## 3. Three-minute script
+
+The produced demo above follows the same arc with a tighter 173.6-second cut
+and real v6 evidence. The original planning script below is retained for
+narrative reference; where it says "final run" or "recovery" without
+qualification, the produced video explicitly labels the recovery segment as a
+test harness and reports the actual v6 facts (PR #4, 24 scans, 0 failures,
+17 `NEEDS_HUMAN`, 1 skipped, 447 ledger events).
 
 Target **2:40–2:45**. Leave 15–20 seconds of safety margin.
 
@@ -132,14 +164,22 @@ A single static HTML file can provide a collapsible timeline, red/green/amber st
 
 ## 6. Social media posts
 
-Posts must be published on **both X and LinkedIn before the deadline**, state that the project is for Night Shift, and tag all required accounts.
+Posts must be published on **both X and LinkedIn before the deadline**, state
+that the project is for Night Shift, and tag all required accounts.
 
 Required tags:
 
 - X: `@SonarSource`, `@FutureAGI_`, `@WeMakeDevs`
 - LinkedIn: Sonar, Future AGI, WeMakeDevs
 
-Draft (replace brackets only with real results):
+**Ready-to-post drafts are in [`docs/SOCIAL_POSTS.md`](SOCIAL_POSTS.md).** They
+use only verified v6 facts: 6 h continuous run, 24 scans, 0 scan failures,
+one verified draft PR (#4) at candidate
+`fe2f32608f8868d57d6071f311f2a92f865cfcf6`, 17 human-review items, 1 skipped,
+and a labeled fake-GitHub crash-recovery harness. Posting requires the human
+account holder.
+
+Original draft template (superseded by the factual drafts above):
 
 > We killed our AI repair agent at 2:13 AM. It restarted, found the PR it had already created, and refused to make a duplicate.
 >
@@ -153,7 +193,9 @@ Draft (replace brackets only with real results):
 >
 > @SonarSource @FutureAGI_ @WeMakeDevs (use LinkedIn equivalents there)
 
-Use a 20–35 second real recovery clip or a clear evidence-flow image. Do not claim “first place,” “100% safe,” or results not present in the final report. Add X and LinkedIn URLs to the submission.
+Use a 20–35 second real recovery clip or a clear evidence-flow image. Do not
+claim “first place,” “100% safe,” or results not present in the final report.
+Add X and LinkedIn URLs to the submission.
 
 ## 7. Judge questions to rehearse
 

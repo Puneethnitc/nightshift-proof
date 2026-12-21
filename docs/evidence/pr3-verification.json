@@ -3,7 +3,7 @@
   "phase": "production-run-v5-pr3",
   "capturedAt": "2026-12-20T18:10:32Z",
   "runId": "night-20261220-sixhour-v5",
-  "note": "PR #3 was published by the qualifying production run v5 while the run was still in progress; the run completion is recorded separately after natural exit.",
+  "note": "PR #3 was published by run v5 while the run was still in progress. v5 later completed after a 7h45m host auto-suspend gap and is retained as supplementary, non-qualifying evidence (see v5-host-suspend-incident.md); it is not the uninterrupted qualifying six-hour run.",
   "pullRequest": {
     "number": 3,
     "url": "https://github.com/Puneethnitc/nightshift-target-morgan/pull/3",

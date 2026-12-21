@@ -1,0 +1,8 @@
+{
+  "schema": "nightshift-proof/run-v1",
+  "runId": "night-20261221-sixhour-v6",
+  "workflowVersion": "4.0.0",
+  "status": "COMPLETED",
+  "startedAt": "2026-12-21T07:58:26.885Z",
+  "endedAt": "2026-12-21T13:58:27.520Z"
+}
