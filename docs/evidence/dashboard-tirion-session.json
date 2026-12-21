@@ -1,0 +1,94 @@
+{
+  "schema": "nightshift-proof/dashboard-tirion-session-evidence-v1",
+  "recordedAt": "2026-12-21T17:20:00Z",
+  "tool": "tirion 0.5.0.983+a793bae22837",
+  "sessionId": "sess_8d461670cc79a8e4",
+  "providerProfile": "nvidia",
+  "configuredModel": "qwen/qwen4-35b-a3b",
+  "reasoningEffort": "low",
+  "permissionsMode": "fail-on-ask",
+  "environment": {
+    "tokensRemovedFromChildEnv": [
+      "GITHUB_TOKEN",
+      "GH_TOKEN",
+      "SONARQUBE_TOKEN",
+      "SONAR_TOKEN"
+    ],
+    "sandboxDegraded": true,
+    "approvalBypass": false,
+    "noSubagents": true,
+    "noMemoryAutoSave": true
+  },
+  "streamWindow": {
+    "start": "2026-12-21T16:35:03.714Z",
+    "end": "2026-12-21T17:18:03.624Z",
+    "note": "Includes the initial run and one resumed continuation; the stream was stopped by SIGTERM after the agent looped on a failing-test diagnosis."
+  },
+  "streamToolCounts": {
+    "totalStarted": 81,
+    "byTool": {
+      "read_slice": 43,
+      "shell": 22,
+      "apply_patch": 8,
+      "grep": 7,
+      "diff_context": 1
+    }
+  },
+  "resumedRunResult": {
+    "outcome": "cancelled",
+    "exitCode": 143,
+    "exitClassification": "cancelled",
+    "modelSteps": 45,
+    "toolCalls": 51,
+    "toolSuccesses": 48,
+    "toolErrors": 3,
+    "toolDenials": 0,
+    "inputTokens": 2775353,
+    "outputTokens": 31304,
+    "reasoningOutputTokens": 20590,
+    "cachedInputTokens": 2270400,
+    "estimatedCostUsd": null,
+    "pricingCoverage": "unknown; provider returned no attributable bill"
+  },
+  "filesAuthoredByTirion": [
+    "src/reporting/model.ts",
+    "src/reporting/markdown.ts",
+    "src/reporting/html.ts",
+    "src/nightshift.ts",
+    "tests/unit/html-report.test.ts"
+  ],
+  "tirionValidation": {
+    "formatPassed": true,
+    "typecheckPassedBeforeStop": true,
+    "testsBeforeIntegrationFixes": {
+      "total": 73,
+      "pass": 71,
+      "fail": 2,
+      "failingTests": [
+        "production Omega workflow creates pending draft, verifies, gates on exact-head SonarQube, and finalizes same PR",
+        "html report is deterministic, ordered, and evidence-complete"
+      ]
+    }
+  },
+  "integrationFixesByOpenCode": [
+    "src/reporting/model.ts: optionalString/optionalBoolean read fields from the input payload instead of the empty output target, restoring byte-identical Markdown output and production-workflow report evidence.",
+    "src/reporting/html.ts: unsafe non-http(s) URLs are displayed as UNSAFE URL instead of raw text; http(s) URL validation also rejects whitespace and angle brackets.",
+    "tests/unit/html-report.test.ts: ordering assertion checks section headings so the stats-card label does not create a false failure."
+  ],
+  "postIntegrationValidation": {
+    "checkCommand": "npm run check",
+    "testsTotal": 73,
+    "testsPass": 73,
+    "testsFail": 0,
+    "markdownV6ReportSha256": "abdaa22384d483bbe381e51012bfa6a8c53da47a48b129889f0d59f5b82bf371",
+    "markdownV6ReportByteIdentical": true,
+    "dashboardSha256": "57c951ed6a59249194ee86a28660b1791bf04611c1caa2a5d6576cea1b01616c",
+    "dashboardBytes": 13639,
+    "dashboardGeneratedFrom": "curated v6 export copied to an external temporary state directory; source export files were not modified"
+  },
+  "priorAttempt": {
+    "sessionId": "sess_bf2c625940af2439",
+    "note": "Stopped after repeated read_slice argument-schema errors; worktree remained clean."
+  },
+  "honestyNote": "The dashboard feature was drafted by a real headless Tirion session, then completed and validated by the OpenCode session after two integration defects were found. It was not produced in a single uninterrupted Tirion turn. The main orchestrator codebase was primarily built earlier with OpenCode sessions."
+}
