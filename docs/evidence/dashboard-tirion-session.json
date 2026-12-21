@@ -57,6 +57,64 @@
     "src/nightshift.ts",
     "tests/unit/html-report.test.ts"
   ],
+  "buildTimeline": [
+    {
+      "time": "2026-12-21T16:40:32.785Z",
+      "tool": "apply_patch",
+      "action": "create_file",
+      "target": "src/reporting/model.ts",
+      "status": "Success"
+    },
+    {
+      "time": "2026-12-21T16:42:22.561Z",
+      "tool": "apply_patch",
+      "action": "edit",
+      "target": "src/reporting/markdown.ts",
+      "status": "Success"
+    },
+    {
+      "time": "2026-12-21T16:53:46.662Z",
+      "tool": "apply_patch",
+      "action": "create_file",
+      "target": "src/reporting/html.ts",
+      "status": "Success"
+    },
+    {
+      "time": "2026-12-21T16:57:10.021Z",
+      "tool": "apply_patch",
+      "action": "edit",
+      "target": "src/nightshift.ts",
+      "status": "Success"
+    },
+    {
+      "time": "2026-12-21T16:59:34.623Z",
+      "tool": "apply_patch",
+      "action": "create_file",
+      "target": "tests/unit/html-report.test.ts",
+      "status": "Success"
+    },
+    {
+      "time": "2026-12-21T17:00:51.767Z",
+      "tool": "shell",
+      "action": "npm run format",
+      "target": "passed",
+      "status": "Success"
+    },
+    {
+      "time": "2026-12-21T17:02:06.640Z",
+      "tool": "shell",
+      "action": "npm run check",
+      "target": "71/73 before OpenCode fixes",
+      "status": "Error"
+    },
+    {
+      "time": "2026-12-21T17:17:39.145Z",
+      "tool": "shell",
+      "action": "npm run build + workflow test",
+      "target": "isolated check",
+      "status": "Success"
+    }
+  ],
   "tirionValidation": {
     "formatPassed": true,
     "typecheckPassedBeforeStop": true,

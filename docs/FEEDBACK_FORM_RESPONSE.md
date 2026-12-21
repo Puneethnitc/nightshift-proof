@@ -3,9 +3,9 @@
 The feedback form is an external hackathon form that requires the human
 account holder to open and submit it; no automated form submission is
 attempted here. These answers are written for copy/paste and use only
-sanitized, reproducible observations from this project. The clean v6 run and
-the 173.6-second demo are complete; only a hosted video URL (if the form
-requires one), social posts, and the human form submission remain.
+sanitized, reproducible observations from this project. The clean v6 run, the
+179.4-second demo, and the hosted morning dashboard are complete; only a
+YouTube/Loom video upload, social posts, and the human form submission remain.
 
 ## Submission quick facts
 
@@ -19,8 +19,11 @@ requires one), social posts, and the human form submission remain.
 | Target SonarQube project | https://sonarcloud.io/project/overview?id=Puneethnitc_nightshift-target-morgan |
 | Clean six-hour run | `night-20261221-sixhour-v6` — qualifying, completed naturally `2026-12-21T07:58:26.885Z` → `2026-12-21T13:58:27.520Z` (6 h 0 m 0.635 s wall / 21,600,003 ms monotonic), 24 scans, 0 failures, 359 heartbeats, 447 ledger events, `verify ok: true` |
 | Verified draft PR from clean run | https://github.com/Puneethnitc/nightshift-target-morgan/pull/4 (candidate `fe2f32608f8868d57d6071f311f2a92f865cfcf6`; open draft, unmerged) |
-| Demo video (≤180s) | `docs/demo/nightshift-proof-demo.mp4` — 173.6 s, 1920×1080, 30 fps (add hosted URL if the form requires one) |
-| Final CI / SonarQube main gate | CI run `50831840345` success on evidence commit `f0f43b0`; SonarQube `main` gate **OK**, analysis `4adf862a-6f82-4cae-a651-b394ed3be46e`, revision `f0f43b0` |
+| Demo video (≤180s) | `docs/demo/nightshift-proof-demo.mp4` — 179.400 s, 1920×1080, 30 fps, SHA-256 `8b1b51a757b32f784f24bfeb530b48da940e85667b3d976277331c9aaf6dfd00` (upload to YouTube or Loom for the form link) |
+| Hosted morning dashboard | https://dontuknow.me/nightshift-proof/ (generated only from curated v6 export; repo copy `docs/demo/morning-dashboard.html`) |
+| Dashboard build evidence | `docs/evidence/dashboard-tirion-session.json` (Tirion session `sess_8d461670cc79a8e4`, ordered patch timeline, pre-fix 71/73, OpenCode integration fixes) |
+| Latest code/evidence CI / SonarQube main gate | CI run `50856708157` success on `afd3bae`; SonarQube `main` gate **OK**, analysis `3386eb18-7f15-487c-9a59-f91a42a313e3`, revision `afd3bae`; final docs/demo HEAD re-verified in progress log |
+| Target branch correction | Target repository default branch is `master` (not `main`); target SonarQube `master` gate `OK` |
 | Other AI coding assistance | OpenCode coding-agent sessions; current session model label `DeepSeek V4.1 Flash 1214 Free` |
 | Actual Tirion served model | `qwen/qwen4-35b-a3b` (NVIDIA provider profile, `openai_compatible`) |
 
@@ -66,6 +69,20 @@ requires one), social posts, and the human form submission remain.
 - Usage data was machine-readable. Pricing was explicitly unattributed/
   unavailable rather than guessed, so the report correctly leaves cost unknown
   instead of fabricating a dollar figure.
+- The same headless contract also worked for a real **dashboard feature build**:
+  session `sess_8d461670cc79a8e4` (served model `qwen/qwen4-35b-a3b`, low
+  reasoning effort, `fail-on-ask`, `--no-subagents`, publisher/Sonar tokens
+  removed from child env) authored the initial shared report model
+  (`src/reporting/model.ts`), Markdown refactor (`src/reporting/markdown.ts`),
+  self-contained HTML renderer (`src/reporting/html.ts`), CLI wiring
+  (`src/nightshift.ts`), and tests (`tests/unit/html-report.test.ts`). The
+  sanitized tool stream shows 81 tool starts (`read_slice` 43, `shell` 22,
+  `apply_patch` 8, `grep` 7, `diff_context` 1), ordered `apply_patch`
+  create/edit events, successful `tsc` checks, and `npm run check` at 71/73
+  before OpenCode fixed two integration defects (payload field extraction in
+  the shared model; unsafe-URL handling/test ordering). Post-fix validation
+  passed 73/73 and Markdown output remained byte-identical. Evidence:
+  `docs/evidence/dashboard-tirion-session.json`.
 
 ### Exact friction and failures
 
@@ -93,6 +110,15 @@ requires one), social posts, and the human form submission remain.
   (`session_id`, `effective_model`, `model_steps`, `exit_code`) while project
   schemas and docs often use camelCase. A published schema/version would reduce
   adapter guesswork.
+- **Long debugging loops and token amplification:** in the dashboard session,
+  the resumed run used 45 model steps, 51 tool calls (48 successes, 3 errors),
+  2,775,353 input / 31,304 output / 20,590 reasoning tokens (estimated cost
+  null) over about 43 minutes of stream time, including an initial attempt
+  `sess_bf2c625940af2439` stopped after repeated `read_slice` argument-schema
+  errors. The main session still looped on a failing-test diagnosis and was
+  stopped by SIGTERM; two OpenCode integration fixes completed it. Better
+  argument validation feedback and a built-in stop/loop budget would save
+  substantial tokens and operator time.
 
 ### Missing capabilities / suggestions
 
@@ -108,6 +134,9 @@ requires one), social posts, and the human form submission remain.
 5. Expose an easy way to inspect a session's high-level tool trace without
    reading raw transcript files, so evidence curation does not require handling
    sensitive transcript data.
+6. Add clear per-tool argument-schema diagnostics and a configurable
+   repeated-failure/loop budget so an unattended session stops with a concise
+   failure summary instead of burning tokens on the same failing check.
 
 ### Sanitized reproduction references
 
@@ -229,6 +258,10 @@ requires one), social posts, and the human form submission remain.
   Flash 1214 Free**. Not every earlier session recorded its model label in
   repository artifacts, so no unverified model attribution is claimed for
   those sessions.
+- A real headless Tirion session (`sess_8d461670cc79a8e4`) drafted the
+  morning-dashboard feature and was stopped after looping on failures; OpenCode
+  then fixed two integration defects and ran final validation. The orchestrator
+  codebase was primarily built through OpenCode sessions, not solely by Tirion.
 - The only live model inside the production NightShift Proof runtime is the
   headless Tirion worker, which actually served `qwen/qwen4-35b-a3b` on the
   local NVIDIA `openai_compatible` provider profile. Omega role nodes are
@@ -258,18 +291,25 @@ requires one), social posts, and the human form submission remain.
   and summarized in `docs/evidence/v6-run-verification.json`. The charger was
   briefly disconnected mid-run and reconnected around `13:11Z`; no run state
   or process was touched. This is the qualifying run.
+- **Accidental local watch run:** `night-20261221T154657-ebfc` was started
+  locally around 15:46Z and immediately SIGTERM'd; local state was removed, no
+  target PR/branch or external side effect was created, and target PRs remained
+  #1–#4. It is not qualifying evidence.
 - Earlier draft PR #1 came from the manual headless-repair integration spike.
   PRs #1–#4 are all drafts and unmerged; a human decides what to do with them.
 
 ## Human-only remaining steps
 
 1. Open the hackathon feedback form and paste the relevant Tirion and Omega
-   sections above; submit it.
-2. Publish the final video (`docs/demo/nightshift-proof-demo.mp4`) to a host
-   the form accepts, if a hosted URL is required, and add the URL to the
-   submission.
+   sections above; submit it and save confirmation.
+2. Publish the final video (`docs/demo/nightshift-proof-demo.mp4`, 179.4 s) to
+   **YouTube or Loom** (public or unlisted) and copy the URL into the Demo
+   video field.
 3. Post the truthful X and LinkedIn updates from `docs/SOCIAL_POSTS.md` with
    the required tags, then copy both public post URLs into the submission.
-4. Fill the hackathon submission form with repo, SonarQube project, run log,
-   demo, feedback confirmation, and social URLs; save the confirmation.
+4. Fill the hackathon submission form using the exact fields in
+   `docs/SUBMISSION_PACKET.md` (repo, orchestrator SonarQube project, run log,
+   hosted demo URL, feedback answers, optional hosted morning dashboard link
+   https://dontuknow.me/nightshift-proof/, social URLs, Omega star radio, and
+   GitHub username `Puneethnitc`); save the confirmation.
 5. Star the Omega repository if using that optional prize path.

@@ -4,7 +4,8 @@ These drafts use only verified facts from qualifying run
 `night-20261221-sixhour-v6`. Posting requires the human account holder on X
 and LinkedIn before the hackathon deadline. Add the hosted demo URL if one is
 available (the repository contains `docs/demo/nightshift-proof-demo.mp4`,
-173.6 s). Do not claim first place, guaranteed safety, formal correctness, or
+179.4 s; hosted morning dashboard: https://dontuknow.me/nightshift-proof/).
+Do not claim first place, guaranteed safety, formal correctness, or
 exactly-once execution.
 
 ## X draft
@@ -38,9 +39,11 @@ failure facts, and "No auto-merge".
 > artifacts. Earlier v4/v5 runs are disclosed as non-qualifying due to a host
 > poweroff and a host auto-suspend gap.
 >
-> The 173.6-second demo includes a clearly labeled crash-recovery test harness
+> The 179.4-second demo includes a clearly labeled crash-recovery test harness
 > (fake GitHub, real SIGKILL/resume) showing one PR before and the same PR
-> after, with no duplicate.
+> after, with no duplicate. A real headless Tirion session drafted the
+> self-contained HTML morning dashboard (completed by OpenCode after two
+> integration fixes): https://dontuknow.me/nightshift-proof/
 >
 > Repo: https://github.com/Puneethnitc/nightshift-proof
 > Draft PR: https://github.com/Puneethnitc/nightshift-target-morgan/pull/4

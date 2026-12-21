@@ -9,27 +9,37 @@ Short tagline: **Autonomous fixes with receipts. No executed evidence, no eligib
 ## Produced demo (final)
 
 - **File:** [`docs/demo/nightshift-proof-demo.mp4`](demo/nightshift-proof-demo.mp4)
-- **Duration / format:** **173.621 s** (2:53.6, ≤180 s), 1920×1080, 30 fps,
-  H.264 video + AAC stereo 48 kHz audio, ~7.2 MB.
+- **Duration / format:** **179.400 s** (2:59.4, ≤180 s), 1920×1080, 30 fps,
+  H.264 video + AAC stereo 48 kHz audio, 8,253,233 bytes (~7.9 MiB),
+  SHA-256 `8b1b51a757b32f784f24bfeb530b48da940e85667b3d976277331c9aaf6dfd00`.
 - **Qualifying run shown:** `night-20261221-sixhour-v6`, completed naturally
   after 6 h 0 m 0.635 s wall / 21,600,003 ms monotonic with 24 scans, 0
   failures, 1 verified draft PR (#4), 17 `NEEDS_HUMAN`, 1 skipped, and
   `verify ok: true`.
-- **Segment map:** s0 title (3.3 s); s1 PR #4 public screenshot + verified
-  evidence banners (22.4 s); s2 real exported v6 Omega/Tirion trace (30.4 s);
-  s3 real terminal evidence commands/patch/checks (24.9 s); s4 **clearly
-  labeled crash-recovery test harness** with real detached child, real
-  `SIGKILL`, resume/reconciliation, one PR before and the same PR after
-  (42.9 s); s5 real exported morning report + `verify` terminal view (33.1 s);
-  s6 close/contract (16.6 s).
+- **Segment map (effective durations in the final 30 fps cut):** s0 title
+  (2.5 s); s1 PR #4 public screenshot + verified evidence banners (21.7 s);
+  s2 real exported v6 Omega/Tirion trace (29.4 s); s3 real terminal evidence
+  commands/patch/checks (24.1 s); s4 **clearly labeled crash-recovery test
+  harness** with real detached child, real `SIGKILL`, resume/reconciliation,
+  one PR before and the same PR after (41.6 s); s5 real exported morning report
+  + `verify` terminal view (31.8 s); s7 real headless Tirion dashboard build
+  session trace (`sess_8d461670cc79a8e4`, ordered `apply_patch` operations,
+  pre-fix 71/73 check) and `nightshift dashboard` generation (5.2 s); s8 hosted
+  morning dashboard composite from the v6-only generated HTML (7.2 s); s6
+  close/contract (15.9 s).
 - **Honest labeling:** s4 is a test harness using a deterministic file-backed
   fake GitHub (`scripts/demo-crash-recovery.mjs`), not production GitHub; it
-  prints a persistent `TEST HARNESS` label. s2/s3/s5 are real terminal
-  captures from the exported v6 evidence; s1 uses a public GitHub PR #4
-  screenshot. No private desktop windows, notifications, or secrets appear.
+  prints a persistent `TEST HARNESS` label. s2/s3/s5/s7 are real terminal
+  captures from exported v6 evidence or the sanitized Tirion session evidence;
+  s1 uses a public GitHub PR #4 screenshot; s8 is a headless-Chrome screenshot
+  of `docs/demo/morning-dashboard.html` generated from the curated v6 export.
+  The dashboard feature was drafted by a real headless Tirion session and then
+  completed by OpenCode after two integration fixes; the demo does not claim a
+  single uninterrupted Tirion turn. No private desktop windows, notifications,
+  or secrets appear.
 - **Audio/captions:** synthetic narration generated with gTTS; burned-in
-  captions/subtitles for key claims. Mean audio level about -22.8 dB, max
-  -5.0 dB; decode check clean.
+  captions/subtitles for key claims. Mean audio level about -22.7 dB, max
+  -5.1 dB; decode check clean.
 
 ## 2. Narrative arc
 
@@ -42,7 +52,7 @@ Short tagline: **Autonomous fixes with receipts. No executed evidence, no eligib
 
 ## 3. Three-minute script
 
-The produced demo above follows the same arc with a tighter 173.6-second cut
+The produced demo above follows the same arc with a tighter 179.4-second cut
 and real v6 evidence. The original planning script below is retained for
 narrative reference; where it says "final run" or "recovery" without
 qualification, the produced video explicitly labels the recovery segment as a
@@ -95,7 +105,7 @@ Highlight same PR number/URL, same head SHA, `tirionInvocationsAfterRecovery: 0`
 
 ### 2:05–2:30 — Six-hour morning report
 
-Screen: `report.md` or fast local HTML timeline.
+Screen: `report.md` and the generated hosted HTML morning dashboard (`https://dontuknow.me/nightshift-proof/`).
 
 > “The final run lasted six hours with no human intervention. The report starts with what needs me, then verified changes, rejected work, failures, and this recovery. Counts come from structured evidence, not from an LLM reading its own claims.”
 
@@ -158,9 +168,21 @@ Run: night-... | 22:00–04:12 UTC | 6h 12m | human interventions: 0
 
 Numbers above are placeholders illustrating layout only. Generated reports must use real data.
 
-### Optional report enhancement
+### Morning dashboard (implemented)
 
-A single static HTML file can provide a collapsible timeline, red/green/amber status, and artifact links. It must consume the same structured summary as Markdown. No backend or chart library is needed.
+The shared report model now renders both Markdown and one self-contained HTML
+file with no backend, JavaScript, or external assets:
+
+```bash
+node dist/src/nightshift.js dashboard night-20261221-sixhour-v6 --out morning-dashboard.html
+```
+
+The hosted copy is https://dontuknow.me/nightshift-proof/ (generated from the
+curated v6 export only; repository copy `docs/demo/morning-dashboard.html`).
+Markdown output remains byte-identical (`abdaa22384d483bbe381e51012bfa6a8c53da47a48b129889f0d59f5b82bf371`).
+The feature was drafted in real headless Tirion session
+`sess_8d461670cc79a8e4`, then completed by OpenCode after two integration
+fixes; see `docs/evidence/dashboard-tirion-session.json`.
 
 ## 6. Social media posts
 

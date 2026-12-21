@@ -4,7 +4,7 @@
 
 **Status (2026-12-21): qualifying six-hour run complete.** Run `night-20261221-sixhour-v6` ran continuously from `2026-12-21T07:58:26.885Z` to `2026-12-21T13:58:27.520Z` (6 h 0 m 0.635 s wall time; 21,600,003 ms monotonic), with **zero run interventions, zero restarts, 24 scans completed, 0 scan failures, 359 heartbeats, and 447 ledger events**. It published **one verified draft PR**: [PR #4](https://github.com/Puneethnitc/nightshift-target-morgan/pull/4) at candidate `fe2f32608f8868d57d6071f311f2a92f865cfcf6`; 17 items were quarantined for humans (15 rule-not-allowed, 2 already covered by earlier draft PRs) and 1 was skipped by the new-PR budget. Ledger verification passed (`ok: true`, 3/3 artifacts, head `71642f4ce5927fc3b59ac68585a379054d7f198bbbeb1eb3b7f4ed537d9cbe87`). Curated run export: [`runs/night-20261221-sixhour-v6/`](runs/night-20261221-sixhour-v6/).
 
-The final demo is [`docs/demo/nightshift-proof-demo.mp4`](docs/demo/nightshift-proof-demo.mp4) (**173.6 s**, 1920×1080, 30 fps, H.264/AAC). The orchestrator test suite passes **69/69 tests** (`npm run check`). Final evidence commit `f0f43b0` passed CI run `50831840345`; orchestrator SonarQube `main` gate is **OK** (analysis `4adf862a-6f82-4cae-a651-b394ed3be46e`, revision `f0f43b0`). No pull request has been merged; PRs #1–#4 are all open drafts.
+The final demo is [`docs/demo/nightshift-proof-demo.mp4`](docs/demo/nightshift-proof-demo.mp4) (**179.4 s**, 1920×1080, 30 fps, H.264/AAC, SHA-256 `8b1b51a757b32f784f24bfeb530b48da940e85667b3d976277331c9aaf6dfd00`). It includes the real headless Tirion dashboard build session, the hosted evidence-only morning dashboard at [`https://dontuknow.me/nightshift-proof/`](https://dontuknow.me/nightshift-proof/) (generated from the curated v6 export; copy at [`docs/demo/morning-dashboard.html`](docs/demo/morning-dashboard.html)), and the clearly labeled crash harness. The orchestrator test suite passes **73/73 tests** (`npm run check`). Current `main` CI and orchestrator SonarQube `main` quality-gate results are recorded in [`docs/AGENT_PROGRESS_LOG.md`](docs/AGENT_PROGRESS_LOG.md). No pull request has been merged; PRs #1–#4 are all open drafts.
 
 **Run-history honesty:** v4 was cut off by a host poweroff at 5 h 15 m and v5 completed after a 7 h 45 m host auto-suspend gap; both are retained as supplementary, **non-qualifying** evidence. Only v6 is claimed as the uninterrupted six-hour qualifying run. During v6, no prompts were answered, no code or policy was changed, and no process was restarted. The host charger was briefly disconnected mid-run and reconnected at about `13:11Z` before battery exhaustion; no run process, state, policy, target, or timing was touched, and the run remained continuous. Details are in [`docs/AGENT_PROGRESS_LOG.md`](docs/AGENT_PROGRESS_LOG.md) and [`docs/evidence/v6-run-verification.json`](docs/evidence/v6-run-verification.json).
 
@@ -52,10 +52,22 @@ Supporting curated evidence:
 - [`docs/evidence/pr4-verification.json`](docs/evidence/pr4-verification.json), [`pr4-tirion-result.json`](docs/evidence/pr4-tirion-result.json), [`pr4-candidate.patch`](docs/evidence/pr4-candidate.patch) — curated PR #4 evidence and sanitized Tirion subset.
 - [`docs/evidence/pr3-verification.json`](docs/evidence/pr3-verification.json) and [`runs/night-20261220-sixhour-v5/`](runs/night-20261220-sixhour-v5/) — supplementary, non-qualifying v5/PR #3 evidence.
 - [`docs/evidence/v5-host-suspend-incident.md`](docs/evidence/v5-host-suspend-incident.md) — honest disclosure of the v5 host suspend gap.
+- [`docs/evidence/dashboard-tirion-session.json`](docs/evidence/dashboard-tirion-session.json) — sanitized evidence for the real headless Tirion dashboard build session (`sess_8d461670cc79a8e4`), its ordered patch timeline, the pre-fix 71/73 result, and the two OpenCode integration fixes that followed.
+- [`docs/demo/morning-dashboard.html`](docs/demo/morning-dashboard.html) and [`docs/index.html`](docs/index.html) — self-contained HTML morning dashboard generated only from the curated v6 export (13,639 bytes, SHA-256 `57c951ed6a59249194ee86a28660b1791bf04611c1caa2a5d6576cea1b01616c`), hosted at `https://dontuknow.me/nightshift-proof/`.
 
 ## Demo
 
-[`docs/demo/nightshift-proof-demo.mp4`](docs/demo/nightshift-proof-demo.mp4) is the produced **173.6-second** demo (≤180 s). It combines real v6 evidence views (PR #4, exported Omega ledger/Tirion result, verification commands, morning report + `verify`) with a **clearly labeled crash-recovery test harness** segment: a deterministic file-backed fake GitHub, a real detached child process, and a real `SIGKILL`/resume showing one PR before and the same PR after, with no duplicate PR. The harness never touches production GitHub or target branches. Narration is synthetic (gTTS); no secrets, private desktop windows, or notifications are shown. See [`docs/06_DEMO_AND_STORY.md`](docs/06_DEMO_AND_STORY.md).
+[`docs/demo/nightshift-proof-demo.mp4`](docs/demo/nightshift-proof-demo.mp4) is the produced **179.4-second** demo (≤180 s). It combines real v6 evidence views (PR #4, exported Omega ledger/Tirion result, verification commands, morning report + `verify`), the real Tirion dashboard build session trace and dashboard generation command, the hosted morning dashboard, and a **clearly labeled crash-recovery test harness** segment: a deterministic file-backed fake GitHub, a real detached child process, and a real `SIGKILL`/resume showing one PR before and the same PR after, with no duplicate PR. The harness never touches production GitHub or target branches. Narration is synthetic (gTTS); no secrets, private desktop windows, or notifications are shown. See [`docs/06_DEMO_AND_STORY.md`](docs/06_DEMO_AND_STORY.md) and [`docs/demo/README.md`](docs/demo/README.md).
+
+### Morning dashboard
+
+The `dashboard` command renders the same shared report model as Markdown into one self-contained HTML file with no external assets or JavaScript:
+
+```bash
+node dist/src/nightshift.js dashboard night-20261221-sixhour-v6 --out morning-dashboard.html
+```
+
+The hosted copy at `https://dontuknow.me/nightshift-proof/` is generated from the curated v6 export only; the Markdown report remains byte-identical (`abdaa22384d483bbe381e51012bfa6a8c53da47a48b129889f0d59f5b82bf371`). A real headless Tirion session (`sess_8d461670cc79a8e4`, served model `qwen/qwen4-35b-a3b`) authored the initial shared model, Markdown refactor, HTML renderer, CLI wiring, and tests. It was stopped after looping on failures; OpenCode then fixed two integration defects (payload field extraction in the shared model and unsafe-URL handling/test ordering) and ran the final validation. This is disclosed as a Tirion-drafted feature completed with OpenCode fixes, not a single uninterrupted Tirion turn.
 
 ## Why this fits Night Shift
 
@@ -104,6 +116,7 @@ node dist/src/nightshift.js doctor
 node dist/src/nightshift.js run --duration-hours 6 --run-id night-20261221-sixhour-v6
 node dist/src/nightshift.js verify night-20261221-sixhour-v6
 node dist/src/nightshift.js report night-20261221-sixhour-v6
+node dist/src/nightshift.js dashboard night-20261221-sixhour-v6 --out morning-dashboard.html
 node dist/src/nightshift.js export night-20261221-sixhour-v6
 node dist/src/nightshift.js resume <run-id>
 ```
@@ -140,10 +153,10 @@ Execution is at-least-once; external effects are reconciled to be effectively-on
 
 ## Tool and model disclosure
 
-- **Tirion:** `tirion 0.5.0.983+a793bae22837`, invoked headlessly by the Omega-supervised repair adapter with stdin prompt, `--format result-json`, `fail-on-ask`, timeout/request limits, and `--no-subagents`. Real target repairs were performed by Tirion sessions `sess_755bcdc071a34f09` (v4/PR #2), `sess_4b090e7962299d90` (v5/PR #3), and `sess_0808df2b1acf5450` (v6/PR #4). Actual served model: `qwen/qwen4-35b-a3b` via the local NVIDIA `openai_compatible` profile after the default `moonshotai/kimi-k3.1-pro` profile returned HTTP 429. The host's restricted unprivileged user namespaces caused `sandbox_degraded: true`.
+- **Tirion:** `tirion 0.5.0.983+a793bae22837`, invoked headlessly by the Omega-supervised repair adapter with stdin prompt, `--format result-json`, `fail-on-ask`, timeout/request limits, and `--no-subagents`. Real target repairs were performed by Tirion sessions `sess_755bcdc071a34f09` (v4/PR #2), `sess_4b090e7962299d90` (v5/PR #3), and `sess_0808df2b1acf5450` (v6/PR #4). A separate real headless Tirion session `sess_8d461670cc79a8e4` (same served model, low reasoning effort) drafted the morning-dashboard feature: shared report model, Markdown refactor, self-contained HTML renderer, CLI wiring, and tests. Actual served model: `qwen/qwen4-35b-a3b` via the local NVIDIA `openai_compatible` profile after the default `moonshotai/kimi-k3.1-pro` profile returned HTTP 429. The host's restricted unprivileged user namespaces caused `sandbox_degraded: true`.
 - **Omega:** `@future-agi/omega-core`, `@future-agi/omega-sdk`, and `@future-agi/omega-memory` 1.5.0; real `AgentWorkflowRunner` with durable checkpoints, typed handoffs, `LocalSandbox`/subagent supervision, lease-guarded watch runtime, ledger, and deterministic report.
 - **Other AI coding assistance:** implementation and verification were carried out with coding-agent sessions in the **OpenCode** harness. The session that prepared the final v6 verification, demo, docs, and submission used the model label **DeepSeek V4.1 Flash 1214 Free**. Not every earlier session recorded its model label in repository artifacts, so no unverified model attribution is claimed for those sessions. No GitHub Copilot, Cursor, Claude Code, or Codex runtime is part of the project.
-- **Not solely Tirion-built:** Tirion performed the real live target repairs and the project integrates it deeply, but the orchestrator source was primarily implemented through OpenCode coding-agent sessions rather than being authored solely by Tirion. This is disclosed plainly rather than overstated.
+- **Not solely Tirion-built:** Tirion performed the real live target repairs and drafted the dashboard feature, and the project integrates it deeply, but the orchestrator source was primarily implemented through OpenCode coding-agent sessions rather than being authored solely by Tirion. The dashboard draft required two OpenCode integration fixes and final validation; this is disclosed plainly rather than overstated.
 - **Speech/media:** Google Text-to-Speech (`gTTS`) for narration; FFmpeg/Pillow for capture assembly. The crash segment is the labeled fake-GitHub test harness.
 - Full feedback: [`docs/TOOL_FEEDBACK.md`](docs/TOOL_FEEDBACK.md) and [`docs/FEEDBACK_FORM_RESPONSE.md`](docs/FEEDBACK_FORM_RESPONSE.md).
 
@@ -171,9 +184,8 @@ Execution is at-least-once; external effects are reconciled to be effectively-on
 
 The submission requires one excellent vertical slice, not a platform:
 
-- **In scope:** one repository chore, one target repository at a time, one repair at a time, low-risk SonarQube rules, draft PRs, Markdown evidence report, deterministic gates, six-hour unattended run, and crash recovery.
-- **After the vertical slice works:** a local HTML timeline and optional Slack/Discord delivery.
-- **Explicitly cut unless everything else is complete:** multi-repo fleets, automatic merging, arbitrary vulnerability remediation, Kubernetes infrastructure, vector databases, blockchain, mobile apps, voice reports, and broad “fix any issue” claims.
+- **In scope:** one repository chore, one target repository at a time, one repair at a time, low-risk SonarQube rules, draft PRs, Markdown evidence report, a self-contained HTML morning dashboard from the same model, deterministic gates, six-hour unattended run, and crash recovery.
+- **Explicitly cut unless everything else is complete:** Slack/Discord delivery, multi-repo fleets, automatic merging, arbitrary vulnerability remediation, Kubernetes infrastructure, vector databases, blockchain, mobile apps, voice reports, and broad “fix any issue” claims.
 
 ## Target selection
 
@@ -194,4 +206,4 @@ npm ci --ignore-scripts
 npm run check
 ```
 
-`npm run check` runs Prettier check, ESLint, TypeScript typecheck, build, and **69 tests** using the real Omega engine with explicitly labeled fake external adapters where credentials would otherwise be required. It does not require credentials and is not presented as live repair evidence. The v6 run above is the live evidence.
+`npm run check` runs Prettier check, ESLint, TypeScript typecheck, build, and **73 tests** using the real Omega engine with explicitly labeled fake external adapters where credentials would otherwise be required. It does not require credentials and is not presented as live repair evidence. The v6 run above is the live evidence.

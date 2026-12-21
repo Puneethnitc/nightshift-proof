@@ -20,7 +20,7 @@ fields and exact human steps.
 
 - [x] Public GitHub repository with Apache-2.0 or another valid open-source license.
 - [x] README explains the chore, architecture, Tirion/Omega roles, setup, run, resume, verification, limitations, results, and evidence.
-- [x] Real orchestrator source and meaningful tests—not a nearly empty repo (`npm run check` passes 69/69).
+- [x] Real orchestrator source and meaningful tests—not a nearly empty repo (`npm run check` passes 73/73).
 - [x] No secrets in files or Git history; curated run secret-pattern scan clean; `.env` ignored.
 - [x] `.env.example` contains placeholders only.
 - [x] Runtime worktrees, raw sessions, caches, and credentials ignored.
@@ -29,9 +29,10 @@ fields and exact human steps.
 
 ## Tirion
 
-- [ ] Tirion was the primary implementation tool. **Honest disclosure:** Tirion performed the real live target repairs (`sess_755bcdc071a34f09`, `sess_4b090e7962299d90`, `sess_0808df2b1acf5450`); orchestrator code was primarily built with OpenCode coding-agent sessions. Do not claim Tirion authored all code.
+- [ ] Tirion was the primary implementation tool. **Honest disclosure:** Tirion performed the real live target repairs (`sess_755bcdc071a34f09`, `sess_4b090e7962299d90`, `sess_0808df2b1acf5450`) and drafted the morning-dashboard feature in real headless session `sess_8d461670cc79a8e4`, but orchestrator code was primarily built with OpenCode coding-agent sessions and the dashboard draft required two OpenCode integration fixes. Do not claim Tirion authored all code.
 - [x] Actual headless Tirion performs target repairs in the project (v6 session `sess_0808df2b1acf5450`, exit 0, one-line patch, served model `qwen/qwen4-35b-a3b`).
-- [x] Demo visibly identifies a real Tirion session/result and the patch it produced.
+- [x] Actual headless Tirion also drafted the dashboard feature (session `sess_8d461670cc79a8e4`, model `qwen/qwen4-35b-a3b`, low reasoning effort; sanitized ordered patch timeline in `docs/evidence/dashboard-tirion-session.json`).
+- [x] Demo visibly identifies real Tirion sessions/results: target repair session/result and dashboard build timeline (`sess_8d461670cc79a8e4`) plus dashboard generation command.
 - [x] Worker permissions, timeout, model limits, and environment are documented (including `sandbox_degraded: true`, `fail-on-ask`, `--no-subagents`, request/time limits).
 - [x] Any other AI coding tools are listed accurately in the README and feedback response (OpenCode; final session model label DeepSeek V4.1 Flash 1214 Free; earlier labels not claimed where unrecorded).
 
@@ -49,7 +50,8 @@ fields and exact human steps.
 ## SonarQube Cloud
 
 - [x] New SonarQube Cloud project linked in submission (`Puneethnitc_nightshift-proof`; target project `Puneethnitc_nightshift-target-morgan`).
-- [ ] Event-assigned quality gate passes on orchestrator `main` **after final evidence commit** (pre-final gate was green; final post-commit check recorded in progress log).
+- [x] Event-assigned quality gate passes on orchestrator `main` (latest code/evidence commit `afd3bae`: CI run `50856708157` success, SonarQube `main` gate `OK`, analysis `3386eb18-7f15-487c-9a59-f91a42a313e3`; final docs/demo HEAD re-verified after push and recorded in progress log).
+- [x] Target branch naming verified: target default branch is `master` (not `main`); target SonarQube `master` gate `OK`. Do not claim target `main` gate evidence.
 - [x] Quality gate was not changed or weakened.
 - [x] Real issues are found and visibly fixed where applicable (PR #4 replaces `parseFloat` with `Number.parseFloat` at `test/morgan.js:1053`; base issue remains open until human merge).
 - [x] Candidate verification is tied to exact immutable head SHA and analysis ID (`fe2f32608f8868d57d6071f311f2a92f865cfcf6`, analysis `7347dad7-7af6-41d6-9685-a6efeb23f47c`).
@@ -70,14 +72,14 @@ fields and exact human steps.
 
 ## Demo video
 
-- [x] Duration **180 seconds or less** — 173.621 s (2:53.6).
-- [x] Shows Tirion repairing and an actual session/result (`sess_0808df2b1acf5450`, patch, served model, steps).
+- [x] Duration **180 seconds or less** — 179.400 s (2:59.4).
+- [x] Shows Tirion building the dashboard feature (real headless session `sess_8d461670cc79a8e4` ordered patch timeline, pre-fix 71/73 check, and `nightshift dashboard` generation) plus Tirion repairing the target (`sess_0808df2b1acf5450`, patch, served model, steps).
 - [x] Shows Omega workflow and structured handoffs (real exported v6 ledger trace).
 - [x] Shows a real pull-the-plug test with abrupt process termination (clearly labeled test harness, real SIGKILL).
 - [x] Shows resume/reconciliation and no duplicate PR (one PR before, same PR after).
 - [x] Shows real tests/policy/SonarQube evidence bound to candidate SHA.
-- [x] Shows six-hour morning report, including failures/human follow-ups and `verify` output.
-- [x] Audio clear, text readable, captions helpful, no secrets/notifications/private windows visible (QC frames and decode check done).
+- [x] Shows six-hour morning report, including failures/human follow-ups and `verify` output, plus hosted evidence-only HTML dashboard generated from v6.
+- [x] Audio clear, text readable, captions helpful, no secrets/notifications/private windows visible (QC frames and decode check done; accidental browser frame discarded and re-recorded from terminal).
 - [ ] Exported video watched end-to-end by a human after any upload.
 
 ## Morning report and bonus eligibility
@@ -85,7 +87,8 @@ fields and exact human steps.
 - [x] “Needs you” section appears first.
 - [x] Verified PRs link to issues, SHAs, checks, analyses, and evidence.
 - [x] Failed/refused/quarantined items and limitations included.
-- [x] Report generated from structured evidence, not unsupported LLM prose; regenerates identically.
+- [x] Report generated from structured evidence, not unsupported LLM prose; regenerates identically (Markdown byte-identical, SHA-256 `abdaa22384d483bbe381e51012bfa6a8c53da47a48b129889f0d59f5b82bf371`).
+- [x] Self-contained HTML morning dashboard generated from the same shared report model (`dashboard` CLI; 13,639 bytes, SHA-256 `57c951ed6a59249194ee86a28660b1791bf04611c1caa2a5d6576cea1b01616c`), hosted at https://dontuknow.me/nightshift-proof/ and included in demo.
 - [x] Ledger/artifact verification result included with accurate scope (`verify ok`, 3/3 artifacts; tamper-evident not signed).
 - [ ] Omega repository starred before submissions close for HomeView draw (human optional).
 
@@ -113,9 +116,10 @@ fields and exact human steps.
 - [x] Public artifacts redacted and bounded (curated run only; secret-pattern scan clean; no raw sessions).
 - [x] Every report success independently spot-checked against GitHub/SonarQube (PR #4 draft/unmerged; exact-head gate `OK`; CI `SUCCESS`).
 - [x] No “100% safe,” “formally proven,” “exactly once,” or guaranteed-winning claims (use "effectively-once external effects via reconciliation").
-- [x] Tests and quality gate rerun after the final evidence commit (`npm run check` 69/69; CI `50831840345` success; SonarQube `main` gate OK, analysis `4adf862a-6f82-4cae-a651-b394ed3be46e`, revision `f0f43b0`).
-- [x] Final `main` quality gate remains green after final push (verified for evidence commit `f0f43b0`; final docs-only HEAD rechecked in session).
-- [ ] Submission includes repo, SonarQube project, run log, ≤3-minute video, feedback form, and social URLs.
+- [x] Tests and quality gate rerun after the final code/evidence commit (`npm run check` 73/73; CI `50856708157` success on `afd3bae`; SonarQube `main` gate OK, analysis `3386eb18-7f15-487c-9a59-f91a42a313e3`, revision `afd3bae`).
+- [x] Final `main` quality gate remains green after final docs/demo push (final HEAD verification recorded in progress log).
+- [x] Demo video is ≤180 s (179.400 s) and shows Tirion building the dashboard feature, agents at work, and the labeled pull-the-plug test.
+- [ ] Submission includes repo, SonarQube project, run log, ≤3-minute video hosted on YouTube/Loom, feedback form, optional hosted morning dashboard link, and social URLs.
 - [ ] Submission confirmation saved (human).
 
 ## Final 30-second self-test

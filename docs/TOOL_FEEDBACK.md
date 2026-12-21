@@ -217,8 +217,58 @@
 - PR #4 evidence: `docs/evidence/pr4-verification.json`,
   `docs/evidence/pr4-tirion-result.json`,
   `docs/evidence/pr4-candidate.patch`
-- Demo: `docs/demo/nightshift-proof-demo.mp4` (173.6 s)
+- Demo: `docs/demo/nightshift-proof-demo.mp4` (v6 cut was 173.6 s; later extended to 179.4 s with real Tirion dashboard build and hosted-dashboard segments; see `docs/demo/README.md`)
 - Open draft PRs: [#1](https://github.com/Puneethnitc/nightshift-target-morgan/pull/1),
   [#2](https://github.com/Puneethnitc/nightshift-target-morgan/pull/2),
   [#3](https://github.com/Puneethnitc/nightshift-target-morgan/pull/3),
   [#4](https://github.com/Puneethnitc/nightshift-target-morgan/pull/4)
+
+## Phase 6 morning dashboard feature and final integration observations
+
+### What worked
+
+- **Headless Tirion drafted a real feature:** in session
+  `sess_8d461670cc79a8e4` (served model `qwen/qwen4-35b-a3b`, low reasoning
+  effort, NVIDIA `openai_compatible` profile, `fail-on-ask`,
+  `--no-subagents`, publisher/Sonar tokens removed from child env), Tirion
+  authored the initial `src/reporting/model.ts`, refactored
+  `src/reporting/markdown.ts` onto it, created the self-contained HTML renderer
+  `src/reporting/html.ts`, wired the `dashboard` CLI command in
+  `src/nightshift.ts`, and created `tests/unit/html-report.test.ts`.
+- The sanitized stream tool counts were 81 started calls (`read_slice` 43,
+  `shell` 22, `apply_patch` 8, `grep` 7, `diff_context` 1). The ordered
+  `apply_patch` create/edit timeline and successful `tsc --noEmit` checks are
+  preserved in `docs/evidence/dashboard-tirion-session.json`.
+- The generated HTML dashboard is 13,639 bytes, self-contained, generated only
+  from the curated v6 export, and matches the Markdown report's shared report
+  model; Markdown output stayed byte-identical. Post-fix `npm run check` passes
+  **73/73**.
+
+### Exact friction and failures
+
+- **Resumed-run token cost and looping:** the resumed dashboard run used 45
+  model steps, 51 tool calls (48 successes, 3 errors), 2,775,353 input tokens,
+  31,304 output tokens (20,590 reasoning), and 2,270,400 cached input tokens
+  (estimated cost null). It looped on a failing-workflow diagnosis and was
+  stopped by SIGTERM after about 43 minutes of stream time.
+- **Tool-schema feedback:** an earlier attempt (`sess_bf2c625940af2439`) was
+  stopped after repeated `read_slice` argument-schema errors with a clean
+  worktree. Clearer per-tool argument diagnostics would save a wasted attempt.
+- **Two integration defects remained for the operator:** OpenCode fixed
+  payload field extraction in `model.ts` (`optionalString`/`optionalBoolean`
+  read the input payload, restoring byte-identical Markdown/production
+  workflow behavior) and unsafe-URL handling/test ordering in `html.ts`/
+  `html-report.test.ts`. Before those fixes the suite was 71/73. The feature is
+  therefore honestly disclosed as Tirion-drafted but completed by OpenCode, not
+  a single uninterrupted Tirion turn.
+
+### Suggestions
+
+- Give Tirion a configurable repeated-failure/loop stop budget that ends with
+  a concise structured failure summary instead of consuming tokens on the same
+  failing check.
+- Include bounded per-tool argument-schema diagnostics in the stream/result,
+  and offer a safe high-level tool-trace export for evidence curation without
+  exposing raw transcripts.
+- Preserve `result-json` usage fields and pricing-unavailable status; the
+  dashboard evidence keeps pricing unknown rather than guessing.
