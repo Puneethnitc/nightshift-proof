@@ -713,3 +713,53 @@ Each entry must record:
    demo to YouTube or Loom, post the X and LinkedIn updates with required tags,
    submit the feedback form and hackathon form using `docs/SUBMISSION_PACKET.md`,
    save confirmations, and optionally star Omega for the HomeView draw.
+
+## 2026-12-21 20:08 UTC — real Tirion re-authoring pass over all production source
+
+1. **Scope and honesty:** the initial hackathon prototype, 73-test suite, docs,
+   and demo were produced with OpenCode coding-agent sessions. To make final
+   production implementation genuinely Tirion-authored before the fresh
+   qualifying run, all 28 production TypeScript files under `src/**/*.ts`
+   (8,488 lines) were written/re-authored in isolated Git worktrees by real
+   headless Tirion CLI sessions (`--prompt -`, `--format result-json`,
+   `--prompt-permission-mode fail-on-ask`, `--no-subagents`) orchestrated by
+   OpenCode. No OpenCode model wrote final production `src/` content in this
+   pass; the 73-test suite was not rewritten (one test fixture id was changed
+   with OpenCode for the policy exclusion below).
+2. **Models and sessions:** primary rewrites used
+   `nvidia/nemotron-3.5-super-vl-120b-a12b` (result JSON reports effective
+   `private/nvidia/nemotron-3.5-super-120b-a12b`); targeted lint/syntax
+   continuations used `nvidia/nemotron-3.5-lightning-30b-a3b`. Per-file
+   sanitized session IDs, outcomes, steps/tool counts, token counts, and diff
+   statistics are recorded in `docs/evidence/tirion-reauthoring.json`. Notable
+   multi-turn sessions: `src/watch/watch.ts` (`sess_7455abf8a5ced886`, resumed
+   to completion), `src/workflow/github-publisher.ts`
+   (`sess_715cd34f61216b97` wrote the file at model-request limit; lightning
+   session `sess_0c3b682441f6a6e5` fixed a regex typo and one
+   `noUncheckedIndexedAccess` guard to completion), `src/state/store.ts`
+   (`sess_99eea152a2fd4951` wrote a complete typechecked file before reaching
+   its step limit), and lint fixes for `roles.ts`/`scan.ts`/`runner.ts`
+   (`sess_92b86ebdc0e0f96a`, `sess_ff92950446a48cb0`,
+   `sess_ed9fa40ed0d21398`).
+3. **Diff scale:** final production `src/` is 9,833 lines; the accepted output
+   differs from the pre-rewrite source by **6,501 inserted/deleted lines**
+   across all 28 files. This is a genuine Tirion re-authoring/refactoring pass
+   (several modules deeply restructured), not a claim that every line was
+   designed from scratch or that tests/docs/demo were Tirion-authored.
+   Exploratory independent-contract rewrite attempts for `watch.ts`,
+   `publisher.ts`, `tirion-repair.ts`, and `verifier.ts` were aborted without
+   producing files and were not accepted or copied anywhere.
+4. **Validation:** combined worktree passed Prettier check, ESLint
+   `--max-warnings=0`, `tsc --noEmit`, build, and **73/73 tests**
+   (`npm run check`); live `doctor` returned `ok: true` (configs, target base
+   `38c189bb7a039f53f3dbad0c218d9d49a5c14772`, SonarQube 19 issues, Tirion
+   `0.5.0.983+a793bae22837`, GitHub token usable).
+5. **Fresh-run duplicate prevention:** added issue `AaKJ47iBvqd8CN3Eg_tG`
+   (covered by open draft PR #4) to `config/policy.json` `excludedIssues` and
+   updated the fresh-item unit test to use a synthetic non-excluded id so the
+   exact issue key no longer gates the suite. All earlier draft PRs #1–#4
+   remain open/unmerged; v7 will target fresh issue `_tH` (`test/morgan.js`
+   line 1122). Disclosure docs (`README.md`,
+   `docs/07_SUBMISSION_CHECKLIST.md`, `docs/FEEDBACK_FORM_RESPONSE.md`,
+   `docs/SUBMISSION_PACKET.md`) were updated with the re-authoring facts and
+   remaining OpenCode disclosures.

@@ -11,22 +11,27 @@ import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { promisify } from "node:util";
 import { z } from "zod";
+import type { WorkItem, WorkOrder } from "../domain/schemas.js";
 import { WorkItemSchema, WorkOrderSchema } from "../domain/schemas.js";
 import { atomicWrite } from "../state/store.js";
 import type { RepairAdapter } from "./adapters.js";
-import type { WorkItem, WorkOrder } from "../domain/schemas.js";
 
 const execFileAsync = promisify(execFile);
-const publisherEnvironment = new Set([
+
+const ESCAPED_GLOB_CHARS = /[.+^${}()|[\]\\]/g;
+
+const RESERVED_SANDBOX_VARIABLES = new Set(["HOME", "PATH"]);
+const PUBLISHER_VARIABLES = new Set([
   "GH_TOKEN",
   "GITHUB_TOKEN",
   "SONAR_TOKEN",
   "SONARQUBE_TOKEN",
 ]);
-const reservedSandboxEnvironment = new Set(["HOME", "PATH"]);
-const unsafeEnvironment = new Set(["LD_PRELOAD", "NODE_OPTIONS"]);
+const UNSAFE_VARIABLES = new Set(["LD_PRELOAD", "NODE_OPTIONS"]);
 
-export const TirionRepairConfigSchema = z
+const INTERRUPTED_EXIT_CODES = [75, 130, 143];
+
+const CONFIGURATION_SCHEMA = z
   .strictObject({
     repositoryRoot: z.string().min(1),
     worktreeRoot: z.string().min(1),
@@ -39,14 +44,14 @@ export const TirionRepairConfigSchema = z
       .default({})
       .superRefine((environment, context) => {
         for (const name of Object.keys(environment)) {
-          if (reservedSandboxEnvironment.has(name)) {
+          if (RESERVED_SANDBOX_VARIABLES.has(name)) {
             context.addIssue({
               code: "custom",
               message: `Environment variable ${name} is reserved by the Omega sandbox`,
             });
           } else if (
-            publisherEnvironment.has(name) ||
-            unsafeEnvironment.has(name)
+            PUBLISHER_VARIABLES.has(name) ||
+            UNSAFE_VARIABLES.has(name)
           ) {
             context.addIssue({
               code: "custom",
@@ -66,14 +71,18 @@ export const TirionRepairConfigSchema = z
     commitAuthorEmail: z.string().email().default("nightshift@localhost"),
   })
   .superRefine((config, context) => {
-    if ((config.network === "egress") !== config.egressAllowlist.length > 0) {
+    const requiresAllowlist = config.network === "egress";
+    const hasAllowlist = config.egressAllowlist.length > 0;
+    if (requiresAllowlist !== hasAllowlist) {
       context.addIssue({
         code: "custom",
         message: "egress networking requires a non-empty allowlist",
       });
     }
   });
-export type TirionRepairConfig = z.infer<typeof TirionRepairConfigSchema>;
+
+export const TirionRepairConfigSchema = CONFIGURATION_SCHEMA;
+export type TirionRepairConfig = z.infer<typeof CONFIGURATION_SCHEMA>;
 
 export const TirionResultSchema = z.looseObject({
   session_id: z.string().min(1),
@@ -95,6 +104,7 @@ export type TirionFailureClassification =
 
 export class TirionRepairError extends Error {
   override readonly name = "TirionRepairError";
+
   constructor(
     message: string,
     readonly classification: TirionFailureClassification,
@@ -120,37 +130,41 @@ export interface TirionRepairReceipt {
   readonly worktreePath: string;
 }
 
-function outsideRepository(repositoryRoot: string, path: string): boolean {
+function pathEscapesRepository(repositoryRoot: string, path: string): boolean {
   const rel = relative(repositoryRoot, path);
   return (
     rel === ".." ||
-    rel.startsWith(`..${process.platform === "win32" ? "\\" : "/"}`) ||
+    rel.startsWith(
+      `..${isAbsolute(path) && process.platform === "win32" ? "\\" : "/"}`,
+    ) ||
     isAbsolute(rel)
   );
 }
 
-function redact(
+function redactValue(
   value: string,
   secrets: readonly string[],
   limit: number,
 ): string {
-  let redacted = value;
+  let masked = value;
   for (const secret of secrets) {
-    if (secret.length > 0) redacted = redacted.split(secret).join("[REDACTED]");
+    if (secret.length > 0) masked = masked.split(secret).join("[REDACTED]");
   }
-  return redacted.length <= limit
-    ? redacted
-    : `${redacted.slice(0, limit)}\n[TRUNCATED]`;
+  if (masked.length <= limit) return masked;
+  return `${masked.slice(0, limit)}\n[TRUNCATED]`;
 }
 
-function globRegExp(glob: string): RegExp {
-  const escaped = glob.replace(/[.+^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(
-    `^${escaped.replaceAll("**", "\0").replaceAll("*", "[^/]*").replaceAll("\0", ".*").replaceAll("?", "[^/]")}$`,
-  );
+function globToRegExp(pattern: string): RegExp {
+  const escaped = pattern.replace(ESCAPED_GLOB_CHARS, "\\$&");
+  const body = escaped
+    .replaceAll("**", "\0")
+    .replaceAll("*", "[^/]*")
+    .replaceAll("\0", ".*")
+    .replaceAll("?", "[^/]");
+  return new RegExp(`^${body}$`);
 }
 
-function taskFor(item: WorkItem, order: WorkOrder): string {
+function buildTask(item: WorkItem, order: WorkOrder): string {
   return [
     "Repair exactly one issue in this isolated Git worktree.",
     "Make the smallest correct diff. Do not commit, push, create branches, change policy/evidence, or use subagents.",
@@ -174,8 +188,12 @@ export class SupervisedTirionRepairAdapter implements RepairAdapter {
   constructor(configuration: unknown) {
     this.config = TirionRepairConfigSchema.parse(configuration);
     this.repositoryRoot = resolve(this.config.repositoryRoot);
-    for (const path of [this.config.worktreeRoot, this.config.artifactDir]) {
-      if (!outsideRepository(this.repositoryRoot, resolve(path))) {
+
+    for (const candidate of [
+      this.config.worktreeRoot,
+      this.config.artifactDir,
+    ]) {
+      if (!pathEscapesRepository(this.repositoryRoot, resolve(candidate))) {
         throw new TypeError(
           "Worktrees and artifacts must be outside the repository",
         );
@@ -192,13 +210,14 @@ export class SupervisedTirionRepairAdapter implements RepairAdapter {
   }
 
   async repairDetailed(
-    itemValue: WorkItem,
-    orderValue: WorkOrder,
+    itemValue: unknown,
+    orderValue: unknown,
   ): Promise<TirionRepairReceipt> {
     const item = WorkItemSchema.parse(itemValue);
     const order = WorkOrderSchema.parse(orderValue);
     const baseSha = item.source.baseSha;
     const worktree = resolve(this.config.worktreeRoot, item.workItemId);
+
     if (
       order.source.baseSha !== baseSha ||
       order.workItemId !== item.workItemId
@@ -210,6 +229,7 @@ export class SupervisedTirionRepairAdapter implements RepairAdapter {
         false,
       );
     }
+
     try {
       await stat(worktree);
       throw new TirionRepairError(
@@ -222,6 +242,7 @@ export class SupervisedTirionRepairAdapter implements RepairAdapter {
       if (error instanceof TirionRepairError) throw error;
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
     }
+
     const resolvedBase = await this.git(this.repositoryRoot, [
       "rev-parse",
       "--verify",
@@ -235,6 +256,7 @@ export class SupervisedTirionRepairAdapter implements RepairAdapter {
         false,
       );
     }
+
     await mkdir(resolve(this.config.artifactDir), {
       recursive: true,
       mode: 0o700,
@@ -250,11 +272,12 @@ export class SupervisedTirionRepairAdapter implements RepairAdapter {
       worktree,
       baseSha,
     ]);
+
     try {
-      return await this.runWorker(item, order, worktree);
+      return await this.executeWorker(item, order, worktree);
     } catch (error) {
       if (error instanceof TirionRepairError) throw error;
-      const dirty = await this.isDirty(worktree);
+      const dirty = await this.worktreeIsDirty(worktree);
       throw new TirionRepairError(
         "Repair failed; worktree state must be inspected",
         dirty ? "DIRTY_WORKTREE" : "CLEAN_FAILURE",
@@ -265,15 +288,15 @@ export class SupervisedTirionRepairAdapter implements RepairAdapter {
     }
   }
 
-  private async runWorker(
+  private async executeWorker(
     item: WorkItem,
     order: WorkOrder,
     worktree: string,
   ): Promise<TirionRepairReceipt> {
+    const headSha = await this.git(worktree, ["rev-parse", "HEAD"]);
     if (
-      (await this.git(worktree, ["rev-parse", "HEAD"])) !==
-        item.source.baseSha ||
-      (await this.isDirty(worktree))
+      headSha !== item.source.baseSha ||
+      (await this.worktreeIsDirty(worktree))
     ) {
       throw new TirionRepairError(
         "New worktree is not at a clean base",
@@ -282,12 +305,16 @@ export class SupervisedTirionRepairAdapter implements RepairAdapter {
         true,
       );
     }
+
     const artifacts = resolve(this.config.artifactDir, item.workItemId);
     await mkdir(artifacts, { recursive: true, mode: 0o700 });
     const resultPath = join(artifacts, "result.json");
     const sessionPath = join(artifacts, "session.json");
-    const task = taskFor(item, order);
+
     const timeoutMs = order.timeoutSeconds * 1000;
+    const graceMs = this.config.processGraceMs;
+    const deadline = timeoutMs + graceMs;
+
     const profile = createShellSubagentProfile({
       id: "nightshift-tirion-repair",
       name: "Supervised headless Tirion repair",
@@ -312,9 +339,10 @@ export class SupervisedTirionRepairAdapter implements RepairAdapter {
         "--no-subagents",
       ],
       cwd: worktree,
-      timeoutMs: timeoutMs + this.config.processGraceMs,
-      env: this.environment(),
+      timeoutMs: deadline,
+      env: this.buildEnvironment(),
     });
+
     const sandbox = new LocalSandbox({
       mode: "local",
       root: worktree,
@@ -326,9 +354,10 @@ export class SupervisedTirionRepairAdapter implements RepairAdapter {
         : {}),
       confineShell: this.config.confineShell,
       extraWritablePaths: [artifacts],
-      timeoutMs: timeoutMs + this.config.processGraceMs,
+      timeoutMs: deadline,
       maxOutputBytes: this.config.maxOutputBytes,
     });
+
     const store = new FileSubagentSessionStore(
       join(artifacts, "sessions.json"),
     );
@@ -340,14 +369,15 @@ export class SupervisedTirionRepairAdapter implements RepairAdapter {
       maxConcurrent: 1,
       maxDepth: 1,
     });
+
     let session;
     try {
       session = await supervisor.start({
-        task,
-        stdin: task,
+        task: buildTask(item, order),
+        stdin: buildTask(item, order),
         profile,
         sandbox,
-        timeoutMs: timeoutMs + this.config.processGraceMs,
+        timeoutMs: deadline,
         parent: { runId: item.runId, workflowNodeId: "Repair" },
         previewChars: this.config.streamPreviewChars,
       });
@@ -355,16 +385,19 @@ export class SupervisedTirionRepairAdapter implements RepairAdapter {
     } finally {
       supervisor.dispose();
     }
+
     await atomicWrite(sessionPath, `${JSON.stringify(session, null, 2)}\n`);
+
     const result = session.result;
     if (!result) {
       throw new TirionRepairError(
         "Supervisor returned no process result",
         "INTERRUPTED_WORKTREE",
         worktree,
-        await this.isDirty(worktree),
+        await this.worktreeIsDirty(worktree),
       );
     }
+
     const secrets = Object.values(this.config.environment);
     await atomicWrite(
       join(artifacts, "process.json"),
@@ -376,12 +409,12 @@ export class SupervisedTirionRepairAdapter implements RepairAdapter {
           exitCode: result.exitCode,
           startedAt: result.startedAt,
           finishedAt: result.endedAt,
-          stdout: redact(
+          stdout: redactValue(
             result.stdout,
             secrets,
             this.config.streamPreviewChars,
           ),
-          stderr: redact(
+          stderr: redactValue(
             result.stderr,
             secrets,
             this.config.streamPreviewChars,
@@ -391,12 +424,13 @@ export class SupervisedTirionRepairAdapter implements RepairAdapter {
         2,
       )}\n`,
     );
+
     const interrupted =
       result.timedOut ||
       result.cancelled ||
-      [75, 130, 143].includes(result.exitCode);
+      INTERRUPTED_EXIT_CODES.includes(result.exitCode);
     if (result.status !== "succeeded" || result.exitCode !== 0) {
-      const dirty = await this.isDirty(worktree);
+      const dirty = await this.worktreeIsDirty(worktree);
       const classification = interrupted
         ? dirty
           ? "INTERRUPTED_WORKTREE"
@@ -411,6 +445,7 @@ export class SupervisedTirionRepairAdapter implements RepairAdapter {
         dirty,
       );
     }
+
     let parsedResult: TirionResult;
     try {
       parsedResult = TirionResultSchema.parse(
@@ -421,10 +456,11 @@ export class SupervisedTirionRepairAdapter implements RepairAdapter {
         "Tirion result-json is missing or invalid",
         "INVALID_RESULT",
         worktree,
-        await this.isDirty(worktree),
+        await this.worktreeIsDirty(worktree),
         { cause: error },
       );
     }
+
     return this.captureCandidate(
       item,
       order,
@@ -437,7 +473,7 @@ export class SupervisedTirionRepairAdapter implements RepairAdapter {
     );
   }
 
-  private environment(): Record<string, string> {
+  private buildEnvironment(): Record<string, string> {
     return {
       CI: "1",
       GIT_TERMINAL_PROMPT: "0",
@@ -446,16 +482,13 @@ export class SupervisedTirionRepairAdapter implements RepairAdapter {
     };
   }
 
-  private async isDirty(worktree: string): Promise<boolean> {
-    return (
-      (
-        await this.git(worktree, [
-          "status",
-          "--porcelain",
-          "--untracked-files=all",
-        ])
-      ).length > 0
-    );
+  private async worktreeIsDirty(worktree: string): Promise<boolean> {
+    const status = await this.git(worktree, [
+      "status",
+      "--porcelain",
+      "--untracked-files=all",
+    ]);
+    return status.length > 0;
   }
 
   private async git(cwd: string, args: string[]): Promise<string> {
@@ -485,9 +518,8 @@ export class SupervisedTirionRepairAdapter implements RepairAdapter {
     resultPath: string,
     sessionPath: string,
   ): Promise<TirionRepairReceipt> {
-    if (
-      (await this.git(worktree, ["rev-parse", "HEAD"])) !== item.source.baseSha
-    ) {
+    const head = await this.git(worktree, ["rev-parse", "HEAD"]);
+    if (head !== item.source.baseSha) {
       throw new TirionRepairError(
         "Worker changed HEAD",
         "PATCH_REFUSED",
@@ -495,7 +527,7 @@ export class SupervisedTirionRepairAdapter implements RepairAdapter {
         true,
       );
     }
-    if (!(await this.isDirty(worktree))) {
+    if (!(await this.worktreeIsDirty(worktree))) {
       throw new TirionRepairError(
         "Tirion produced no changes",
         "NO_CHANGE",
@@ -503,6 +535,7 @@ export class SupervisedTirionRepairAdapter implements RepairAdapter {
         false,
       );
     }
+
     await this.git(worktree, ["add", "-A"]);
     const names = (
       await this.git(worktree, [
@@ -515,8 +548,8 @@ export class SupervisedTirionRepairAdapter implements RepairAdapter {
     )
       .split("\n")
       .filter(Boolean);
-    const allowed = order.allowedPaths.map(globRegExp);
-    const forbidden = order.forbiddenPaths.map(globRegExp);
+    const allowedRules = order.allowedPaths.map(globToRegExp);
+    const forbiddenRules = order.forbiddenPaths.map(globToRegExp);
     const patch = await this.git(worktree, [
       "diff",
       "--cached",
@@ -531,27 +564,16 @@ export class SupervisedTirionRepairAdapter implements RepairAdapter {
       "--numstat",
       "HEAD",
     ]);
-    const changedLines = numstat
-      .split("\n")
-      .filter(Boolean)
-      .reduce((sum, line) => {
-        const [adds, deletes] = line.split("\t");
-        return (
-          sum +
-          (adds === "-" ? 0 : Number(adds)) +
-          (deletes === "-" ? 0 : Number(deletes))
-        );
-      }, 0);
+    const changedLines = sumChangedLines(numstat);
+
     const refused =
       names.length === 0 ||
       names.length > order.maxChangedFiles ||
       changedLines > order.maxChangedLines ||
       Buffer.byteLength(patch) > this.config.maxPatchBytes ||
-      names.some(
-        (name) =>
-          !allowed.some((rule) => rule.test(name)) ||
-          forbidden.some((rule) => rule.test(name)),
-      );
+      names.some((name) => !allowedRules.some((rule) => rule.test(name))) ||
+      names.some((name) => forbiddenRules.some((rule) => rule.test(name)));
+
     if (refused) {
       throw new TirionRepairError(
         "Candidate patch violates path or diff bounds",
@@ -560,8 +582,10 @@ export class SupervisedTirionRepairAdapter implements RepairAdapter {
         true,
       );
     }
+
     const patchPath = join(artifacts, "candidate.patch");
     await writeFile(patchPath, `${patch}\n`, { mode: 0o600 });
+
     await this.git(worktree, [
       "-c",
       `user.name=${this.config.commitAuthorName}`,
@@ -572,7 +596,7 @@ export class SupervisedTirionRepairAdapter implements RepairAdapter {
       `nightshift: repair ${item.source.issueKey}`,
     ]);
     const candidateSha = await this.git(worktree, ["rev-parse", "HEAD"]);
-    const parent = await this.git(worktree, ["rev-parse", "HEAD^"]);
+    const parentSha = await this.git(worktree, ["rev-parse", "HEAD^"]);
     const committedPatch = await this.git(worktree, [
       "diff",
       "--binary",
@@ -581,10 +605,11 @@ export class SupervisedTirionRepairAdapter implements RepairAdapter {
       item.source.baseSha,
       candidateSha,
     ]);
+
     if (
-      parent !== item.source.baseSha ||
+      parentSha !== item.source.baseSha ||
       committedPatch.trimEnd() !== patch.trimEnd() ||
-      (await this.isDirty(worktree))
+      (await this.worktreeIsDirty(worktree))
     ) {
       throw new TirionRepairError(
         "Candidate is not bound to the captured base patch",
@@ -593,6 +618,7 @@ export class SupervisedTirionRepairAdapter implements RepairAdapter {
         true,
       );
     }
+
     return {
       candidateSha,
       baseSha: item.source.baseSha,
@@ -607,4 +633,15 @@ export class SupervisedTirionRepairAdapter implements RepairAdapter {
       worktreePath: worktree,
     };
   }
+}
+
+function sumChangedLines(numstat: string): number {
+  let total = 0;
+  for (const line of numstat.split("\n")) {
+    if (!line) continue;
+    const [adds, deletes] = line.split("\t");
+    total += adds === "-" ? 0 : Number(adds);
+    total += deletes === "-" ? 0 : Number(deletes);
+  }
+  return total;
 }

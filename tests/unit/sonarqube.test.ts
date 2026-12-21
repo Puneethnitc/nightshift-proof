@@ -254,7 +254,7 @@ test("policy excludes issues already covered by an open draft PR", async () => {
     /^EXCLUDED_ALREADY_PUBLISHED: .*pull\/3\)$/,
   );
 
-  const fresh = item("AaKJ47iBvqd8CN3Eg_tG");
+  const fresh = item("FRESH-ISSUE-FOR-TEST");
   fresh.source = {
     ...fresh.source,
     rule: "javascript:S7773",

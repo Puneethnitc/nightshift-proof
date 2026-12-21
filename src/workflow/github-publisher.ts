@@ -15,8 +15,8 @@ import { atomicWrite } from "../state/store.js";
 import type { PublishAdapter } from "./adapters.js";
 import { publicationRefusals } from "./eligibility.js";
 
-const execFileAsync = promisify(execFile);
-const gitSha = z.string().regex(/^[a-f0-9]{40}$/);
+const runGitFile = promisify(execFile);
+const fullSha = z.string().regex(/^[a-f0-9]{40}$/);
 const safeKey = /^[A-Za-z0-9._-]+$/;
 const tokenPattern = /^(gh[pousr]_[A-Za-z0-9]+|github_pat_[A-Za-z0-9_]+)$/;
 
@@ -56,14 +56,14 @@ export function redactSecrets(
   value: string,
   secrets: ReadonlyArray<string | undefined>,
 ): string {
-  let redacted = value;
+  let masked = value;
   for (const secret of secrets) {
     if (!secret) continue;
-    const basic = Buffer.from(`x-access-token:${secret}`).toString("base64");
-    redacted = redacted.split(secret).join("[REDACTED]");
-    redacted = redacted.split(basic).join("[REDACTED]");
+    const encoded = Buffer.from(`x-access-token:${secret}`).toString("base64");
+    masked = masked.split(secret).join("[REDACTED]");
+    masked = masked.split(encoded).join("[REDACTED]");
   }
-  return redacted;
+  return masked;
 }
 
 function errorDetail(error: unknown): string {
@@ -91,8 +91,8 @@ const PublishIntentSchema = z.strictObject({
   schema: z.literal("nightshift-proof/publish-intent-v1"),
   idempotencyKey: z.string().regex(safeKey),
   workItemId: z.string().min(1),
-  candidateSha: gitSha,
-  baseSha: gitSha,
+  candidateSha: fullSha,
+  baseSha: fullSha,
   branch: z.string().min(1),
   baseBranch: z.string().min(1),
   owner: z.string().min(1),
@@ -145,7 +145,7 @@ export interface GitHubPublisherOptions {
   now?: () => Date;
 }
 
-interface ExpectedPublication {
+interface PublicationPlan {
   idempotencyKey: string;
   candidateSha: string;
   branch: string;
@@ -155,18 +155,21 @@ interface ExpectedPublication {
 
 export class GitHubPublisher implements PublishAdapter {
   readonly receiptKind = "REAL" as const;
-  private readonly now: () => Date;
+  private readonly clock: () => Date;
 
   constructor(private readonly options: GitHubPublisherOptions) {
-    for (const [name, value] of Object.entries({
-      owner: options.owner,
-      repo: options.repo,
-      baseBranch: options.baseBranch,
-      stateDir: options.stateDir,
-    })) {
-      if (!value) throw new TypeError(`${name} is required for publishing`);
+    const required: Array<[string, string]> = [
+      ["owner", options.owner],
+      ["repo", options.repo],
+      ["baseBranch", options.baseBranch],
+      ["stateDir", options.stateDir],
+    ];
+    for (const [field, value] of required) {
+      if (!value) {
+        throw new TypeError(`${field} is required for publishing`);
+      }
     }
-    this.now = options.now ?? (() => new Date());
+    this.clock = options.now ?? (() => new Date());
   }
 
   async publish(value: WorkItem): Promise<Publication> {
@@ -187,168 +190,38 @@ export class GitHubPublisher implements PublishAdapter {
         "INVALID_ITEM",
       );
     }
-    const idempotencyKey = order.idempotencyKey;
-    if (!safeKey.test(idempotencyKey)) {
-      throw new PublisherError(
-        "Idempotency key contains unsafe characters",
-        "INVALID_ITEM",
-      );
-    }
-    const branch = branchName(
-      item.source.issueKey,
-      item.source.baseSha,
-      item.workItemId,
-    );
-    if (order.targetBranch !== this.options.baseBranch) {
-      throw new PublisherError(
-        "Work order target branch does not match the publisher base branch",
-        "BASE_MISMATCH",
-      );
-    }
-    if (
-      branch === this.options.baseBranch ||
-      !branch.startsWith("nightshift/")
-    ) {
-      throw new PublisherError(
-        "Refusing to publish to a protected or non-nightshift branch",
-        "INVALID_BRANCH",
-      );
-    }
-    const expected: ExpectedPublication = {
-      idempotencyKey,
-      candidateSha,
-      branch,
-      baseBranch: this.options.baseBranch,
-      marker: publicationMarker(idempotencyKey),
-    };
+    const plan = this.buildPlan(item, order, candidateSha);
 
-    await this.writeIntent(item, expected);
+    await this.persistIntent(item, plan);
 
-    const existing = await this.reconcileExisting(expected);
+    const existing = await this.findMarkedPullRequest(plan);
     if (existing) return existing;
 
-    const remoteBranchSha = await this.options.remote.getBranchSha(branch);
-    if (remoteBranchSha !== null && remoteBranchSha !== candidateSha) {
-      throw new PublisherError(
-        `Remote branch ${branch} points at a different commit; refusing to overwrite`,
-        "BRANCH_MISMATCH",
-      );
-    }
-    if (remoteBranchSha === null) {
-      try {
-        await this.options.pusher.pushCandidate(candidateSha, branch);
-      } catch (error) {
-        const detail = errorDetail(error);
-        throw error instanceof PublisherError
-          ? error
-          : new PublisherError(
-              `Candidate push failed: ${detail.slice(0, 300)}`,
-              "PUSH_FAILED",
-            );
-      }
-    }
+    await this.ensureBranchPushed(plan);
 
     let created: RemotePullRequest;
     try {
       created = await this.options.remote.createDraftPullRequest({
-        head: branch,
-        base: this.options.baseBranch,
-        title: pullRequestTitle(item),
-        body: pullRequestBody(item, order, expected.marker),
+        head: plan.branch,
+        base: plan.baseBranch,
+        title: draftTitle(item),
+        body: draftBody(item, order, plan.marker),
       });
     } catch (error) {
-      // Ambiguous outcome: the PR may have been created before the error.
-      const reconciled = await this.reconcileExisting(expected);
-      if (reconciled) return reconciled;
+      const recovered = await this.findMarkedPullRequest(plan);
+      if (recovered) return recovered;
       if (error instanceof PublisherError) throw error;
       throw new PublisherError(
         `Draft PR creation failed: ${errorDetail(error).slice(0, 300)}`,
         "CREATE_FAILED",
       );
     }
-    validatePullRequest(created, expected);
-    const publication = publicationFromPullRequest(created, expected);
-    await atomicWrite(
-      join(
-        this.options.stateDir,
-        "publisher",
-        "publications",
-        `${idempotencyKey}.json`,
-      ),
-      `${JSON.stringify(publication, null, 2)}\n`,
-    );
+    assertPullRequestMatches(created, plan);
+    const publication = toPublication(created, plan);
+    await this.persistPublication(plan.idempotencyKey, publication);
     return publication;
   }
 
-  private expectedFor(
-    item: WorkItem,
-    order: WorkOrder,
-    candidateSha: string,
-  ): ExpectedPublication {
-    const idempotencyKey = order.idempotencyKey;
-    if (!safeKey.test(idempotencyKey)) {
-      throw new PublisherError(
-        "Idempotency key contains unsafe characters",
-        "INVALID_ITEM",
-      );
-    }
-    if (order.targetBranch !== this.options.baseBranch) {
-      throw new PublisherError(
-        "Work order target branch does not match the publisher base branch",
-        "BASE_MISMATCH",
-      );
-    }
-    const branch = branchName(
-      item.source.issueKey,
-      item.source.baseSha,
-      item.workItemId,
-    );
-    if (
-      branch === this.options.baseBranch ||
-      !branch.startsWith("nightshift/")
-    ) {
-      throw new PublisherError(
-        "Refusing to publish to a protected or non-nightshift branch",
-        "INVALID_BRANCH",
-      );
-    }
-    return {
-      idempotencyKey,
-      candidateSha,
-      branch,
-      baseBranch: this.options.baseBranch,
-      marker: publicationMarker(idempotencyKey),
-    };
-  }
-
-  private async pushIfNeeded(
-    candidateSha: string,
-    branch: string,
-  ): Promise<void> {
-    const remoteBranchSha = await this.options.remote.getBranchSha(branch);
-    if (remoteBranchSha !== null && remoteBranchSha !== candidateSha) {
-      throw new PublisherError(
-        `Remote branch ${branch} points at a different commit; refusing to overwrite`,
-        "BRANCH_MISMATCH",
-      );
-    }
-    if (remoteBranchSha !== null) return;
-    try {
-      await this.options.pusher.pushCandidate(candidateSha, branch);
-    } catch (error) {
-      if (error instanceof PublisherError) throw error;
-      throw new PublisherError(
-        `Candidate push failed: ${errorDetail(error).slice(0, 300)}`,
-        "PUSH_FAILED",
-      );
-    }
-  }
-
-  /**
-   * Create or reuse the draft PR before exact-head verification exists.
-   * This is deliberately separate from `publish()`/`finalize()`: a pending
-   * draft is never presented as evidence-eligible.
-   */
   async publishPending(value: WorkItem): Promise<Publication> {
     const parsed = WorkItemSchema.safeParse(value);
     if (!parsed.success) {
@@ -372,36 +245,32 @@ export class GitHubPublisher implements PublishAdapter {
         "REFUSED",
       );
     }
-    const expected = this.expectedFor(item, order, candidateSha);
-    await this.writeIntent(item, expected);
-    const existing = await this.reconcileExisting(expected);
+    const plan = this.buildPlan(item, order, candidateSha);
+    await this.persistIntent(item, plan);
+    const existing = await this.findMarkedPullRequest(plan);
     if (existing) return existing;
-    await this.pushIfNeeded(candidateSha, expected.branch);
+    await this.ensureBranchPushed(plan);
     let created: RemotePullRequest;
     try {
       created = await this.options.remote.createDraftPullRequest({
-        head: expected.branch,
-        base: this.options.baseBranch,
-        title: pullRequestTitle(item),
-        body: pendingPullRequestBody(item, order, expected.marker),
+        head: plan.branch,
+        base: plan.baseBranch,
+        title: draftTitle(item),
+        body: pendingDraftBody(item, order, plan.marker),
       });
     } catch (error) {
-      const reconciled = await this.reconcileExisting(expected);
-      if (reconciled) return reconciled;
+      const recovered = await this.findMarkedPullRequest(plan);
+      if (recovered) return recovered;
       if (error instanceof PublisherError) throw error;
       throw new PublisherError(
         `Pending draft PR creation failed: ${errorDetail(error).slice(0, 300)}`,
         "CREATE_FAILED",
       );
     }
-    validatePullRequest(created, expected);
-    return publicationFromPullRequest(created, expected);
+    assertPullRequestMatches(created, plan);
+    return toPublication(created, plan);
   }
 
-  /**
-   * Recompute every release-gate predicate, require exact-head OK Sonar
-   * evidence, and update the existing marked draft PR body. Never merges.
-   */
   async finalize(value: WorkItem): Promise<Publication> {
     const refusals = publicationRefusals(value, this.receiptKind);
     if (refusals.length > 0) {
@@ -444,9 +313,9 @@ export class GitHubPublisher implements PublishAdapter {
         "PENDING_PR_MISSING",
       );
     }
-    const expected = this.expectedFor(item, order, candidateSha);
-    await this.writeIntent(item, expected);
-    const existing = await this.reconcileExisting(expected);
+    const plan = this.buildPlan(item, order, candidateSha);
+    await this.persistIntent(item, plan);
+    const existing = await this.findMarkedPullRequest(plan);
     if (!existing) {
       throw new PublisherError(
         "No marked draft PR exists to finalize",
@@ -469,7 +338,7 @@ export class GitHubPublisher implements PublishAdapter {
     let updated: RemotePullRequest;
     try {
       updated = await this.options.remote.updateDraftPullRequest(number, {
-        body: finalPullRequestBody(item, order, expected.marker, sonar),
+        body: verifiedDraftBody(item, order, plan.marker, sonar),
       });
     } catch (error) {
       if (error instanceof PublisherError) throw error;
@@ -478,30 +347,18 @@ export class GitHubPublisher implements PublishAdapter {
         "UPDATE_FAILED",
       );
     }
-    validatePullRequest(updated, expected);
+    assertPullRequestMatches(updated, plan);
     if (updated.number !== number) {
       throw new PublisherError(
         "Updated pull request number does not match",
         "INVALID_RESPONSE",
       );
     }
-    const publication = publicationFromPullRequest(updated, expected);
-    await atomicWrite(
-      join(
-        this.options.stateDir,
-        "publisher",
-        "publications",
-        `${expected.idempotencyKey}.json`,
-      ),
-      `${JSON.stringify(publication, null, 2)}\n`,
-    );
+    const publication = toPublication(updated, plan);
+    await this.persistPublication(plan.idempotencyKey, publication);
     return publication;
   }
 
-  /**
-   * Read-only reconciliation view used by crash recovery receipts. Never
-   * creates, updates, pushes, or merges anything.
-   */
   async inspectPublication(value: WorkItem): Promise<{
     branch: string;
     allOnBranch: number;
@@ -525,14 +382,14 @@ export class GitHubPublisher implements PublishAdapter {
         "INVALID_ITEM",
       );
     }
-    const expected = this.expectedFor(item, order, candidateSha);
+    const plan = this.buildPlan(item, order, candidateSha);
     const pulls = await this.options.remote.findPullRequests(
-      expected.branch,
-      expected.baseBranch,
+      plan.branch,
+      plan.baseBranch,
     );
-    const marked = pulls.filter((pull) => pull.body.includes(expected.marker));
+    const marked = pulls.filter((pull) => pull.body.includes(plan.marker));
     return {
-      branch: expected.branch,
+      branch: plan.branch,
       allOnBranch: pulls.length,
       marked: marked.map((pull) => ({
         id: String(pull.number),
@@ -543,13 +400,54 @@ export class GitHubPublisher implements PublishAdapter {
     };
   }
 
-  private async writeIntent(
+  private buildPlan(
     item: WorkItem,
-    expected: ExpectedPublication,
+    order: WorkOrder,
+    candidateSha: string,
+  ): PublicationPlan {
+    const idempotencyKey = order.idempotencyKey;
+    if (!safeKey.test(idempotencyKey)) {
+      throw new PublisherError(
+        "Idempotency key contains unsafe characters",
+        "INVALID_ITEM",
+      );
+    }
+    if (order.targetBranch !== this.options.baseBranch) {
+      throw new PublisherError(
+        "Work order target branch does not match the publisher base branch",
+        "BASE_MISMATCH",
+      );
+    }
+    const branch = branchName(
+      item.source.issueKey,
+      item.source.baseSha,
+      item.workItemId,
+    );
+    if (
+      branch === this.options.baseBranch ||
+      !branch.startsWith("nightshift/")
+    ) {
+      throw new PublisherError(
+        "Refusing to publish to a protected or non-nightshift branch",
+        "INVALID_BRANCH",
+      );
+    }
+    return {
+      idempotencyKey,
+      candidateSha,
+      branch,
+      baseBranch: this.options.baseBranch,
+      marker: publicationMarker(idempotencyKey),
+    };
+  }
+
+  private async persistIntent(
+    item: WorkItem,
+    plan: PublicationPlan,
   ): Promise<void> {
     const path = publicationIntentPath(
       this.options.stateDir,
-      expected.idempotencyKey,
+      plan.idempotencyKey,
     );
     let raw: string | undefined;
     try {
@@ -559,16 +457,16 @@ export class GitHubPublisher implements PublishAdapter {
     }
     const intent: PublishIntent = {
       schema: "nightshift-proof/publish-intent-v1",
-      idempotencyKey: expected.idempotencyKey,
+      idempotencyKey: plan.idempotencyKey,
       workItemId: item.workItemId,
-      candidateSha: expected.candidateSha,
+      candidateSha: plan.candidateSha,
       baseSha: item.source.baseSha,
-      branch: expected.branch,
-      baseBranch: expected.baseBranch,
+      branch: plan.branch,
+      baseBranch: plan.baseBranch,
       owner: this.options.owner,
       repo: this.options.repo,
-      marker: expected.marker,
-      createdAt: this.now().toISOString(),
+      marker: plan.marker,
+      createdAt: this.clock().toISOString(),
     };
     if (raw !== undefined) {
       let parsed: unknown;
@@ -587,7 +485,7 @@ export class GitHubPublisher implements PublishAdapter {
           "INTENT_MISMATCH",
         );
       }
-      const fields = [
+      const compared = [
         "idempotencyKey",
         "workItemId",
         "candidateSha",
@@ -598,7 +496,7 @@ export class GitHubPublisher implements PublishAdapter {
         "repo",
         "marker",
       ] as const;
-      for (const field of fields) {
+      for (const field of compared) {
         if (existing.data[field] !== intent[field]) {
           throw new PublisherError(
             `Existing publication intent mismatches on ${field}`,
@@ -611,15 +509,15 @@ export class GitHubPublisher implements PublishAdapter {
     await atomicWrite(path, `${JSON.stringify(intent, null, 2)}\n`);
   }
 
-  private async reconcileExisting(
-    expected: ExpectedPublication,
+  private async findMarkedPullRequest(
+    plan: PublicationPlan,
   ): Promise<Publication | undefined> {
     const pulls = await this.options.remote.findPullRequests(
-      expected.branch,
-      expected.baseBranch,
+      plan.branch,
+      plan.baseBranch,
     );
     if (pulls.length === 0) return undefined;
-    const marked = pulls.filter((pull) => pull.body.includes(expected.marker));
+    const marked = pulls.filter((pull) => pull.body.includes(plan.marker));
     if (marked.length === 0) {
       throw new PublisherError(
         "A pull request already exists for the branch without this publication marker",
@@ -634,16 +532,52 @@ export class GitHubPublisher implements PublishAdapter {
     }
     const pull = marked[0];
     if (!pull) {
-      throw new PublisherError("Missing pull request", "INVALID_RESPONSE");
+      throw new PublisherError(
+        "Matched pull request disappeared from results",
+        "UNMARKED_PR_EXISTS",
+      );
     }
-    validatePullRequest(pull, expected);
-    return publicationFromPullRequest(pull, expected);
+    assertPullRequestMatches(pull, plan);
+    return toPublication(pull, plan);
+  }
+
+  private async ensureBranchPushed(plan: PublicationPlan): Promise<void> {
+    const remoteBranchSha = await this.options.remote.getBranchSha(plan.branch);
+    if (remoteBranchSha !== null && remoteBranchSha !== plan.candidateSha) {
+      throw new PublisherError(
+        `Remote branch ${plan.branch} points at a different commit; refusing to overwrite`,
+        "BRANCH_MISMATCH",
+      );
+    }
+    if (remoteBranchSha !== null) return;
+    try {
+      await this.options.pusher.pushCandidate(plan.candidateSha, plan.branch);
+    } catch (error) {
+      if (error instanceof PublisherError) throw error;
+      throw new PublisherError(
+        `Candidate push failed: ${errorDetail(error).slice(0, 300)}`,
+        "PUSH_FAILED",
+      );
+    }
+  }
+
+  private async persistPublication(
+    idempotencyKey: string,
+    publication: Publication,
+  ): Promise<void> {
+    const path = join(
+      this.options.stateDir,
+      "publisher",
+      "publications",
+      `${idempotencyKey}.json`,
+    );
+    await atomicWrite(path, `${JSON.stringify(publication, null, 2)}\n`);
   }
 }
 
-function validatePullRequest(
+function assertPullRequestMatches(
   pull: RemotePullRequest,
-  expected: ExpectedPublication,
+  plan: PublicationPlan,
 ): void {
   if (pull.state !== "open") {
     throw new PublisherError(
@@ -657,19 +591,19 @@ function validatePullRequest(
       "NOT_DRAFT",
     );
   }
-  if (pull.headRef !== expected.branch) {
+  if (pull.headRef !== plan.branch) {
     throw new PublisherError(
       `Pull request ${pull.number} head branch does not match`,
       "HEAD_MISMATCH",
     );
   }
-  if (pull.headSha !== expected.candidateSha) {
+  if (pull.headSha !== plan.candidateSha) {
     throw new PublisherError(
       `Pull request ${pull.number} head SHA does not match the candidate`,
       "HEAD_MISMATCH",
     );
   }
-  if (pull.baseRef !== expected.baseBranch) {
+  if (pull.baseRef !== plan.baseBranch) {
     throw new PublisherError(
       `Pull request ${pull.number} base branch does not match`,
       "BASE_MISMATCH",
@@ -677,14 +611,14 @@ function validatePullRequest(
   }
 }
 
-function publicationFromPullRequest(
+function toPublication(
   pull: RemotePullRequest,
-  expected: ExpectedPublication,
+  plan: PublicationPlan,
 ): Publication {
   return {
     schema: "nightshift-proof/publication-v1",
     kind: "draft_pull_request",
-    idempotencyKey: expected.idempotencyKey,
+    idempotencyKey: plan.idempotencyKey,
     id: String(pull.number),
     url: pull.htmlUrl,
     draft: true,
@@ -692,20 +626,16 @@ function publicationFromPullRequest(
   };
 }
 
-function pullRequestTitle(item: WorkItem): string {
+function draftTitle(item: WorkItem): string {
   return `nightshift: repair ${item.source.rule} in ${item.source.component}`;
 }
 
-function pullRequestBody(
-  item: WorkItem,
-  order: WorkOrder,
-  marker: string,
-): string {
-  const checkLines = item.checks.map((check) => {
-    const digestPart = check.outputSha256
+function draftBody(item: WorkItem, order: WorkOrder, marker: string): string {
+  const checks = item.checks.map((check) => {
+    const digest = check.outputSha256
       ? `, output SHA-256 \`${check.outputSha256}\``
       : "";
-    return `- \`${check.id}\` — ${check.status} (exit ${check.exitCode}${digestPart}): \`${check.commandDisplay}\``;
+    return `- \`${check.id}\` — ${check.status} (exit ${check.exitCode}${digest}): \`${check.commandDisplay}\``;
   });
   return [
     marker,
@@ -722,7 +652,7 @@ function pullRequestBody(
     "",
     "## Executed checks",
     "",
-    ...(checkLines.length > 0 ? checkLines : ["- No checks recorded"]),
+    ...(checks.length > 0 ? checks : ["- No checks recorded"]),
     "",
     "## Acceptance checks",
     "",
@@ -736,7 +666,7 @@ function pullRequestBody(
   ].join("\n");
 }
 
-function pendingPullRequestBody(
+function pendingDraftBody(
   item: WorkItem,
   order: WorkOrder,
   marker: string,
@@ -759,17 +689,17 @@ function pendingPullRequestBody(
   ].join("\n");
 }
 
-function finalPullRequestBody(
+function verifiedDraftBody(
   item: WorkItem,
   order: WorkOrder,
   marker: string,
   sonar: SonarEvidence,
 ): string {
-  const checkLines = item.checks.map((check) => {
-    const digestPart = check.outputSha256
+  const checks = item.checks.map((check) => {
+    const digest = check.outputSha256
       ? `, output SHA-256 \`${check.outputSha256}\``
       : "";
-    return `- \`${check.id}\` — ${check.status} (exit ${check.exitCode}, fresh worktree: ${String(check.freshWorktree)}${digestPart}): \`${check.commandDisplay}\``;
+    return `- \`${check.id}\` — ${check.status} (exit ${check.exitCode}, fresh worktree: ${String(check.freshWorktree)}${digest}): \`${check.commandDisplay}\``;
   });
   return [
     marker,
@@ -786,7 +716,7 @@ function finalPullRequestBody(
     `- Work order: \`${order.idempotencyKey}\``,
     "",
     "### Executed checks",
-    ...(checkLines.length > 0 ? checkLines : ["- No checks recorded"]),
+    ...(checks.length > 0 ? checks : ["- No checks recorded"]),
     "",
     "### Exact-head SonarQube evidence",
     `- Analysis ID: \`${sonar.analysisId}\``,
@@ -804,14 +734,14 @@ function finalPullRequestBody(
 }
 
 const BranchRefSchema = z.looseObject({
-  object: z.looseObject({ sha: gitSha }),
+  object: z.looseObject({ sha: fullSha }),
 });
 const PullRequestSchema = z.looseObject({
   number: z.int().positive(),
   html_url: z.url(),
   draft: z.boolean().optional(),
   state: z.string().min(1),
-  head: z.looseObject({ ref: z.string().min(1), sha: gitSha }),
+  head: z.looseObject({ ref: z.string().min(1), sha: fullSha }),
   base: z.looseObject({ ref: z.string().min(1) }),
   body: z.string().nullable().optional(),
 });
@@ -834,13 +764,10 @@ function toRemotePullRequest(pull: RestPullRequest): RemotePullRequest {
 async function runGhAuthToken(
   environment: NodeJS.ProcessEnv = process.env,
 ): Promise<string> {
-  // `gh auth token` echoes GITHUB_TOKEN/GH_TOKEN from the process environment
-  // when present, so a placeholder in .env would otherwise mask a real
-  // keyring login. Read the keyring path without those inherited variables.
   const childEnvironment = { ...environment };
   delete childEnvironment.GITHUB_TOKEN;
   delete childEnvironment.GH_TOKEN;
-  const { stdout } = await execFileAsync("gh", ["auth", "token"], {
+  const { stdout } = await runGitFile("gh", ["auth", "token"], {
     timeout: 10_000,
     maxBuffer: 4096,
     encoding: "utf8",
@@ -925,7 +852,7 @@ export class GitHubRestRemote implements GitHubRemote {
       .split("/")
       .map((part) => encodeURIComponent(part))
       .join("/");
-    const result = await this.request(
+    const result = await this.apiRequest(
       "GET",
       `/repos/${this.owner}/${this.repo}/git/ref/heads/${encoded}`,
       BranchRefSchema,
@@ -943,7 +870,7 @@ export class GitHubRestRemote implements GitHubRemote {
       head: `${this.owner}:${headBranch}`,
       base: baseBranch,
     });
-    const result = await this.request(
+    const result = await this.apiRequest(
       "GET",
       `/repos/${this.owner}/${this.repo}/pulls?${parameters.toString()}`,
       PullRequestListSchema,
@@ -963,7 +890,7 @@ export class GitHubRestRemote implements GitHubRemote {
     title: string;
     body: string;
   }): Promise<RemotePullRequest> {
-    const result = await this.request(
+    const result = await this.apiRequest(
       "POST",
       `/repos/${this.owner}/${this.repo}/pulls`,
       PullRequestSchema,
@@ -1003,7 +930,7 @@ export class GitHubRestRemote implements GitHubRemote {
         "INVALID_ITEM",
       );
     }
-    const result = await this.request(
+    const result = await this.apiRequest(
       "PATCH",
       `/repos/${this.owner}/${this.repo}/pulls/${number}`,
       PullRequestSchema,
@@ -1027,7 +954,7 @@ export class GitHubRestRemote implements GitHubRemote {
 
   async listOpenPullRequests(): Promise<RemotePullRequest[]> {
     const parameters = new URLSearchParams({ state: "open", per_page: "100" });
-    const result = await this.request(
+    const result = await this.apiRequest(
       "GET",
       `/repos/${this.owner}/${this.repo}/pulls?${parameters.toString()}`,
       PullRequestListSchema,
@@ -1041,7 +968,7 @@ export class GitHubRestRemote implements GitHubRemote {
     return result.map(toRemotePullRequest);
   }
 
-  private async request<Schema extends z.ZodType>(
+  private async apiRequest<Schema extends z.ZodType>(
     method: "GET" | "POST" | "PATCH",
     path: string,
     schema: Schema,
@@ -1129,7 +1056,7 @@ async function defaultRunGit(input: {
   args: string[];
   env: NodeJS.ProcessEnv;
 }): Promise<{ stdout: string; stderr: string }> {
-  const result = await execFileAsync("git", input.args, {
+  const result = await runGitFile("git", input.args, {
     env: input.env,
     timeout: 120_000,
     maxBuffer: 1024 * 1024,
@@ -1165,7 +1092,7 @@ export class GitCliPusher implements GitPusher {
   }
 
   async pushCandidate(candidateSha: string, branch: string): Promise<void> {
-    if (!gitSha.safeParse(candidateSha).success) {
+    if (fullSha.safeParse(candidateSha).success === false) {
       throw new PublisherError(
         "Candidate SHA is not a full lowercase Git SHA",
         "INVALID_ITEM",

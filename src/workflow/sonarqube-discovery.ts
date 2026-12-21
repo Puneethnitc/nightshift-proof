@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+
 import { workItemId } from "../domain/identity.js";
 import {
   PolicyDecisionSchema,
@@ -22,9 +23,11 @@ import type {
   ScoutAdapter,
 } from "./adapters.js";
 
-const execFileAsync = promisify(execFile);
-const ALLOWED_RULE = "javascript:S7773";
-const ALLOWED_PATH = "test/morgan.js";
+const runExecFile = promisify(execFile);
+const MORGAN_RULE_KEY = "javascript:S7773";
+const MORGAN_TARGET_PATH = "test/morgan.js";
+const GIT_TIMEOUT_MS = 5000;
+const GIT_MAX_BUFFER = 4096;
 
 export interface SonarQubeScoutOptions {
   client: IssueSearchClient;
@@ -35,6 +38,27 @@ export interface SonarQubeScoutOptions {
   environment?: NodeJS.ProcessEnv;
   now?: () => Date;
   headReader?: () => Promise<string>;
+}
+
+function isCompleteSha(value: string): boolean {
+  return /^[a-f0-9]{40}$/.test(value);
+}
+
+function stripProjectPrefix(component: string, prefix: string): string {
+  return component.startsWith(prefix)
+    ? component.slice(prefix.length)
+    : component;
+}
+
+function policyVerdict(
+  decision: PolicyDecision["decision"],
+  reason: string,
+): PolicyDecision {
+  return PolicyDecisionSchema.parse({
+    schema: "nightshift-proof/policy-decision-v1",
+    decision,
+    reasons: [reason],
+  });
 }
 
 export class SonarQubeScoutAdapter implements ScoutAdapter {
@@ -49,15 +73,16 @@ export class SonarQubeScoutAdapter implements ScoutAdapter {
   }
 
   async discover(run: Run): Promise<WorkItem> {
-    const [item] = await this.discoverAll(run);
-    if (!item)
+    const items = await this.discoverAll(run);
+    if (items.length === 0) {
       throw new Error("No unresolved SonarQube issues were discovered");
-    return item;
+    }
+    return items[0]!;
   }
 
   async discoverAll(runValue: Run): Promise<WorkItem[]> {
     const run = RunSchema.parse(runValue);
-    const [baseSha, result] = await Promise.all([
+    const [baseSha, searchResult] = await Promise.all([
       this.readHead(),
       this.options.client.searchIssues(
         {
@@ -68,22 +93,23 @@ export class SonarQubeScoutAdapter implements ScoutAdapter {
         this.environment,
       ),
     ]);
-    if (!/^[a-f0-9]{40}$/.test(baseSha)) {
+
+    if (!isCompleteSha(baseSha)) {
       throw new TypeError(
         "Configured target HEAD is not a full lowercase Git SHA",
       );
     }
+
     const queriedAt = this.now().toISOString();
     const prefix = `${this.options.projectKey}:`;
-    const items = new Map<string, WorkItem>();
-    for (const issue of result.issues) {
+    const workItems = new Map<string, WorkItem>();
+
+    for (const issue of searchResult.issues) {
       const source = {
         projectKey: this.options.projectKey,
         issueKey: issue.key,
         rule: issue.rule,
-        component: issue.component.startsWith(prefix)
-          ? issue.component.slice(prefix.length)
-          : issue.component,
+        component: stripProjectPrefix(issue.component, prefix),
         message: issue.message,
         severity: issue.severity,
         line: issue.line,
@@ -96,7 +122,7 @@ export class SonarQubeScoutAdapter implements ScoutAdapter {
         queriedAt,
       };
       const id = workItemId(source.projectKey, source.issueKey, baseSha);
-      items.set(
+      workItems.set(
         id,
         WorkItemSchema.parse({
           schema: "nightshift-proof/work-item-v1",
@@ -109,8 +135,9 @@ export class SonarQubeScoutAdapter implements ScoutAdapter {
         }),
       );
     }
-    return [...items.values()].sort((a, b) =>
-      a.source.issueKey.localeCompare(b.source.issueKey),
+
+    return [...workItems.values()].sort((left, right) =>
+      left.source.issueKey.localeCompare(right.source.issueKey),
     );
   }
 
@@ -118,7 +145,7 @@ export class SonarQubeScoutAdapter implements ScoutAdapter {
     const baseRef = this.options.branch.startsWith("refs/")
       ? this.options.branch
       : `refs/heads/${this.options.branch}`;
-    const { stdout } = await execFileAsync(
+    const { stdout } = await runExecFile(
       "git",
       [
         "-C",
@@ -127,104 +154,104 @@ export class SonarQubeScoutAdapter implements ScoutAdapter {
         "--verify",
         `${baseRef}^{commit}`,
       ],
-      { timeout: 5000, maxBuffer: 4096 },
+      { timeout: GIT_TIMEOUT_MS, maxBuffer: GIT_MAX_BUFFER },
     );
     return stdout.trim();
   }
 }
 
-const decision = (
-  value: PolicyDecision["decision"],
-  reason: string,
-): PolicyDecision =>
-  PolicyDecisionSchema.parse({
-    schema: "nightshift-proof/policy-decision-v1",
-    decision: value,
-    reasons: [reason],
-  });
-
 export class MorganPolicyAdapter implements PolicyAdapter {
   private readonly config: PolicyConfig;
+
   constructor(config: PolicyConfig) {
     this.config = PolicyConfigSchema.parse(config);
   }
 
   async decide(itemValue: WorkItem): Promise<PolicyDecision> {
     const item = WorkItemSchema.parse(itemValue);
+
     const exclusion = this.config.excludedIssues.find(
       (candidate) => candidate.issueKey === item.source.issueKey,
     );
-    if (exclusion) {
-      const suffix = exclusion.pullRequestUrl
-        ? ` (${exclusion.pullRequestUrl})`
-        : "";
-      return decision(
-        "NEEDS_HUMAN",
-        `EXCLUDED_ALREADY_PUBLISHED: ${exclusion.reason}${suffix}`,
-      );
+    if (exclusion !== undefined) {
+      return this.exclusionVerdict(exclusion);
     }
+
     const rule = this.config.rules.find(
       (candidate) => candidate.sonarRuleKey === item.source.rule,
     );
-    if (item.source.rule !== ALLOWED_RULE || !rule?.enabled) {
-      return decision("NEEDS_HUMAN", "RULE_NOT_ALLOWED");
-    }
     if (
-      item.source.component !== ALLOWED_PATH ||
-      !rule.allowedPathPatterns.includes(ALLOWED_PATH) ||
-      !this.config.paths.allowed.includes(ALLOWED_PATH)
+      item.source.rule !== MORGAN_RULE_KEY ||
+      rule === undefined ||
+      !rule.enabled
     ) {
-      return decision("NEEDS_HUMAN", "PATH_NOT_ALLOWED");
+      return policyVerdict("NEEDS_HUMAN", "RULE_NOT_ALLOWED");
     }
-    if (rule.maxChangedFiles > 1 || rule.maxChangedLines > 2) {
-      return decision("NEEDS_HUMAN", "RULE_BUDGET_EXCEEDS_PHASE_3A_LIMIT");
+    if (!this.morganPathAllowed(item, rule)) {
+      return policyVerdict("NEEDS_HUMAN", "PATH_NOT_ALLOWED");
     }
-    return decision("ALLOW", "MORGAN_S7773_VERSIONED_POLICY_MATCH");
+    if (this.morganBudgetExceeded(rule)) {
+      return policyVerdict("NEEDS_HUMAN", "RULE_BUDGET_EXCEEDS_PHASE_3A_LIMIT");
+    }
+    return policyVerdict("ALLOW", "MORGAN_S7773_VERSIONED_POLICY_MATCH");
+  }
+
+  private exclusionVerdict(
+    entry: NonNullable<PolicyConfig["excludedIssues"][number]>,
+  ): PolicyDecision {
+    const suffix = entry.pullRequestUrl ? ` (${entry.pullRequestUrl})` : "";
+    return policyVerdict(
+      "NEEDS_HUMAN",
+      `EXCLUDED_ALREADY_PUBLISHED: ${entry.reason}${suffix}`,
+    );
+  }
+
+  private morganPathAllowed(
+    item: WorkItem,
+    rule: NonNullable<PolicyConfig["rules"][number]>,
+  ): boolean {
+    return (
+      item.source.component === MORGAN_TARGET_PATH &&
+      rule.allowedPathPatterns.includes(MORGAN_TARGET_PATH) &&
+      this.config.paths.allowed.includes(MORGAN_TARGET_PATH)
+    );
+  }
+
+  private morganBudgetExceeded(
+    rule: NonNullable<PolicyConfig["rules"][number]>,
+  ): boolean {
+    return rule.maxChangedFiles > 1 || rule.maxChangedLines > 2;
   }
 }
 
 export class MorganPlannerAdapter implements PlannerAdapter {
   private readonly config: PolicyConfig;
+
   constructor(config: PolicyConfig) {
     this.config = PolicyConfigSchema.parse(config);
   }
 
   async plan(itemValue: WorkItem): Promise<WorkOrder> {
     const item = WorkItemSchema.parse(itemValue);
-    if (
-      item.policyDecision?.decision !== "ALLOW" ||
-      item.source.rule !== ALLOWED_RULE ||
-      item.source.component !== ALLOWED_PATH
-    ) {
-      throw new TypeError(
-        "Only an ALLOWed Morgan S7773 work item can be planned",
-      );
-    }
-    const rule = this.config.rules.find(
-      (candidate) =>
-        candidate.enabled && candidate.sonarRuleKey === ALLOWED_RULE,
-    );
+
+    this.requireMorganPlannable(item);
+
+    const rule = this.morganRule();
     if (!rule || rule.maxChangedFiles > 1 || rule.maxChangedLines > 2) {
       throw new TypeError(
         "Morgan S7773 policy is missing or exceeds its budget",
       );
     }
+
     return WorkOrderSchema.parse({
       schema: "nightshift-proof/work-order-v1",
       workItemId: item.workItemId,
       idempotencyKey: `plan-${item.workItemId}`,
       source: item.source,
       targetBranch: this.config.repository.baseBranch,
-      allowedPaths: [ALLOWED_PATH],
+      allowedPaths: [MORGAN_TARGET_PATH],
       forbiddenPaths: this.config.paths.forbidden,
-      acceptanceChecks: [
-        ...this.config.verification.commands
-          .filter((command) => command.required)
-          .map((command) => command.display),
-        "SONARQUBE_QUALITY_GATE_OK",
-        "SONARQUBE_ANALYSIS_MATCHES_CANDIDATE_SHA",
-        "SONARQUBE_TARGET_ISSUE_RESOLVED",
-      ],
+      acceptanceChecks: this.buildAcceptanceChecks(),
       maxAttempts: this.config.limits.maxAttemptsPerWorkItem,
       maxChangedFiles: rule.maxChangedFiles,
       maxChangedLines: rule.maxChangedLines,
@@ -232,5 +259,36 @@ export class MorganPlannerAdapter implements PlannerAdapter {
       maxModelRequests: this.config.limits.tirionMaxModelRequests,
       stopOnAmbiguity: true,
     });
+  }
+
+  private requireMorganPlannable(item: WorkItem): void {
+    if (
+      item.policyDecision?.decision !== "ALLOW" ||
+      item.source.rule !== MORGAN_RULE_KEY ||
+      item.source.component !== MORGAN_TARGET_PATH
+    ) {
+      throw new TypeError(
+        "Only an ALLOWed Morgan S7773 work item can be planned",
+      );
+    }
+  }
+
+  private morganRule(): PolicyConfig["rules"][number] | undefined {
+    return this.config.rules.find(
+      (candidate) =>
+        candidate.enabled && candidate.sonarRuleKey === MORGAN_RULE_KEY,
+    );
+  }
+
+  private buildAcceptanceChecks(): string[] {
+    const required = this.config.verification.commands
+      .filter((command) => command.required)
+      .map((command) => command.display);
+    return [
+      ...required,
+      "SONARQUBE_QUALITY_GATE_OK",
+      "SONARQUBE_ANALYSIS_MATCHES_CANDIDATE_SHA",
+      "SONARQUBE_TARGET_ISSUE_RESOLVED",
+    ];
   }
 }

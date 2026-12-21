@@ -106,7 +106,7 @@ export interface WatchResult {
   readonly report: string;
 }
 
-interface PublicationInspection {
+interface BranchPublicationSnapshot {
   branch: string;
   allOnBranch: number;
   marked: Array<{
@@ -117,11 +117,11 @@ interface PublicationInspection {
   }>;
 }
 
-interface PublicationInspector {
-  inspectPublication(item: WorkItem): Promise<PublicationInspection>;
+interface BranchPublisherInspector {
+  inspectPublication(item: WorkItem): Promise<BranchPublicationSnapshot>;
 }
 
-interface AttemptCheckpointInfo {
+interface AttemptResumeInfo {
   readonly envelope?: CheckpointEnvelope;
   readonly previousCheckpointId: string;
   readonly resumedNode: string;
@@ -129,24 +129,24 @@ interface AttemptCheckpointInfo {
   readonly item?: WorkItem;
 }
 
-function hasInspection(
+function publisherSupportsInspection(
   adapters: ProductionAdapters,
 ): adapters is ProductionAdapters & {
-  publisher: ProductionAdapters["publisher"] & PublicationInspector;
+  publisher: ProductionAdapters["publisher"] & BranchPublisherInspector;
 } {
   return (
-    typeof (adapters.publisher as Partial<PublicationInspector>)
+    typeof (adapters.publisher as Partial<BranchPublisherInspector>)
       .inspectPublication === "function"
   );
 }
 
 type LedgerPayload = LedgerEvent["payload"];
 
-function jsonPayload(value: unknown): LedgerPayload {
+function deepCloneJson(value: unknown): LedgerPayload {
   return JSON.parse(JSON.stringify(value)) as LedgerPayload;
 }
 
-function itemStatusPayload(
+function statusEventPayload(
   item: WorkItem,
   status: WorkItem["status"],
   reason: string,
@@ -190,7 +190,7 @@ function itemStatusPayload(
   ) as LedgerPayload;
 }
 
-function summaryFor(
+function buildItemSummary(
   item: WorkItem,
   status: WatchItemSummary["status"],
   reason: string,
@@ -212,7 +212,7 @@ function summaryFor(
   };
 }
 
-function contextItemFromStep(step: unknown): WorkItem | undefined {
+function extractItemFromStepOutput(step: unknown): WorkItem | undefined {
   if (typeof step !== "object" || step === null) return undefined;
   const output = (step as { output?: unknown }).output;
   if (typeof output !== "object" || output === null) return undefined;
@@ -224,9 +224,11 @@ function contextItemFromStep(step: unknown): WorkItem | undefined {
   return parsed.success ? parsed.data : undefined;
 }
 
-function checkpointInfo(envelope: CheckpointEnvelope): AttemptCheckpointInfo {
+function resumeInfoFromEnvelope(
+  envelope: CheckpointEnvelope,
+): AttemptResumeInfo {
   const item = envelope.previousSteps
-    .map(contextItemFromStep)
+    .map(extractItemFromStepOutput)
     .findLast((candidate) => candidate !== undefined);
   return {
     envelope,
@@ -237,7 +239,7 @@ function checkpointInfo(envelope: CheckpointEnvelope): AttemptCheckpointInfo {
   };
 }
 
-const defaultSleep = (ms: number): Promise<void> =>
+const defaultSleepFn = (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms));
 
 export class NightShiftWatchRunner {
@@ -279,13 +281,13 @@ export class NightShiftWatchRunner {
     this.runtime = options.runtime;
     this.now = options.now ?? (() => new Date());
     this.monotonicNowMs = options.monotonicNowMs ?? (() => performance.now());
-    this.sleep = options.sleep ?? defaultSleep;
+    this.sleep = options.sleep ?? defaultSleepFn;
     this.log = options.log ?? (() => undefined);
     this.secrets = options.secrets ?? [];
     this.leaseTtlMs = options.leaseTtlMs ?? 120_000;
   }
 
-  private runOptionsFor(state: WatchState): Run {
+  private buildRunFromState(state: WatchState): Run {
     const parsed = RunSchema.parse({
       schema: "nightshift-proof/run-v1",
       runId: state.runId,
@@ -297,25 +299,26 @@ export class NightShiftWatchRunner {
     return parsed;
   }
 
-  private async readState(runId: string): Promise<WatchState> {
+  private readDurableState(runId: string): Promise<WatchState> {
     const layout = runLayout(this.stateDir, runId);
-    const raw = await readFile(join(layout.run, "watch.json"), "utf8");
-    return parseWatchState(JSON.parse(raw));
+    return readFile(join(layout.run, "watch.json"), "utf8").then((raw) =>
+      parseWatchState(JSON.parse(raw)),
+    );
   }
 
-  private async saveState(
+  private persistState(
     state: WatchState,
     layout: ReturnType<typeof runLayout>,
   ): Promise<void> {
     // Validate before persisting so corrupted state can never be written.
     parseWatchState(state);
-    await atomicWrite(
+    return atomicWrite(
       join(layout.run, "watch.json"),
       `${JSON.stringify(state, null, 2)}\n`,
     );
   }
 
-  private sanitizeReason(reason: string): string {
+  private redactReason(reason: string): string {
     return redactSecrets(reason, this.secrets).slice(0, 500);
   }
 
@@ -330,17 +333,17 @@ export class NightShiftWatchRunner {
     }
   }
 
-  private async writeRunFile(
+  private persistRunFile(
     layout: ReturnType<typeof runLayout>,
     run: Run,
   ): Promise<void> {
-    await atomicWrite(
+    return atomicWrite(
       layout.runFile,
       `${JSON.stringify(RunSchema.parse(run), null, 2)}\n`,
     );
   }
 
-  private async startHeartbeat(
+  private startHeartbeatMonitor(
     state: WatchState,
     layout: ReturnType<typeof runLayout>,
     ledger: HashLinkedLedger,
@@ -385,10 +388,10 @@ export class NightShiftWatchRunner {
         });
     }, intervalSeconds * 1000);
     timer.unref?.();
-    return () => clearInterval(timer);
+    return Promise.resolve(() => clearInterval(timer));
   }
 
-  private async appendStatus(
+  private async appendStatusEvent(
     ledger: HashLinkedLedger,
     runId: string,
     item: WorkItem,
@@ -397,19 +400,19 @@ export class NightShiftWatchRunner {
     idempotencyKey: string,
     extra: Record<string, unknown> = {},
   ): Promise<void> {
-    const safeReason = this.sanitizeReason(reason);
+    const safeReason = this.redactReason(reason);
     await ledger.append({
       timestamp: this.now().toISOString(),
       runId,
       workItemId: item.workItemId,
       type: "work_item.status",
       message: `${item.source.issueKey}: ${status} — ${safeReason}`,
-      payload: itemStatusPayload(item, status, safeReason, extra),
+      payload: statusEventPayload(item, status, safeReason, extra),
       idempotencyKey,
     });
   }
 
-  private async runOnceAttempt(
+  private async executeAttemptOnce(
     state: WatchState,
     ledger: HashLinkedLedger,
     attempt: ActiveAttempt,
@@ -445,10 +448,12 @@ export class NightShiftWatchRunner {
     return runner.run();
   }
 
-  private async inspectPublicationSafe(
+  private async inspectPublisherSafely(
     item: WorkItem | undefined,
-  ): Promise<PublicationInspection | undefined> {
-    if (!item || !hasInspection(this.runtime.adapters)) return undefined;
+  ): Promise<BranchPublicationSnapshot | undefined> {
+    if (!item || !publisherSupportsInspection(this.runtime.adapters)) {
+      return undefined;
+    }
     try {
       return await this.runtime.adapters.publisher.inspectPublication(item);
     } catch {
@@ -456,9 +461,9 @@ export class NightShiftWatchRunner {
     }
   }
 
-  private async readAttemptCheckpoint(
+  private async loadAttemptResumeInfo(
     layoutRunId: string,
-  ): Promise<AttemptCheckpointInfo> {
+  ): Promise<AttemptResumeInfo> {
     const attemptLayout = runLayout(this.stateDir, layoutRunId);
     const store = new CheckpointStore(
       attemptLayout.checkpoint,
@@ -466,7 +471,7 @@ export class NightShiftWatchRunner {
     );
     try {
       const envelope = await store.load();
-      return checkpointInfo(envelope);
+      return resumeInfoFromEnvelope(envelope);
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") {
         return {
@@ -479,17 +484,17 @@ export class NightShiftWatchRunner {
     }
   }
 
-  private async recordRecoveryReceipt(
+  private async recordRecoveryEvent(
     state: WatchState,
     ledger: HashLinkedLedger,
     input: {
       attempt: ActiveAttempt;
-      info: AttemptCheckpointInfo;
+      info: AttemptResumeInfo;
       status: string;
       duplicateEffectCheck: "VERIFIED" | "NOT_APPLICABLE" | "FAILED";
       reusedCandidateSha?: string;
-      before?: PublicationInspection | undefined;
-      after?: PublicationInspection | undefined;
+      before?: BranchPublicationSnapshot | undefined;
+      after?: BranchPublicationSnapshot | undefined;
       idempotencyKey: string;
     },
   ): Promise<void> {
@@ -512,7 +517,7 @@ export class NightShiftWatchRunner {
       workItemId: input.attempt.workItemId,
       type: "recovery",
       message: `Recovery ${input.status}: resume ${receipt.resumedNode}; duplicate-effect ${receipt.duplicateEffectCheck}`,
-      payload: jsonPayload({
+      payload: deepCloneJson({
         receipt,
         leaseState: "STALE_LEASE_RECOVERED",
         previousAttemptLayout: input.attempt.layoutRunId,
@@ -539,7 +544,7 @@ export class NightShiftWatchRunner {
     });
   }
 
-  private applyAttemptResult(
+  private applyOutcomeToSummary(
     state: WatchState,
     attempt: ActiveAttempt,
     result: WorkflowResult,
@@ -576,7 +581,7 @@ export class NightShiftWatchRunner {
     return summary;
   }
 
-  private async finishAttempt(
+  private async concludeAttempt(
     state: WatchState,
     ledger: HashLinkedLedger,
     layout: ReturnType<typeof runLayout>,
@@ -587,10 +592,10 @@ export class NightShiftWatchRunner {
     const summary = state.items[attempt.workItemId];
     if (!summary) throw new Error("Active attempt has no queue summary");
     if (result) {
-      this.applyAttemptResult(state, attempt, result);
+      this.applyOutcomeToSummary(state, attempt, result);
     } else {
       summary.status = "FAILED";
-      summary.reason = this.sanitizeReason(
+      summary.reason = this.redactReason(
         failureReason ?? "Attempt failed unexpectedly",
       );
       summary.lastSeenAt = this.now().toISOString();
@@ -600,7 +605,7 @@ export class NightShiftWatchRunner {
         status: "FAILED",
         reasons: [summary.reason],
       });
-      await this.appendStatus(
+      await this.appendStatusEvent(
         ledger,
         state.runId,
         item,
@@ -610,7 +615,7 @@ export class NightShiftWatchRunner {
       );
     }
     state.activeAttempt = undefined;
-    await this.saveState(state, layout);
+    await this.persistState(state, layout);
     await ledger.append({
       timestamp: this.now().toISOString(),
       runId: state.runId,
@@ -621,7 +626,7 @@ export class NightShiftWatchRunner {
         layoutRunId: attempt.layoutRunId,
         attemptNumber: attempt.attemptNumber,
         status: summary.status,
-        reason: this.sanitizeReason(summary.reason),
+        reason: this.redactReason(summary.reason),
         ...(summary.candidateSha ? { candidateSha: summary.candidateSha } : {}),
         ...(summary.publicationId
           ? { publicationId: summary.publicationId }
@@ -635,17 +640,17 @@ export class NightShiftWatchRunner {
     return summary;
   }
 
-  private async resumeActiveAttempt(
+  private async recoverActiveAttempt(
     state: WatchState,
     ledger: HashLinkedLedger,
     layout: ReturnType<typeof runLayout>,
   ): Promise<void> {
     const attempt = state.activeAttempt;
     if (!attempt) return;
-    const info = await this.readAttemptCheckpoint(attempt.layoutRunId);
+    const info = await this.loadAttemptResumeInfo(attempt.layoutRunId);
     const beforeItem = info.item ?? attempt.item;
-    const before = await this.inspectPublicationSafe(beforeItem);
-    await this.recordRecoveryReceipt(state, ledger, {
+    const before = await this.inspectPublisherSafely(beforeItem);
+    await this.recordRecoveryEvent(state, ledger, {
       attempt,
       info,
       status: "RESUMING",
@@ -664,12 +669,12 @@ export class NightShiftWatchRunner {
     let result: WorkflowResult | undefined;
     let failure: string | undefined;
     try {
-      result = await this.runOnceAttempt(state, ledger, attempt, true);
+      result = await this.executeAttemptOnce(state, ledger, attempt, true);
     } catch (error) {
       failure = error instanceof Error ? error.message : "Unknown resume error";
     }
     const finalItem = result?.context.item ?? info.item;
-    const after = await this.inspectPublicationSafe(finalItem);
+    const after = await this.inspectPublisherSafely(finalItem);
     let duplicateEffectCheck: "VERIFIED" | "NOT_APPLICABLE" | "FAILED" =
       "NOT_APPLICABLE";
     if (before && after && before.marked.length > 0) {
@@ -680,7 +685,7 @@ export class NightShiftWatchRunner {
           ? "VERIFIED"
           : "FAILED";
     }
-    await this.recordRecoveryReceipt(state, ledger, {
+    await this.recordRecoveryEvent(state, ledger, {
       attempt,
       info,
       status: failure ? "RECOVERY_FAILED" : "RECOVERED",
@@ -692,7 +697,7 @@ export class NightShiftWatchRunner {
       after,
       idempotencyKey: `watch/recovery-verified/${attempt.layoutRunId}`,
     });
-    await this.finishAttempt(state, ledger, layout, attempt, result, failure);
+    await this.concludeAttempt(state, ledger, layout, attempt, result, failure);
     this.emitLog({
       event: "recovery.end",
       runId: state.runId,
@@ -707,7 +712,7 @@ export class NightShiftWatchRunner {
     }
   }
 
-  private async startAttempt(
+  private async beginAttempt(
     state: WatchState,
     ledger: HashLinkedLedger,
     layout: ReturnType<typeof runLayout>,
@@ -730,7 +735,7 @@ export class NightShiftWatchRunner {
     summary.status = "RUNNING";
     summary.reason = "Repair attempt in progress";
     summary.lastSeenAt = startedAt;
-    await this.saveState(state, layout);
+    await this.persistState(state, layout);
     await ledger.append({
       timestamp: startedAt,
       runId: state.runId,
@@ -758,12 +763,12 @@ export class NightShiftWatchRunner {
     let result: WorkflowResult | undefined;
     let failure: string | undefined;
     try {
-      result = await this.runOnceAttempt(state, ledger, active, false);
+      result = await this.executeAttemptOnce(state, ledger, active, false);
     } catch (error) {
       failure =
         error instanceof Error ? error.message : "Unknown attempt error";
     }
-    await this.finishAttempt(state, ledger, layout, active, result, failure);
+    await this.concludeAttempt(state, ledger, layout, active, result, failure);
     this.emitLog({
       event: "attempt.end",
       runId: state.runId,
@@ -777,7 +782,7 @@ export class NightShiftWatchRunner {
     });
   }
 
-  private async runScanCycle(
+  private async runOneScan(
     state: WatchState,
     run: Run,
     ledger: HashLinkedLedger,
@@ -801,7 +806,7 @@ export class NightShiftWatchRunner {
     } catch (error) {
       state.scanFailures += 1;
       state.lastScanAt = this.now().toISOString();
-      const reason = this.sanitizeReason(
+      const reason = this.redactReason(
         error instanceof Error ? error.message : "Unknown scan failure",
       );
       await atomicWrite(
@@ -834,13 +839,13 @@ export class NightShiftWatchRunner {
         needsHuman += 1;
         const reason = `NEEDS_HUMAN: ${decision.reasons.join("; ")}`;
         if (!existing) {
-          state.items[item.workItemId] = summaryFor(
+          state.items[item.workItemId] = buildItemSummary(
             item,
             "NEEDS_HUMAN",
             reason,
             seenAt,
           );
-          await this.appendStatus(
+          await this.appendStatusEvent(
             ledger,
             state.runId,
             item,
@@ -856,13 +861,13 @@ export class NightShiftWatchRunner {
       allowed.push(item);
       if (!existing) {
         const reason = "Policy allowed; queued for repair";
-        state.items[item.workItemId] = summaryFor(
+        state.items[item.workItemId] = buildItemSummary(
           item,
           "QUEUED",
           reason,
           seenAt,
         );
-        await this.appendStatus(
+        await this.appendStatusEvent(
           ledger,
           state.runId,
           item,
@@ -903,7 +908,7 @@ export class NightShiftWatchRunner {
           summary.status = "SKIPPED";
           summary.reason = reason;
           summary.lastSeenAt = this.now().toISOString();
-          await this.appendStatus(
+          await this.appendStatusEvent(
             ledger,
             state.runId,
             item,
@@ -917,7 +922,7 @@ export class NightShiftWatchRunner {
       }
     }
     state.lastScanAt = this.now().toISOString();
-    await this.saveState(state, layout);
+    await this.persistState(state, layout);
     const counts = {
       discovered: discovered.length,
       allowed: allowed.length,
@@ -945,12 +950,12 @@ export class NightShiftWatchRunner {
       ...counts,
     });
     if (selected) {
-      await this.startAttempt(state, ledger, layout, selected);
+      await this.beginAttempt(state, ledger, layout, selected);
     }
     this.stage = "idle";
   }
 
-  private async buildSummary(
+  private async compileSummary(
     state: WatchState,
     run: Run,
     ledger: HashLinkedLedger,
@@ -1012,24 +1017,24 @@ export class NightShiftWatchRunner {
     return summary;
   }
 
-  private async writeFinalReport(
+  private async writeResultReport(
     state: WatchState,
     ledger: HashLinkedLedger,
     layout: ReturnType<typeof runLayout>,
   ): Promise<WatchResult> {
-    const run = this.runOptionsFor(state);
+    const run = this.buildRunFromState(state);
     const report = renderMarkdownReport(run, await ledger.read());
     await atomicWrite(layout.report, report);
-    const summary = await this.buildSummary(state, run, ledger, layout);
+    const summary = await this.compileSummary(state, run, ledger, layout);
     return { state, summary, report };
   }
 
-  private async execute(
+  private async runMainLoop(
     state: WatchState,
     fresh: boolean,
   ): Promise<WatchResult> {
     const layout = runLayout(this.stateDir, state.runId);
-    const run = this.runOptionsFor(state);
+    const run = this.buildRunFromState(state);
     const lease = new FileSingleWriterLease(
       layout.lease,
       `${state.runId}:${process.pid}:${randomUUID()}`,
@@ -1055,7 +1060,7 @@ export class NightShiftWatchRunner {
         : Math.max(0, endAtWallMs - this.now().getTime()));
     let stopHeartbeat: (() => void) | undefined;
     try {
-      await this.writeRunFile(layout, run);
+      await this.persistRunFile(layout, run);
       if (fresh) {
         await atomicWrite(
           join(layout.run, "watch.json"),
@@ -1097,7 +1102,7 @@ export class NightShiftWatchRunner {
           idempotencyKey: `watch/resumed/${state.runId}/${this.now().toISOString()}`,
         });
       }
-      stopHeartbeat = await this.startHeartbeat(
+      stopHeartbeat = await this.startHeartbeatMonitor(
         state,
         layout,
         ledger,
@@ -1112,7 +1117,7 @@ export class NightShiftWatchRunner {
         maxNewPullRequests: state.maxNewPullRequests,
       });
       if (!fresh) {
-        await this.resumeActiveAttempt(state, ledger, layout);
+        await this.recoverActiveAttempt(state, ledger, layout);
       }
       for (;;) {
         if (this.heartbeatError !== undefined) {
@@ -1129,11 +1134,11 @@ export class NightShiftWatchRunner {
         const nowMs = this.now().getTime();
         const nextScanMs = Date.parse(state.nextScanAt);
         if (nowMs >= nextScanMs) {
-          await this.runScanCycle(state, run, ledger, layout);
+          await this.runOneScan(state, run, ledger, layout);
           state.nextScanAt = new Date(
             this.now().getTime() + state.scanIntervalSeconds * 1000,
           ).toISOString();
-          await this.saveState(state, layout);
+          await this.persistState(state, layout);
           continue;
         }
         const waitMs = Math.min(
@@ -1151,8 +1156,8 @@ export class NightShiftWatchRunner {
         status: "COMPLETED",
         endedAt: state.endedAt,
       });
-      await this.writeRunFile(layout, completedRun);
-      await this.saveState(state, layout);
+      await this.persistRunFile(layout, completedRun);
+      await this.persistState(state, layout);
       await ledger.append({
         timestamp: state.endedAt,
         runId: state.runId,
@@ -1183,16 +1188,16 @@ export class NightShiftWatchRunner {
       });
       if (stopHeartbeat) stopHeartbeat();
       stopHeartbeat = undefined;
-      return await this.writeFinalReport(state, ledger, layout);
+      return await this.writeResultReport(state, ledger, layout);
     } catch (error) {
       state.status = "FAILED";
       state.endedAt = this.now().toISOString();
-      await this.writeRunFile(
+      await this.persistRunFile(
         layout,
         RunSchema.parse({ ...run, status: "FAILED", endedAt: state.endedAt }),
       ).catch(() => undefined);
-      await this.saveState(state, layout).catch(() => undefined);
-      const reason = this.sanitizeReason(
+      await this.persistState(state, layout).catch(() => undefined);
+      const reason = this.redactReason(
         error instanceof Error ? error.message : "Unknown watch failure",
       );
       await ledger
@@ -1244,20 +1249,20 @@ export class NightShiftWatchRunner {
         JSON.stringify(this.options.metadata ?? {}),
       ) as WatchState["metadata"],
     });
-    return this.execute(state, true);
+    return this.runMainLoop(state, true);
   }
 
   async resume(runId: string): Promise<WatchResult> {
-    const state = await this.readState(runId);
+    const state = await this.readDurableState(runId);
     const layout = runLayout(this.stateDir, runId);
     if (state.status === "COMPLETED") {
       const ledger = new HashLinkedLedger(layout.events);
-      return this.writeFinalReport(state, ledger, layout);
+      return this.writeResultReport(state, ledger, layout);
     }
     if (state.status === "FAILED") {
       throw new Error(`Run ${runId} already failed; inspect evidence first`);
     }
-    return this.execute(state, false);
+    return this.runMainLoop(state, false);
   }
 }
 

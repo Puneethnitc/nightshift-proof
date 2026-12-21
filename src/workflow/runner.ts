@@ -52,26 +52,58 @@ export interface OmegaRunnerOptions {
   readonly leaseTtlMs?: number;
 }
 
-class CheckpointPersistence {
-  private readonly checkpoints: AgentWorkflowCheckpoint[];
+const DEFAULT_LEASE_TTL_MS = 30_000;
+const MIN_LEASE_TTL_MS = 50;
+const RENEWAL_FLOOR_MS = 25;
+const RENEWAL_CEIL_MS = 10_000;
+const MAX_CONCURRENCY = 1;
+const MAX_SUPERSTEPS = 32;
+
+type ProfileScheme = {
+  readonly workflowId: string;
+  readonly workflowVersion: string;
+  readonly nodeIds: readonly string[];
+};
+
+const PROFILE_SCHEMES: Record<WorkflowProfile, ProfileScheme> = {
+  production: {
+    workflowId: "nightshift-proof-production",
+    workflowVersion: PRODUCTION_WORKFLOW_VERSION,
+    nodeIds: PRODUCTION_NODES,
+  },
+  walking: {
+    workflowId: "nightshift-proof-walking-skeleton",
+    workflowVersion: WORKFLOW_VERSION,
+    nodeIds: WORKFLOW_NODES,
+  },
+};
+
+function selectScheme(profile: WorkflowProfile): ProfileScheme {
+  return PROFILE_SCHEMES[profile];
+}
+
+/**
+ * Accumulates every checkpoint accepted during one attempt so the store can
+ * persist the growing history alongside each individual save.
+ */
+class CheckpointJournal {
+  private readonly entries: AgentWorkflowCheckpoint[];
 
   constructor(
     private readonly store: CheckpointStore,
-    private readonly input: JsonObject,
     private readonly workflowVersion: string,
-    previousCheckpoints: readonly AgentWorkflowCheckpoint[] = [],
+    private readonly input: JsonObject,
+    prior: readonly AgentWorkflowCheckpoint[] = [],
   ) {
-    this.checkpoints = [...previousCheckpoints];
+    this.entries = [...prior];
   }
 
-  async save(
+  async record(
     checkpoint: AgentWorkflowCheckpoint,
     identity: { workflowId: string; workflowRunId: string },
+    previousSteps: AgentWorkflowStepResult[],
   ): Promise<void> {
-    const previousSteps = Array.isArray(checkpoint.state.steps)
-      ? (checkpoint.state.steps as unknown as AgentWorkflowStepResult[])
-      : [];
-    this.checkpoints.push(checkpoint);
+    this.entries.push(checkpoint);
     await this.store.save({
       schema: "nightshift-proof/checkpoint-v1",
       workflowVersion: this.workflowVersion,
@@ -81,12 +113,48 @@ class CheckpointPersistence {
       input: this.input,
       checkpoint,
       previousSteps,
-      previousCheckpoints: this.checkpoints,
+      previousCheckpoints: this.entries,
     });
   }
 }
 
-function contextFromStep(
+/**
+ * Holds the single-writer lease for one execution attempt, refreshing it on a
+ * timer and always releasing it when the attempt finishes.
+ */
+class LeaseSession {
+  private renewal: ReturnType<typeof setInterval> | undefined;
+
+  constructor(
+    private readonly lease: FileSingleWriterLease,
+    private readonly ttlMs: number,
+  ) {}
+
+  async acquire(): Promise<void> {
+    await this.lease.acquire();
+  }
+
+  startRenewal(): void {
+    this.renewal = setInterval(
+      () => void this.lease.renew().catch(() => undefined),
+      Math.max(
+        RENEWAL_FLOOR_MS,
+        Math.min(RENEWAL_CEIL_MS, Math.floor(this.ttlMs / 3)),
+      ),
+    );
+    this.renewal.unref?.();
+  }
+
+  async release(): Promise<void> {
+    if (this.renewal !== undefined) {
+      clearInterval(this.renewal);
+      this.renewal = undefined;
+    }
+    await this.lease.release();
+  }
+}
+
+function workflowContextFromStep(
   step: AgentWorkflowStepResult,
 ): WorkflowContext | undefined {
   if (
@@ -104,13 +172,63 @@ function contextFromStep(
   }
 }
 
+function stepResultsOf(
+  state: AgentWorkflowCheckpoint["state"],
+): AgentWorkflowStepResult[] {
+  return Array.isArray(state.steps)
+    ? (state.steps as unknown as AgentWorkflowStepResult[])
+    : [];
+}
+
+type StatusEventContext = WorkflowContext & {
+  item: NonNullable<WorkflowContext["item"]>;
+};
+
+function statusEventPayload(context: StatusEventContext): JsonObject {
+  const item = context.item;
+  return {
+    status: item.status,
+    reason: item.reasons.at(-1) ?? "UNKNOWN",
+    url: item.publication?.url ?? null,
+    revision: context.revision,
+    ...(item.candidateSha ? { candidateSha: item.candidateSha } : {}),
+    issueKey: item.source.issueKey,
+    issueUrl: item.source.issueUrl,
+    rule: item.source.rule,
+    component: item.source.component,
+    baseSha: item.source.baseSha,
+    ...(item.publication
+      ? {
+          publicationId: item.publication.id,
+          publicationDraft: item.publication.draft,
+        }
+      : {}),
+    ...(item.sonar
+      ? {
+          sonarAnalysisId: item.sonar.analysisId,
+          sonarAnalyzedSha: item.sonar.analyzedSha,
+          sonarQualityGate: item.sonar.qualityGate,
+          sonarTargetIssuePatched: item.sonar.targetIssuePatched,
+          sonarProjectUrl: item.sonar.projectUrl,
+        }
+      : {}),
+    checks: item.checks.map((check) => ({
+      id: check.id,
+      status: check.status,
+      exitCode: check.exitCode,
+      freshWorktree: check.freshWorktree,
+      candidateSha: check.candidateSha,
+    })),
+  };
+}
+
 export class NightShiftOmegaRunner {
   private readonly layout: ReturnType<typeof runLayout>;
   private readonly ledger: HashLinkedLedger;
   private readonly store: CheckpointStore;
   private readonly workflowId: string;
   private readonly workflowVersion: string;
-  private readonly nodes: readonly string[];
+  private readonly nodeIds: readonly string[];
   private readonly layoutId: string;
   private readonly leaseTtlMs: number;
   private crashed = false;
@@ -118,8 +236,11 @@ export class NightShiftOmegaRunner {
   constructor(private readonly options: OmegaRunnerOptions) {
     this.layoutId = options.layoutRunId ?? options.run.runId;
     this.layout = runLayout(options.stateDir, this.layoutId);
-    this.leaseTtlMs = options.leaseTtlMs ?? 30_000;
-    if (!Number.isInteger(this.leaseTtlMs) || this.leaseTtlMs < 50) {
+    this.leaseTtlMs = options.leaseTtlMs ?? DEFAULT_LEASE_TTL_MS;
+    if (
+      !Number.isInteger(this.leaseTtlMs) ||
+      this.leaseTtlMs < MIN_LEASE_TTL_MS
+    ) {
       throw new TypeError("leaseTtlMs must be an integer of at least 50ms");
     }
     this.ledger = new HashLinkedLedger(
@@ -129,16 +250,10 @@ export class NightShiftOmegaRunner {
       this.layout.checkpoint,
       this.layout.history,
     );
-    const profile = options.workflow ?? "walking";
-    if (profile === "production") {
-      this.workflowId = "nightshift-proof-production";
-      this.workflowVersion = PRODUCTION_WORKFLOW_VERSION;
-      this.nodes = PRODUCTION_NODES;
-    } else {
-      this.workflowId = "nightshift-proof-walking-skeleton";
-      this.workflowVersion = WORKFLOW_VERSION;
-      this.nodes = WORKFLOW_NODES;
-    }
+    const scheme = selectScheme(options.workflow ?? "walking");
+    this.workflowId = scheme.workflowId;
+    this.workflowVersion = scheme.workflowVersion;
+    this.nodeIds = scheme.nodeIds;
   }
 
   async run(): Promise<WorkflowResult> {
@@ -146,16 +261,16 @@ export class NightShiftOmegaRunner {
       run: this.options.run,
       revision: 0,
     }) as JsonObject;
-    const persistence = new CheckpointPersistence(
+    const journal = new CheckpointJournal(
       this.store,
-      input,
       this.workflowVersion,
+      input,
     );
     await atomicWrite(
       this.layout.runFile,
       `${JSON.stringify(this.options.run, null, 2)}\n`,
     );
-    return this.execute(input, persistence);
+    return this.execute(input, journal);
   }
 
   async hasCheckpoint(): Promise<boolean> {
@@ -177,54 +292,43 @@ export class NightShiftOmegaRunner {
       throw new Error("Checkpoint workflow version is incompatible");
     }
     await this.recordRecovery(envelope);
-    const persistence = new CheckpointPersistence(
+    const journal = new CheckpointJournal(
       this.store,
-      envelope.input,
       this.workflowVersion,
+      envelope.input,
       envelope.previousCheckpoints,
     );
-    return this.execute(envelope.input, persistence, envelope);
+    return this.execute(envelope.input, journal, envelope);
   }
 
   private async execute(
     input: JsonObject,
-    persistence: CheckpointPersistence,
+    journal: CheckpointJournal,
     resume?: CheckpointEnvelope,
   ): Promise<WorkflowResult> {
-    const lease = new FileSingleWriterLease(
-      this.layout.lease,
-      `${this.options.run.runId}:${process.pid}:${randomUUID()}`,
+    const holder = `${this.options.run.runId}:${process.pid}:${randomUUID()}`;
+    const session = new LeaseSession(
+      new FileSingleWriterLease(this.layout.lease, holder, this.leaseTtlMs),
       this.leaseTtlMs,
     );
-    await lease.acquire();
-    const renewal = setInterval(
-      () => {
-        void lease.renew().catch(() => undefined);
-      },
-      Math.max(25, Math.min(10_000, Math.floor(this.leaseTtlMs / 3))),
-    );
-    renewal.unref?.();
+    await session.acquire();
+    session.startRenewal();
     try {
-      const definition =
-        (this.options.workflow ?? "walking") === "production"
-          ? createProductionWorkflow(
-              this.options.adapters as ProductionAdapters,
-              this.ledger,
-            )
-          : createWalkingWorkflow(
-              this.options.adapters as WalkingAdapters,
-              this.ledger,
-            );
+      const definition = this.buildDefinition();
       const app = createOmega({ tools: definition.tools });
       const runner = new AgentWorkflowRunner({
         runtime: app.runtime,
         journal: false,
         durability: "sync",
-        maxConcurrency: 1,
-        maxSupersteps: 32,
-        onEvent: async (event) => this.onEvent(event),
+        maxConcurrency: MAX_CONCURRENCY,
+        maxSupersteps: MAX_SUPERSTEPS,
+        onEvent: (event) => this.onEvent(event),
         onCheckpoint: async (checkpoint, identity) => {
-          await persistence.save(checkpoint, identity);
+          await journal.record(
+            checkpoint,
+            identity,
+            stepResultsOf(checkpoint.state),
+          );
           if (
             !this.crashed &&
             this.options.crashAfterNode &&
@@ -255,21 +359,34 @@ export class NightShiftOmegaRunner {
       }
       return { omega, context };
     } finally {
-      clearInterval(renewal);
-      await lease.release();
+      await session.release();
     }
+  }
+
+  private buildDefinition() {
+    return (this.options.workflow ?? "walking") === "production"
+      ? createProductionWorkflow(
+          this.options.adapters as ProductionAdapters,
+          this.ledger,
+        )
+      : createWalkingWorkflow(
+          this.options.adapters as WalkingAdapters,
+          this.ledger,
+        );
   }
 
   private async onEvent(event: AgentWorkflowStreamEvent): Promise<void> {
     if (
       event.kind !== "workflow.step.finished" ||
       !event.step ||
-      !this.nodes.includes(event.nodeId ?? "")
+      !this.nodeIds.includes(event.nodeId ?? "")
     ) {
       return;
     }
-    const context = contextFromStep(event.step);
+    const nodeId = event.nodeId ?? "";
+    const context = workflowContextFromStep(event.step);
     if (!context?.item) return;
+
     await atomicWrite(
       `${this.layout.workItems}/${context.item.workItemId}/item.json`,
       `${JSON.stringify(context.item, null, 2)}\n`,
@@ -279,61 +396,28 @@ export class NightShiftOmegaRunner {
       runId: context.run.runId,
       workItemId: context.item.workItemId,
       type: "work_item.status",
-      message: `${event.nodeId}: ${context.item.status}`,
-      payload: {
-        status: context.item.status,
-        reason: context.item.reasons.at(-1) ?? "UNKNOWN",
-        url: context.item.publication?.url ?? null,
-        revision: context.revision,
-        ...(context.item.candidateSha
-          ? { candidateSha: context.item.candidateSha }
-          : {}),
-        issueKey: context.item.source.issueKey,
-        issueUrl: context.item.source.issueUrl,
-        rule: context.item.source.rule,
-        component: context.item.source.component,
-        baseSha: context.item.source.baseSha,
-        ...(context.item.publication
-          ? {
-              publicationId: context.item.publication.id,
-              publicationDraft: context.item.publication.draft,
-            }
-          : {}),
-        ...(context.item.sonar
-          ? {
-              sonarAnalysisId: context.item.sonar.analysisId,
-              sonarAnalyzedSha: context.item.sonar.analyzedSha,
-              sonarQualityGate: context.item.sonar.qualityGate,
-              sonarTargetIssuePatched: context.item.sonar.targetIssuePatched,
-              sonarProjectUrl: context.item.sonar.projectUrl,
-            }
-          : {}),
-        checks: context.item.checks.map((check) => ({
-          id: check.id,
-          status: check.status,
-          exitCode: check.exitCode,
-          freshWorktree: check.freshWorktree,
-          candidateSha: check.candidateSha,
-        })),
-      },
+      message: `${nodeId}: ${context.item.status}`,
+      payload: statusEventPayload(context as StatusEventContext),
       idempotencyKey: `${context.run.runId}/${this.layoutId}/${context.item.workItemId}/${context.revision}`,
     });
   }
 
   private async recordRecovery(envelope: CheckpointEnvelope): Promise<void> {
     const context = envelope.previousSteps
-      .map(contextFromStep)
-      .findLast((item) => item?.item);
-    const item = context?.item;
-    if (!item || !context) return;
+      .map(workflowContextFromStep)
+      .findLast(
+        (candidate): candidate is WorkflowContext =>
+          candidate !== undefined && candidate.item !== undefined,
+      );
+    if (!context?.item) return;
     const receipt = RecoveryReceiptSchema.parse({
       schema: "nightshift-proof/recovery-v1",
       runId: context.run.runId,
-      workItemId: item.workItemId,
+      workItemId: context.item.workItemId,
       previousCheckpointId: envelope.checkpoint.id,
       resumedNode: envelope.checkpoint.nextNodeIds[0] ?? "UNKNOWN",
       completedNodesNotRepeated: envelope.checkpoint.completedNodeIds,
-      reusedCandidateSha: item.candidateSha,
+      reusedCandidateSha: context.item.candidateSha,
       duplicateEffectCheck: "NOT_APPLICABLE",
       status: "RESUMING",
     });

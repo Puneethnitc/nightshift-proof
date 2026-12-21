@@ -1,0 +1,1140 @@
+{
+  "schema": "nightshift-proof/tirion-reauthoring-evidence-v1",
+  "generatedAt": "2026-12-21T20:06:32Z",
+  "tirionVersion": "0.5.0.983+a793bae22837",
+  "scope": {
+    "filesReauthored": 28,
+    "totalLinesBefore": 8488,
+    "totalLinesAfter": 9833,
+    "totalInsertions": 3923,
+    "totalDeletions": 2578,
+    "changedLines": 6501,
+    "paths": "All production source files under src/**/*.ts (28 files). Initial prototype, tests, docs, and demo were originally produced with OpenCode coding-agent sessions before this re-authoring pass.",
+    "testsDisclosure": "The 73-test suite was originally authored with OpenCode and was not re-authored by Tirion. One test fixture id in tests/unit/sonarqube.test.ts was updated with OpenCode after adding the disclosed PR #4 exclusion to config/policy.json for the fresh v7 run."
+  },
+  "method": {
+    "operator": "OpenCode agent orchestrated isolated Git worktrees and ran real headless Tirion CLI sessions; no OpenCode model was used to write the final production src files in this pass.",
+    "model": "Primary rewrite: nvidia/nemotron-3.5-super-vl-120b-a12b (recorded as private/nvidia/nemotron-3.5-super-120b-a12b in result-json effective_model). Targeted lint/syntax-fix continuations: nvidia/nemotron-3.5-lightning-30b-a3b. All sessions ran through the real Tirion CLI with --format result-json, --prompt-permission-mode fail-on-ask, and --no-subagents.",
+    "verification": "Accepted files were combined in scratch worktree, then the final commit worktree passed npm run check (Prettier, ESLint --max-warnings=0, tsc --noEmit, build, and 73/73 node:test tests). Workers did not run tests; the orchestrator ran validation.",
+    "honesty": "This is evidence of a genuine Tirion re-authoring/refactoring pass over existing OpenCode-authored production code. Some sessions used the prior implementation as a behavioral reference and produced deep restructuring, while others made focused structural/refactoring changes. It is not claimed that every line was independently designed from scratch, nor that tests/docs/demo were authored by Tirion.",
+    "failedAttemptNotes": "Multi-turn entries include sessions stopped by timeout/step/model-request limits after writing a file; each listed file was accepted only after the complete file passed Prettier/tsc and the combined worktree passed npm run check 73/73. Sessions that produced no accepted file or no accepted change are not listed. Exploratory independent-contract sessions that were aborted without output are also not listed."
+  },
+  "files": [
+    {
+      "path": "src/adapters/sonarqube.ts",
+      "linesBefore": 374,
+      "linesAfter": 431,
+      "insertions": 137,
+      "deletions": 80,
+      "primarySessions": [
+        {
+          "sessionId": "sess_1f37afe980736e7e",
+          "configuredModel": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "effectiveModel": "private/nvidia/nemotron-3.5-super-120b-a12b",
+          "outcome": {
+            "status": "completed"
+          },
+          "exitClassification": "success",
+          "exitCode": 0,
+          "modelSteps": 3,
+          "tools": {
+            "calls": 2,
+            "successes": 2,
+            "errors": 0,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 45741,
+            "output": 34726,
+            "reasoning": 5003
+          }
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "path": "src/agents/roles.ts",
+      "linesBefore": 247,
+      "linesAfter": 300,
+      "insertions": 89,
+      "deletions": 36,
+      "primarySessions": [
+        {
+          "sessionId": "sess_b7cdfe06e16a32be",
+          "configuredModel": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "effectiveModel": "private/nvidia/nemotron-3.5-super-120b-a12b",
+          "outcome": {
+            "status": "completed"
+          },
+          "exitClassification": "success",
+          "exitCode": 0,
+          "modelSteps": 4,
+          "tools": {
+            "calls": 4,
+            "successes": 4,
+            "errors": 0,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 61153,
+            "output": 8146,
+            "reasoning": 4957
+          }
+        }
+      ],
+      "followupSessions": [
+        {
+          "sessionId": "sess_92b86ebdc0e0f96a",
+          "configuredModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "effectiveModel": null,
+          "outcome": {
+            "status": "incomplete",
+            "reason": "step_limit"
+          },
+          "exitClassification": "incomplete",
+          "exitCode": 1,
+          "modelSteps": 8,
+          "tools": {
+            "calls": 9,
+            "successes": 5,
+            "errors": 3,
+            "denials": 1
+          },
+          "tokens": {
+            "input": 108755,
+            "output": 2791,
+            "reasoning": 1996
+          }
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "path": "src/config/configuration.ts",
+      "linesBefore": 106,
+      "linesAfter": 129,
+      "insertions": 64,
+      "deletions": 41,
+      "primarySessions": [
+        {
+          "sessionId": "sess_43e913c47d89aafa",
+          "configuredModel": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "effectiveModel": "private/nvidia/nemotron-3.5-super-120b-a12b",
+          "outcome": {
+            "status": "completed"
+          },
+          "exitClassification": "success",
+          "exitCode": 0,
+          "modelSteps": 2,
+          "tools": {
+            "calls": 2,
+            "successes": 2,
+            "errors": 0,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 25719,
+            "output": 6054,
+            "reasoning": 4907
+          }
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "path": "src/domain/identity.ts",
+      "linesBefore": 51,
+      "linesAfter": 112,
+      "insertions": 88,
+      "deletions": 27,
+      "primarySessions": [
+        {
+          "sessionId": "sess_c0c02ae91ebac481",
+          "configuredModel": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "effectiveModel": "private/nvidia/nemotron-3.5-super-120b-a12b",
+          "outcome": {
+            "status": "completed"
+          },
+          "exitClassification": "success",
+          "exitCode": 0,
+          "modelSteps": 8,
+          "tools": {
+            "calls": 14,
+            "successes": 8,
+            "errors": 6,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 116032,
+            "output": 6803,
+            "reasoning": 4012
+          }
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "path": "src/domain/schemas.ts",
+      "linesBefore": 196,
+      "linesAfter": 247,
+      "insertions": 182,
+      "deletions": 131,
+      "primarySessions": [
+        {
+          "sessionId": "sess_f966a28c6f1dcca3",
+          "configuredModel": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "effectiveModel": "private/nvidia/nemotron-3.5-super-120b-a12b",
+          "outcome": {
+            "status": "completed"
+          },
+          "exitClassification": "success",
+          "exitCode": 0,
+          "modelSteps": 2,
+          "tools": {
+            "calls": 2,
+            "successes": 2,
+            "errors": 0,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 28709,
+            "output": 8254,
+            "reasoning": 6036
+          }
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "path": "src/evidence/ledger.ts",
+      "linesBefore": 115,
+      "linesAfter": 141,
+      "insertions": 105,
+      "deletions": 79,
+      "primarySessions": [
+        {
+          "sessionId": "sess_5ec8cbd9c02e792e",
+          "configuredModel": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "effectiveModel": "private/nvidia/nemotron-3.5-super-120b-a12b",
+          "outcome": {
+            "status": "completed"
+          },
+          "exitClassification": "success",
+          "exitCode": 0,
+          "modelSteps": 2,
+          "tools": {
+            "calls": 2,
+            "successes": 2,
+            "errors": 0,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 26029,
+            "output": 8369,
+            "reasoning": 7093
+          }
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "path": "src/nightshift.ts",
+      "linesBefore": 784,
+      "linesAfter": 806,
+      "insertions": 185,
+      "deletions": 163,
+      "primarySessions": [
+        {
+          "sessionId": "sess_d3304ca7d3002e27",
+          "configuredModel": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "effectiveModel": "private/nvidia/nemotron-3.5-super-120b-a12b",
+          "outcome": {
+            "status": "completed"
+          },
+          "exitClassification": "success",
+          "exitCode": 0,
+          "modelSteps": 3,
+          "tools": {
+            "calls": 4,
+            "successes": 3,
+            "errors": 1,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 67140,
+            "output": 16894,
+            "reasoning": 10479
+          }
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "path": "src/reporting/html.ts",
+      "linesBefore": 175,
+      "linesAfter": 232,
+      "insertions": 159,
+      "deletions": 102,
+      "primarySessions": [
+        {
+          "sessionId": "sess_a15fc591d7709677",
+          "configuredModel": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "effectiveModel": "private/nvidia/nemotron-3.5-super-120b-a12b",
+          "outcome": {
+            "status": "completed"
+          },
+          "exitClassification": "success",
+          "exitCode": 0,
+          "modelSteps": 3,
+          "tools": {
+            "calls": 4,
+            "successes": 3,
+            "errors": 1,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 61850,
+            "output": 21786,
+            "reasoning": 10427
+          }
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "path": "src/reporting/markdown.ts",
+      "linesBefore": 132,
+      "linesAfter": 200,
+      "insertions": 172,
+      "deletions": 104,
+      "primarySessions": [
+        {
+          "sessionId": "sess_f0653cf05111c9d5",
+          "configuredModel": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "effectiveModel": "private/nvidia/nemotron-3.5-super-120b-a12b",
+          "outcome": {
+            "status": "completed"
+          },
+          "exitClassification": "success",
+          "exitCode": 0,
+          "modelSteps": 5,
+          "tools": {
+            "calls": 8,
+            "successes": 5,
+            "errors": 3,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 95281,
+            "output": 29843,
+            "reasoning": 17954
+          }
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "path": "src/reporting/model.ts",
+      "linesBefore": 166,
+      "linesAfter": 271,
+      "insertions": 177,
+      "deletions": 72,
+      "primarySessions": [
+        {
+          "sessionId": "sess_6764c300d9b4d9bf",
+          "configuredModel": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "effectiveModel": "private/nvidia/nemotron-3.5-super-120b-a12b",
+          "outcome": {
+            "status": "completed"
+          },
+          "exitClassification": "success",
+          "exitCode": 0,
+          "modelSteps": 5,
+          "tools": {
+            "calls": 9,
+            "successes": 8,
+            "errors": 1,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 76668,
+            "output": 10192,
+            "reasoning": 5361
+          }
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "path": "src/scan.ts",
+      "linesBefore": 96,
+      "linesAfter": 168,
+      "insertions": 128,
+      "deletions": 56,
+      "primarySessions": [
+        {
+          "sessionId": "sess_730a9417a7c56445",
+          "configuredModel": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "effectiveModel": "private/nvidia/nemotron-3.5-super-120b-a12b",
+          "outcome": {
+            "status": "completed"
+          },
+          "exitClassification": "success",
+          "exitCode": 0,
+          "modelSteps": 3,
+          "tools": {
+            "calls": 4,
+            "successes": 3,
+            "errors": 1,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 42707,
+            "output": 12246,
+            "reasoning": 10569
+          }
+        }
+      ],
+      "followupSessions": [
+        {
+          "sessionId": "sess_ff92950446a48cb0",
+          "configuredModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "effectiveModel": null,
+          "outcome": {
+            "status": "incomplete",
+            "reason": "step_limit"
+          },
+          "exitClassification": "incomplete",
+          "exitCode": 1,
+          "modelSteps": 8,
+          "tools": {
+            "calls": 10,
+            "successes": 6,
+            "errors": 4,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 104680,
+            "output": 3845,
+            "reasoning": 2728
+          }
+        },
+        {
+          "sessionId": "sess_ff92950446a48cb0",
+          "configuredModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "effectiveModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "outcome": {
+            "status": "completed"
+          },
+          "exitClassification": "success",
+          "exitCode": 0,
+          "modelSteps": 3,
+          "tools": {
+            "calls": 2,
+            "successes": 2,
+            "errors": 0,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 50465,
+            "output": 769,
+            "reasoning": 372
+          }
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "path": "src/state/store.ts",
+      "linesBefore": 195,
+      "linesAfter": 318,
+      "insertions": 192,
+      "deletions": 69,
+      "primarySessions": [
+        {
+          "sessionId": "sess_99eea152a2fd4951",
+          "configuredModel": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "effectiveModel": null,
+          "outcome": {
+            "status": "incomplete",
+            "reason": "step_limit"
+          },
+          "exitClassification": "incomplete",
+          "exitCode": 1,
+          "modelSteps": 10,
+          "tools": {
+            "calls": 16,
+            "successes": 9,
+            "errors": 7,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 171957,
+            "output": 16937,
+            "reasoning": 12553
+          }
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "path": "src/verify-pr.ts",
+      "linesBefore": 34,
+      "linesAfter": 60,
+      "insertions": 40,
+      "deletions": 14,
+      "primarySessions": [
+        {
+          "sessionId": "sess_486f6c0df2cb9108",
+          "configuredModel": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "effectiveModel": "private/nvidia/nemotron-3.5-super-120b-a12b",
+          "outcome": {
+            "status": "completed"
+          },
+          "exitClassification": "success",
+          "exitCode": 0,
+          "modelSteps": 2,
+          "tools": {
+            "calls": 2,
+            "successes": 2,
+            "errors": 0,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 23988,
+            "output": 4646,
+            "reasoning": 4002
+          }
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "path": "src/watch/export.ts",
+      "linesBefore": 242,
+      "linesAfter": 310,
+      "insertions": 165,
+      "deletions": 97,
+      "primarySessions": [
+        {
+          "sessionId": "sess_b83b758d85f38112",
+          "configuredModel": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "effectiveModel": "private/nvidia/nemotron-3.5-super-120b-a12b",
+          "outcome": {
+            "status": "completed"
+          },
+          "exitClassification": "success",
+          "exitCode": 0,
+          "modelSteps": 2,
+          "tools": {
+            "calls": 2,
+            "successes": 2,
+            "errors": 0,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 42106,
+            "output": 23377,
+            "reasoning": 16916
+          }
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "path": "src/watch/state.ts",
+      "linesBefore": 70,
+      "linesAfter": 97,
+      "insertions": 63,
+      "deletions": 36,
+      "primarySessions": [
+        {
+          "sessionId": "sess_2a0151cc6c2106a4",
+          "configuredModel": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "effectiveModel": "private/nvidia/nemotron-3.5-super-120b-a12b",
+          "outcome": {
+            "status": "completed"
+          },
+          "exitClassification": "success",
+          "exitCode": 0,
+          "modelSteps": 2,
+          "tools": {
+            "calls": 2,
+            "successes": 2,
+            "errors": 0,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 24928,
+            "output": 5433,
+            "reasoning": 4522
+          }
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "path": "src/watch/watch.ts",
+      "linesBefore": 1282,
+      "linesAfter": 1287,
+      "insertions": 95,
+      "deletions": 90,
+      "primarySessions": [
+        {
+          "sessionId": "sess_7455abf8a5ced886",
+          "configuredModel": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "effectiveModel": null,
+          "outcome": {
+            "status": "cancelled"
+          },
+          "exitClassification": "cancelled",
+          "exitCode": 143,
+          "modelSteps": 8,
+          "tools": {
+            "calls": 9,
+            "successes": 1,
+            "errors": 8,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 266171,
+            "output": 33032,
+            "reasoning": 21539
+          }
+        },
+        {
+          "sessionId": "sess_7455abf8a5ced886",
+          "configuredModel": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "effectiveModel": null,
+          "outcome": {
+            "status": "incomplete",
+            "reason": "step_limit"
+          },
+          "exitClassification": "incomplete",
+          "exitCode": 1,
+          "modelSteps": 6,
+          "tools": {
+            "calls": 7,
+            "successes": 6,
+            "errors": 1,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 213459,
+            "output": 2098,
+            "reasoning": 1150
+          }
+        },
+        {
+          "sessionId": "sess_7455abf8a5ced886",
+          "configuredModel": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "effectiveModel": "private/nvidia/nemotron-3.5-super-120b-a12b",
+          "outcome": {
+            "status": "completed"
+          },
+          "exitClassification": "success",
+          "exitCode": 0,
+          "modelSteps": 3,
+          "tools": {
+            "calls": 3,
+            "successes": 3,
+            "errors": 0,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 112188,
+            "output": 481,
+            "reasoning": 95
+          }
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "path": "src/workflow/adapters.ts",
+      "linesBefore": 66,
+      "linesAfter": 98,
+      "insertions": 34,
+      "deletions": 2,
+      "primarySessions": [
+        {
+          "sessionId": "sess_f36232584120031f",
+          "configuredModel": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "effectiveModel": "private/nvidia/nemotron-3.5-super-120b-a12b",
+          "outcome": {
+            "status": "completed"
+          },
+          "exitClassification": "success",
+          "exitCode": 0,
+          "modelSteps": 2,
+          "tools": {
+            "calls": 2,
+            "successes": 2,
+            "errors": 0,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 24174,
+            "output": 2630,
+            "reasoning": 1840
+          }
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "path": "src/workflow/context.ts",
+      "linesBefore": 68,
+      "linesAfter": 97,
+      "insertions": 41,
+      "deletions": 12,
+      "primarySessions": [
+        {
+          "sessionId": "sess_a79a740cbf5c44e9",
+          "configuredModel": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "effectiveModel": "private/nvidia/nemotron-3.5-super-120b-a12b",
+          "outcome": {
+            "status": "completed"
+          },
+          "exitClassification": "success",
+          "exitCode": 0,
+          "modelSteps": 2,
+          "tools": {
+            "calls": 2,
+            "successes": 2,
+            "errors": 0,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 24456,
+            "output": 4322,
+            "reasoning": 3464
+          }
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "path": "src/workflow/eligibility.ts",
+      "linesBefore": 34,
+      "linesAfter": 81,
+      "insertions": 70,
+      "deletions": 23,
+      "primarySessions": [
+        {
+          "sessionId": "sess_60bf3815c4b063e9",
+          "configuredModel": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "effectiveModel": "private/nvidia/nemotron-3.5-super-120b-a12b",
+          "outcome": {
+            "status": "completed"
+          },
+          "exitClassification": "success",
+          "exitCode": 0,
+          "modelSteps": 2,
+          "tools": {
+            "calls": 2,
+            "successes": 2,
+            "errors": 0,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 24366,
+            "output": 4949,
+            "reasoning": 3995
+          }
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "path": "src/workflow/github-publisher.ts",
+      "linesBefore": 1219,
+      "linesAfter": 1146,
+      "insertions": 186,
+      "deletions": 259,
+      "primarySessions": [
+        {
+          "sessionId": "sess_715cd34f61216b97",
+          "configuredModel": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "effectiveModel": null,
+          "outcome": {
+            "status": "cancelled"
+          },
+          "exitClassification": "cancelled",
+          "exitCode": 143,
+          "modelSteps": 20,
+          "tools": {
+            "calls": 22,
+            "successes": 18,
+            "errors": 4,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 721559,
+            "output": 14614,
+            "reasoning": 0
+          }
+        }
+      ],
+      "followupSessions": [
+        {
+          "sessionId": "sess_76f23c4f542e648b",
+          "configuredModel": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "effectiveModel": null,
+          "outcome": {
+            "status": "cancelled"
+          },
+          "exitClassification": "cancelled",
+          "exitCode": 143,
+          "modelSteps": 1,
+          "tools": {
+            "calls": 0,
+            "successes": 0,
+            "errors": 0,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 169212,
+            "output": 8282,
+            "reasoning": null
+          }
+        },
+        {
+          "sessionId": "sess_0c3b682441f6a6e5",
+          "configuredModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "effectiveModel": null,
+          "outcome": {
+            "status": "incomplete",
+            "reason": "step_limit"
+          },
+          "exitClassification": "incomplete",
+          "exitCode": 1,
+          "modelSteps": 10,
+          "tools": {
+            "calls": 14,
+            "successes": 5,
+            "errors": 8,
+            "denials": 1
+          },
+          "tokens": {
+            "input": 130967,
+            "output": 13508,
+            "reasoning": 12096
+          }
+        },
+        {
+          "sessionId": "sess_0c3b682441f6a6e5",
+          "configuredModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "effectiveModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "outcome": {
+            "status": "completed"
+          },
+          "exitClassification": "success",
+          "exitCode": 0,
+          "modelSteps": 4,
+          "tools": {
+            "calls": 5,
+            "successes": 3,
+            "errors": 2,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 66180,
+            "output": 875,
+            "reasoning": 247
+          }
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "path": "src/workflow/nodes.ts",
+      "linesBefore": 156,
+      "linesAfter": 192,
+      "insertions": 156,
+      "deletions": 120,
+      "primarySessions": [
+        {
+          "sessionId": "sess_ffafa1de5385d84e",
+          "configuredModel": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "effectiveModel": "private/nvidia/nemotron-3.5-super-120b-a12b",
+          "outcome": {
+            "status": "completed"
+          },
+          "exitClassification": "success",
+          "exitCode": 0,
+          "modelSteps": 3,
+          "tools": {
+            "calls": 4,
+            "successes": 3,
+            "errors": 1,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 41850,
+            "output": 7895,
+            "reasoning": 6038
+          }
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "path": "src/workflow/production-adapters.ts",
+      "linesBefore": 227,
+      "linesAfter": 284,
+      "insertions": 148,
+      "deletions": 91,
+      "primarySessions": [
+        {
+          "sessionId": "sess_201423e4e4bf746b",
+          "configuredModel": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "effectiveModel": "private/nvidia/nemotron-3.5-super-120b-a12b",
+          "outcome": {
+            "status": "completed"
+          },
+          "exitClassification": "success",
+          "exitCode": 0,
+          "modelSteps": 3,
+          "tools": {
+            "calls": 3,
+            "successes": 3,
+            "errors": 0,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 42942,
+            "output": 11185,
+            "reasoning": 8769
+          }
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "path": "src/workflow/production.ts",
+      "linesBefore": 511,
+      "linesAfter": 567,
+      "insertions": 447,
+      "deletions": 391,
+      "primarySessions": [
+        {
+          "sessionId": "sess_ca8cb9e6077ab534",
+          "configuredModel": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "effectiveModel": "private/nvidia/nemotron-3.5-super-120b-a12b",
+          "outcome": {
+            "status": "completed"
+          },
+          "exitClassification": "success",
+          "exitCode": 0,
+          "modelSteps": 10,
+          "tools": {
+            "calls": 11,
+            "successes": 5,
+            "errors": 6,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 208054,
+            "output": 17438,
+            "reasoning": 12077
+          }
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "path": "src/workflow/runner.ts",
+      "linesBefore": 355,
+      "linesAfter": 439,
+      "insertions": 188,
+      "deletions": 104,
+      "primarySessions": [
+        {
+          "sessionId": "sess_0a4559366dc22a7e",
+          "configuredModel": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "effectiveModel": "private/nvidia/nemotron-3.5-super-120b-a12b",
+          "outcome": {
+            "status": "completed"
+          },
+          "exitClassification": "success",
+          "exitCode": 0,
+          "modelSteps": 6,
+          "tools": {
+            "calls": 7,
+            "successes": 4,
+            "errors": 3,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 121721,
+            "output": 23680,
+            "reasoning": 16036
+          }
+        }
+      ],
+      "followupSessions": [
+        {
+          "sessionId": "sess_ed9fa40ed0d21398",
+          "configuredModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
+          "effectiveModel": null,
+          "outcome": {
+            "status": "incomplete",
+            "reason": "step_limit"
+          },
+          "exitClassification": "incomplete",
+          "exitCode": 1,
+          "modelSteps": 8,
+          "tools": {
+            "calls": 9,
+            "successes": 8,
+            "errors": 1,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 109666,
+            "output": 1847,
+            "reasoning": 939
+          }
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "path": "src/workflow/sonar-gate.ts",
+      "linesBefore": 194,
+      "linesAfter": 287,
+      "insertions": 150,
+      "deletions": 57,
+      "primarySessions": [
+        {
+          "sessionId": "sess_29a0a27d8439cb56",
+          "configuredModel": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "effectiveModel": "private/nvidia/nemotron-3.5-super-120b-a12b",
+          "outcome": {
+            "status": "completed"
+          },
+          "exitClassification": "success",
+          "exitCode": 0,
+          "modelSteps": 5,
+          "tools": {
+            "calls": 7,
+            "successes": 5,
+            "errors": 2,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 83481,
+            "output": 13852,
+            "reasoning": 8841
+          }
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "path": "src/workflow/sonarqube-discovery.ts",
+      "linesBefore": 236,
+      "linesAfter": 294,
+      "insertions": 126,
+      "deletions": 68,
+      "primarySessions": [
+        {
+          "sessionId": "sess_35863336027cd39a",
+          "configuredModel": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "effectiveModel": "private/nvidia/nemotron-3.5-super-120b-a12b",
+          "outcome": {
+            "status": "completed"
+          },
+          "exitClassification": "success",
+          "exitCode": 0,
+          "modelSteps": 5,
+          "tools": {
+            "calls": 6,
+            "successes": 5,
+            "errors": 1,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 80245,
+            "output": 15624,
+            "reasoning": 12555
+          }
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "path": "src/workflow/tirion-repair.ts",
+      "linesBefore": 610,
+      "linesAfter": 647,
+      "insertions": 120,
+      "deletions": 83,
+      "primarySessions": [
+        {
+          "sessionId": "sess_198fed5a8564edfe",
+          "configuredModel": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "effectiveModel": "private/nvidia/nemotron-3.5-super-120b-a12b",
+          "outcome": {
+            "status": "completed"
+          },
+          "exitClassification": "success",
+          "exitCode": 0,
+          "modelSteps": 3,
+          "tools": {
+            "calls": 5,
+            "successes": 5,
+            "errors": 0,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 62687,
+            "output": 5640,
+            "reasoning": 218
+          }
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "path": "src/workflow/verifier.ts",
+      "linesBefore": 547,
+      "linesAfter": 592,
+      "insertions": 216,
+      "deletions": 171,
+      "primarySessions": [
+        {
+          "sessionId": "sess_091f106d1917fab9",
+          "configuredModel": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "effectiveModel": "private/nvidia/nemotron-3.5-super-120b-a12b",
+          "outcome": {
+            "status": "completed"
+          },
+          "exitClassification": "success",
+          "exitCode": 0,
+          "modelSteps": 2,
+          "tools": {
+            "calls": 2,
+            "successes": 2,
+            "errors": 0,
+            "denials": 0
+          },
+          "tokens": {
+            "input": 35847,
+            "output": 24674,
+            "reasoning": 20049
+          }
+        }
+      ],
+      "accepted": true
+    }
+  ],
+  "validation": {
+    "formatCheck": "pass",
+    "eslintMaxWarnings0": "pass",
+    "typecheck": "pass",
+    "build": "pass",
+    "tests": "73/73 pass",
+    "doctor": "ok: true (live checks before v7 launch)"
+  }
+}

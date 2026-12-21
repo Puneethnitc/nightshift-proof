@@ -4,6 +4,10 @@ import { digest } from "../domain/identity.js";
 const gitSha = z.string().regex(/^[a-f0-9]{40}$/);
 const jsonPayload = z.record(z.string(), z.json());
 
+/*─────────────────────────────────────────────────────────────────────────────
+  Core enum schemas
+─────────────────────────────────────────────────────────────────────────────*/
+
 export const AgentRoleIdSchema = z.enum([
   "Scout",
   "Policy",
@@ -40,6 +44,10 @@ export const WorkItemStatusSchema = z.enum([
   "SKIPPED",
 ]);
 
+/*─────────────────────────────────────────────────────────────────────────────
+  Role definition registry
+─────────────────────────────────────────────────────────────────────────────*/
+
 export const AgentRoleDefinitionSchema = z.strictObject({
   id: AgentRoleIdSchema,
   displayName: z.string().min(1),
@@ -51,7 +59,12 @@ export const AgentRoleDefinitionSchema = z.strictObject({
 });
 export type AgentRoleDefinition = z.infer<typeof AgentRoleDefinitionSchema>;
 
-export const AGENT_ROLES: readonly AgentRoleDefinition[] = Object.freeze([
+type RoleSpec = Omit<AgentRoleDefinition, "id"> & { id: AgentRoleId };
+
+const defineRole = (spec: RoleSpec): AgentRoleDefinition =>
+  AgentRoleDefinitionSchema.parse(spec);
+
+const AGENT_ROLE_SPECS: readonly RoleSpec[] = [
   {
     id: "Scout",
     displayName: "Scout role",
@@ -136,7 +149,35 @@ export const AGENT_ROLES: readonly AgentRoleDefinition[] = Object.freeze([
     allowedTools: ["ledger.read", "report.render"],
     forbiddenActions: ["publish", "edit_repository", "fabricate_evidence"],
   },
-]);
+];
+
+export const AGENT_ROLES: readonly AgentRoleDefinition[] = Object.freeze(
+  AGENT_ROLE_SPECS.map(defineRole),
+);
+
+export const roleForNode = (node: string): AgentRoleId => {
+  const nodeToRole: Readonly<Record<string, AgentRoleId>> = {
+    Scout: "Scout",
+    Policy: "Policy",
+    Planner: "Planner",
+    Repair: "RepairSupervisor",
+    PendingPublish: "Publisher",
+    Verify: "Verifier",
+    SonarGate: "SonarVerifier",
+    Finalize: "Publisher",
+    Publish: "Publisher",
+    Report: "Reporter",
+  };
+  const role = nodeToRole[node];
+  if (role === undefined) {
+    throw new Error(`No agent role is registered for node ${node}`);
+  }
+  return role;
+};
+
+/*─────────────────────────────────────────────────────────────────────────────
+  Handoff graph
+─────────────────────────────────────────────────────────────────────────────*/
 
 export const ALLOWED_HANDOFFS: Readonly<
   Record<AgentRoleId, readonly AgentRoleId[]>
@@ -150,6 +191,27 @@ export const ALLOWED_HANDOFFS: Readonly<
   SonarVerifier: ["Publisher", "Reporter"],
   Reporter: [],
 });
+
+const isAllowedHandoff = (
+  fromRole: AgentRoleId,
+  toRole: AgentRoleId,
+): boolean =>
+  (ALLOWED_HANDOFFS[fromRole] as readonly AgentRoleId[]).includes(toRole);
+
+export const assertAllowedHandoff = (
+  fromRole: AgentRoleId,
+  toRole: AgentRoleId,
+): void => {
+  if (!isAllowedHandoff(fromRole, toRole)) {
+    throw new Error(
+      `Handoff from ${fromRole} to ${toRole} is not allowed by the role graph`,
+    );
+  }
+};
+
+/*─────────────────────────────────────────────────────────────────────────────
+  Handoff schema & construction
+─────────────────────────────────────────────────────────────────────────────*/
 
 export const AgentHandoffSchema = z.strictObject({
   schema: z.literal("nightshift-proof/agent-handoff-v1"),
@@ -183,25 +245,33 @@ export interface CreateAgentHandoffInput {
   createdAt?: string;
 }
 
-export function assertAllowedHandoff(
-  fromRole: AgentRoleId,
-  toRole: AgentRoleId,
-): void {
-  if (!(ALLOWED_HANDOFFS[fromRole] as readonly string[]).includes(toRole)) {
-    throw new Error(
-      `Handoff from ${fromRole} to ${toRole} is not allowed by the role graph`,
-    );
-  }
-}
+const buildPayloadHash = (payload: unknown): string => digest(payload);
 
-export function createAgentHandoff(
+const buildHandoffId = (
+  input: Pick<
+    CreateAgentHandoffInput,
+    "runId" | "workItemId" | "stage" | "fromRole" | "toRole" | "artifact"
+  > & { payloadSha256: string },
+): string =>
+  `handoff-${digest({
+    runId: input.runId,
+    workItemId: input.workItemId,
+    stage: input.stage,
+    fromRole: input.fromRole,
+    toRole: input.toRole,
+    artifact: input.artifact,
+    payloadSha256: input.payloadSha256,
+  })}`;
+
+export const createAgentHandoff = (
   input: CreateAgentHandoffInput,
-): AgentHandoff {
+): AgentHandoff => {
   assertAllowedHandoff(input.fromRole, input.toRole);
+
   const payload = jsonPayload.parse(input.payload);
-  const payloadSha256 = digest(payload);
+  const payloadSha256 = buildPayloadHash(payload);
   const createdAt = input.createdAt ?? new Date().toISOString();
-  const handoffId = `handoff-${digest({
+  const handoffId = buildHandoffId({
     runId: input.runId,
     workItemId: input.workItemId,
     stage: input.stage,
@@ -209,7 +279,8 @@ export function createAgentHandoff(
     toRole: input.toRole,
     artifact: input.artifact,
     payloadSha256,
-  })}`;
+  });
+
   return AgentHandoffSchema.parse({
     schema: "nightshift-proof/agent-handoff-v1",
     handoffId,
@@ -226,22 +297,4 @@ export function createAgentHandoff(
     payload,
     payloadSha256,
   });
-}
-
-export function roleForNode(node: string): AgentRoleId {
-  const mapping: Readonly<Record<string, AgentRoleId>> = {
-    Scout: "Scout",
-    Policy: "Policy",
-    Planner: "Planner",
-    Repair: "RepairSupervisor",
-    PendingPublish: "Publisher",
-    Verify: "Verifier",
-    SonarGate: "SonarVerifier",
-    Finalize: "Publisher",
-    Publish: "Publisher",
-    Report: "Reporter",
-  };
-  const role = mapping[node];
-  if (!role) throw new Error(`No agent role is registered for node ${node}`);
-  return role;
-}
+};

@@ -22,7 +22,7 @@ import { SupervisedTirionRepairAdapter } from "./tirion-repair.js";
 import { VerifierAdapter } from "./verifier.js";
 import type { ProductionAdapters } from "./adapters.js";
 
-const SECRET_ENVIRONMENT_NAMES = [
+const SCANNED_SECRET_NAMES = [
   "SONARQUBE_TOKEN",
   "SONAR_TOKEN",
   "GITHUB_TOKEN",
@@ -34,24 +34,30 @@ const SECRET_ENVIRONMENT_NAMES = [
 export function secretValues(
   environment: NodeJS.ProcessEnv = process.env,
 ): string[] {
-  const values = new Set<string>();
-  for (const name of SECRET_ENVIRONMENT_NAMES) {
+  const found = new Set<string>();
+  for (const name of SCANNED_SECRET_NAMES) {
     const value = environment[name];
-    if (value && value.length >= 8) values.add(value);
+    if (value && value.length >= 8) found.add(value);
   }
-  return [...values];
+  return [...found];
 }
 
-function within(root: string, path: string): boolean {
-  const rel = relative(resolve(root), resolve(path));
+function pathIsInsideRoot(root: string, candidate: string): boolean {
+  const relativePath = relative(resolve(root), resolve(candidate));
   return (
-    rel === "" ||
-    (rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel))
+    relativePath === "" ||
+    (relativePath !== ".." &&
+      !relativePath.startsWith(`..${sep}`) &&
+      !isAbsolute(relativePath))
   );
 }
 
-function assertOutside(repositoryRoot: string, label: string, path: string) {
-  if (within(repositoryRoot, path)) {
+function requirePathOutsideRoot(
+  repositoryRoot: string,
+  label: string,
+  path: string,
+): void {
+  if (pathIsInsideRoot(repositoryRoot, path)) {
     throw new TypeError(`${label} must be outside the target repository`);
   }
 }
@@ -75,112 +81,78 @@ export interface ProductionRuntime {
   readonly sonar: SonarQubeClient;
 }
 
-/**
- * Assemble the real production remediation graph from frozen configuration.
- * Only the orchestrator environment receives publisher and SonarQube tokens;
- * the Tirion worker receives a minimal, separate environment.
- */
-export function createProductionRuntime(
-  options: ProductionRuntimeOptions,
-): ProductionRuntime {
-  const target = TargetConfigSchema.parse(options.target);
-  const policy = PolicyConfigSchema.parse(options.policy);
-  const environment = options.environment ?? process.env;
+function validateRepositoryAlignment(
+  target: TargetConfig,
+  policy: PolicyConfig,
+): void {
+  const targetRepository = target.repository;
+  const policyRepository = policy.repository;
   if (
-    target.repository.owner !== policy.repository.owner ||
-    target.repository.name !== policy.repository.name ||
-    target.repository.baseBranch !== policy.repository.baseBranch
+    targetRepository.owner !== policyRepository.owner ||
+    targetRepository.name !== policyRepository.name ||
+    targetRepository.baseBranch !== policyRepository.baseBranch
   ) {
     throw new TypeError("Target and policy repository settings do not match");
   }
-  const targetRoot = resolve(target.repository.localCheckout);
-  const stateDir = resolve(options.stateDir);
-  assertOutside(targetRoot, "Runtime state", stateDir);
+}
 
-  const tirionWorktrees = resolve(stateDir, "worktrees", "tirion");
-  const verifierWorktrees = resolve(stateDir, "worktrees", "verifier");
-  const tirionArtifacts = resolve(stateDir, "artifacts", "tirion");
-  const verifierArtifacts = resolve(stateDir, "artifacts", "verifier");
-  for (const [label, path] of [
-    ["Tirion worktrees", tirionWorktrees],
-    ["Verifier worktrees", verifierWorktrees],
-    ["Tirion artifacts", tirionArtifacts],
-    ["Verifier artifacts", verifierArtifacts],
-  ] as const) {
-    assertOutside(targetRoot, label, path);
+function resolveStateDirectory(stateDir: string): string {
+  return resolve(stateDir);
+}
+
+function buildStatePaths(stateDir: string): {
+  tirionWorktrees: string;
+  verifierWorktrees: string;
+  tirionArtifacts: string;
+  verifierArtifacts: string;
+} {
+  return {
+    tirionWorktrees: resolve(stateDir, "worktrees", "tirion"),
+    verifierWorktrees: resolve(stateDir, "worktrees", "verifier"),
+    tirionArtifacts: resolve(stateDir, "artifacts", "tirion"),
+    verifierArtifacts: resolve(stateDir, "artifacts", "verifier"),
+  };
+}
+
+function assertPathsOutsideRoot(
+  repositoryRoot: string,
+  entries: [string, string][],
+): void {
+  for (const [label, path] of entries) {
+    requirePathOutsideRoot(repositoryRoot, label, path);
   }
+}
 
-  const sonar = new SonarQubeClient({
-    baseUrl: target.sonarqube.baseUrl,
-    pollAttempts: 60,
-    pollIntervalMs: 10_000,
-  });
-  const scout = new SonarQubeScoutAdapter({
-    client: sonar,
-    repositoryRoot: targetRoot,
-    organization: target.sonarqube.organization,
-    projectKey: target.sonarqube.projectKey,
-    branch: target.repository.baseBranch,
-    environment,
-  });
-  const policyAdapter = new MorganPolicyAdapter(policy);
-  const planner = new MorganPlannerAdapter(policy);
-
-  // Tirion needs its profile, HOME, and model credential, but never the
-  // publisher or SonarQube credentials.
-  // Omega's LocalSandbox supplies a fixed PATH and HOME to each command and
-  // refuses calls that override them; only model credentials and explicit
-  // Tirion provider settings are passed through.
-  const tirionEnvironment: Record<string, string> = {};
-  for (const name of [
+function buildTirionEnvironment(
+  environment: NodeJS.ProcessEnv,
+): Record<string, string> {
+  const tirionCredentialNames = [
     "NVIDIA_API_KEY",
     "OPENAI_API_KEY",
     "TIRION_BUILD_PROVIDER_PROFILE",
     "TIRION_BUILD_BASE_MODEL",
-  ] as const) {
+  ] as const;
+  const environmentVariables: Record<string, string> = {};
+  for (const name of tirionCredentialNames) {
     const value = environment[name];
-    if (value) tirionEnvironment[name] = value;
+    if (value) environmentVariables[name] = value;
   }
-  const repair = new SupervisedTirionRepairAdapter({
-    repositoryRoot: targetRoot,
-    worktreeRoot: tirionWorktrees,
-    artifactDir: tirionArtifacts,
-    executable: environment.TIRION_EXECUTABLE || "tirion",
-    environment: tirionEnvironment,
-    // Host limitation: unprivileged user namespaces are restricted here.
-    // This is recorded explicitly in run metadata and documentation.
-    network: "full",
-    confineShell: "off",
-    processGraceMs: 5000,
-  });
+  return environmentVariables;
+}
 
-  const verifier = new VerifierAdapter({
-    repositoryRoot: targetRoot,
-    worktreeRoot: verifierWorktrees,
-    artifactDir: verifierArtifacts,
-    install: target.verification.install,
-    commands: target.verification.commands,
-    freshAttemptOnConflict: true,
-    secrets: secretValues(environment),
-  });
-
-  let tokenPromise: Promise<string> | undefined;
-  const resolveToken = (): Promise<string> => {
-    if (!tokenPromise) {
-      tokenPromise = resolveGitHubToken(environment).catch((error: unknown) => {
-        tokenPromise = undefined;
-        throw error;
-      });
-    }
-    return tokenPromise;
-  };
+function buildGitHubWiring(
+  target: TargetConfig,
+  resolveToken: () => Promise<string>,
+  stateDir: string,
+  repositoryRoot: string,
+) {
   const remote = new GitHubRestRemote({
     owner: target.repository.owner,
     repo: target.repository.name,
     resolveToken,
   });
   const pusher = new GitCliPusher({
-    repositoryRoot: targetRoot,
+    repositoryRoot,
     owner: target.repository.owner,
     repo: target.repository.name,
     baseBranch: target.repository.baseBranch,
@@ -194,10 +166,94 @@ export function createProductionRuntime(
     remote,
     pusher,
   });
+  return { remote, pusher, publisher };
+}
+
+export function createProductionRuntime(
+  options: ProductionRuntimeOptions,
+): ProductionRuntime {
+  const target = TargetConfigSchema.parse(options.target);
+  const policy = PolicyConfigSchema.parse(options.policy);
+  const environment = options.environment ?? process.env;
+
+  validateRepositoryAlignment(target, policy);
+
+  const repositoryRoot = resolve(target.repository.localCheckout);
+  const stateDir = resolveStateDirectory(options.stateDir);
+
+  requirePathOutsideRoot(repositoryRoot, "Runtime state", stateDir);
+
+  const statePaths = buildStatePaths(stateDir);
+  assertPathsOutsideRoot(repositoryRoot, [
+    ["Tirion worktrees", statePaths.tirionWorktrees],
+    ["Verifier worktrees", statePaths.verifierWorktrees],
+    ["Tirion artifacts", statePaths.tirionArtifacts],
+    ["Verifier artifacts", statePaths.verifierArtifacts],
+  ]);
+
+  const sonar = new SonarQubeClient({
+    baseUrl: target.sonarqube.baseUrl,
+    pollAttempts: 60,
+    pollIntervalMs: 10_000,
+  });
+  const scout = new SonarQubeScoutAdapter({
+    client: sonar,
+    repositoryRoot,
+    organization: target.sonarqube.organization,
+    projectKey: target.sonarqube.projectKey,
+    branch: target.repository.baseBranch,
+    environment,
+  });
+  const policyAdapter = new MorganPolicyAdapter(policy);
+  const planner = new MorganPlannerAdapter(policy);
+
+  const tirionEnvironment = buildTirionEnvironment(environment);
+
+  const repair = new SupervisedTirionRepairAdapter({
+    repositoryRoot,
+    worktreeRoot: statePaths.tirionWorktrees,
+    artifactDir: statePaths.tirionArtifacts,
+    executable: environment.TIRION_EXECUTABLE || "tirion",
+    environment: tirionEnvironment,
+    network: "full",
+    confineShell: "off",
+    processGraceMs: 5000,
+  });
+
+  const verifier = new VerifierAdapter({
+    repositoryRoot,
+    worktreeRoot: statePaths.verifierWorktrees,
+    artifactDir: statePaths.verifierArtifacts,
+    install: target.verification.install,
+    commands: target.verification.commands,
+    freshAttemptOnConflict: true,
+    secrets: secretValues(environment),
+  });
+
+  let cachedTokenPromise: Promise<string> | undefined;
+  const resolveGitHubTokenCached = (): Promise<string> => {
+    if (!cachedTokenPromise) {
+      cachedTokenPromise = resolveGitHubToken(environment).catch(
+        (error: unknown) => {
+          cachedTokenPromise = undefined;
+          throw error;
+        },
+      );
+    }
+    return cachedTokenPromise;
+  };
+
+  const { publisher } = buildGitHubWiring(
+    target,
+    resolveGitHubTokenCached,
+    stateDir,
+    repositoryRoot,
+  );
+
   const sonarGate = new SonarQubeGateAdapter({
     organization: target.sonarqube.organization,
     projectKey: target.sonarqube.projectKey,
-    repositoryRoot: targetRoot,
+    repositoryRoot,
     environment,
     client: sonar,
   });
@@ -213,6 +269,7 @@ export function createProductionRuntime(
     finalizer: publisher,
     sonarGate,
   };
+
   return {
     target,
     policy,

@@ -7,6 +7,9 @@ import { atomicWrite, runLayout } from "../state/store.js";
 import { secretValues } from "../workflow/production-adapters.js";
 import { parseWatchState } from "./state.js";
 
+const sha256 = (value: string | Buffer): string =>
+  createHash("sha256").update(value).digest("hex");
+
 async function exists(path: string): Promise<boolean> {
   try {
     await access(path);
@@ -17,8 +20,19 @@ async function exists(path: string): Promise<boolean> {
   }
 }
 
-const sha256 = (value: string | Buffer): string =>
-  createHash("sha256").update(value).digest("hex");
+type WorkItem = ReturnType<typeof WorkItemSchema.parse>;
+
+type LedgerEvent = { readonly eventHash: string };
+
+async function readLedger(eventsPath: string): Promise<LedgerEvent[]> {
+  return new HashLinkedLedger(eventsPath).read();
+}
+
+function ledgerErrorMessage(error: unknown): string {
+  return `Ledger verification failed: ${
+    error instanceof Error ? error.message : "unknown error"
+  }`;
+}
 
 export interface RunVerification {
   readonly schema: "nightshift-proof/verify-run-v1";
@@ -29,6 +43,71 @@ export interface RunVerification {
   readonly artifactsChecked: number;
   readonly artifactsOk: number;
   readonly failures: string[];
+}
+
+function workItemMissing(itemId: string): string {
+  return `Work item file is missing or invalid for ${itemId}`;
+}
+
+async function readWorkItem(
+  failures: string[],
+  itemId: string,
+  itemPath: string,
+): Promise<WorkItem | null> {
+  try {
+    return WorkItemSchema.parse(JSON.parse(await readFile(itemPath, "utf8")));
+  } catch {
+    failures.push(workItemMissing(itemId));
+    return null;
+  }
+}
+
+function artifactReferenceMissing(checkId: string): string {
+  return `Check ${checkId} has no artifact reference`;
+}
+
+function artifactDigestMismatch(checkId: string): string {
+  return `Check ${checkId} artifact digest mismatch`;
+}
+
+function artifactMissing(checkId: string): string {
+  return `Check ${checkId} artifact is missing`;
+}
+
+async function verifyProcessCheck(
+  failures: string[],
+  counters: { artifactsChecked: number; artifactsOk: number },
+  check: WorkItem["checks"][number],
+): Promise<void> {
+  if (check.executor !== "PROCESS") return;
+  counters.artifactsChecked += 1;
+  if (!check.outputArtifact || !check.outputSha256) {
+    failures.push(artifactReferenceMissing(check.id));
+    return;
+  }
+  try {
+    const contents = await readFile(check.outputArtifact);
+    if (sha256(contents) !== check.outputSha256) {
+      failures.push(artifactDigestMismatch(check.id));
+      return;
+    }
+    counters.artifactsOk += 1;
+  } catch {
+    failures.push(artifactMissing(check.id));
+  }
+}
+
+async function validateWatchFile(
+  failures: string[],
+  runDir: string,
+): Promise<void> {
+  const watchPath = join(runDir, "watch.json");
+  if (!(await exists(watchPath))) return;
+  try {
+    parseWatchState(JSON.parse(await readFile(watchPath, "utf8")));
+  } catch {
+    failures.push("watch.json is invalid");
+  }
 }
 
 /**
@@ -42,10 +121,13 @@ export async function verifyRun(
 ): Promise<RunVerification> {
   const layout = runLayout(stateDir, runId);
   const failures: string[] = [];
-  let events;
+
+  let ledgerEvents = 0;
+  let ledgerHead = "EMPTY";
   try {
-    const ledger = new HashLinkedLedger(layout.events);
-    events = await ledger.read();
+    const events = await readLedger(layout.events);
+    ledgerEvents = events.length;
+    ledgerHead = events.at(-1)?.eventHash ?? "EMPTY";
   } catch (error) {
     return {
       schema: "nightshift-proof/verify-run-v1",
@@ -55,68 +137,39 @@ export async function verifyRun(
       ledgerHead: "INVALID",
       artifactsChecked: 0,
       artifactsOk: 0,
-      failures: [
-        `Ledger verification failed: ${
-          error instanceof Error ? error.message : "unknown error"
-        }`,
-      ],
+      failures: [ledgerErrorMessage(error)],
     };
   }
-  const raceDirs = await readdir(join(stateDir, "runs")).catch(() => []);
-  const layouts = raceDirs.filter(
+
+  const counters = { artifactsChecked: 0, artifactsOk: 0 };
+  const runRoot = join(stateDir, "runs");
+  const attemptIds = (await readdir(runRoot).catch(() => [])).filter(
     (entry) => entry === runId || entry.startsWith(`${runId}-attempt-`),
   );
-  let artifactsChecked = 0;
-  let artifactsOk = 0;
-  for (const layoutId of layouts) {
-    const directory = join(stateDir, "runs", layoutId, "work-items");
-    const ids = await readdir(directory).catch(() => []);
-    for (const id of ids) {
-      const path = join(directory, id, "item.json");
-      let item;
-      try {
-        item = WorkItemSchema.parse(JSON.parse(await readFile(path, "utf8")));
-      } catch {
-        failures.push(`Work item file is missing or invalid for ${id}`);
-        continue;
-      }
+
+  for (const attemptId of attemptIds) {
+    const itemsDirectory = join(runRoot, attemptId, "work-items");
+    const itemIds = await readdir(itemsDirectory).catch(() => []);
+    for (const itemId of itemIds) {
+      const itemPath = join(itemsDirectory, itemId, "item.json");
+      const item = await readWorkItem(failures, itemId, itemPath);
+      if (item === null) continue;
       for (const check of item.checks) {
-        if (check.executor !== "PROCESS") continue;
-        artifactsChecked += 1;
-        if (!check.outputArtifact || !check.outputSha256) {
-          failures.push(`Check ${check.id} has no artifact reference`);
-          continue;
-        }
-        try {
-          const contents = await readFile(check.outputArtifact);
-          if (sha256(contents) !== check.outputSha256) {
-            failures.push(`Check ${check.id} artifact digest mismatch`);
-            continue;
-          }
-          artifactsOk += 1;
-        } catch {
-          failures.push(`Check ${check.id} artifact is missing`);
-        }
+        await verifyProcessCheck(failures, counters, check);
       }
     }
   }
-  if (await exists(join(layout.run, "watch.json"))) {
-    try {
-      parseWatchState(
-        JSON.parse(await readFile(join(layout.run, "watch.json"), "utf8")),
-      );
-    } catch {
-      failures.push("watch.json is invalid");
-    }
-  }
+
+  await validateWatchFile(failures, layout.run);
+
   return {
     schema: "nightshift-proof/verify-run-v1",
     runId,
     ok: failures.length === 0,
-    ledgerEvents: events.length,
-    ledgerHead: events.at(-1)?.eventHash ?? "EMPTY",
-    artifactsChecked,
-    artifactsOk,
+    ledgerEvents,
+    ledgerHead,
+    artifactsChecked: counters.artifactsChecked,
+    artifactsOk: counters.artifactsOk,
     failures,
   };
 }
@@ -138,19 +191,23 @@ const secretPatterns: ReadonlyArray<{ label: string; pattern: RegExp }> = [
   },
 ];
 
+function patternViolation(fileName: string, label: string): string {
+  return `Refusing to export ${fileName}: ${label} detected (value not printed)`;
+}
+
+function loadedSecretViolation(fileName: string): string {
+  return `Refusing to export ${fileName}: loaded secret value detected (value not printed)`;
+}
+
 function assertSanitized(fileName: string, contents: string): void {
   for (const { label, pattern } of secretPatterns) {
     if (pattern.test(contents)) {
-      throw new Error(
-        `Refusing to export ${fileName}: ${label} detected (value not printed)`,
-      );
+      throw new Error(patternViolation(fileName, label));
     }
   }
   for (const secret of secretValues(process.env)) {
     if (contents.includes(secret)) {
-      throw new Error(
-        `Refusing to export ${fileName}: loaded secret value detected (value not printed)`,
-      );
+      throw new Error(loadedSecretViolation(fileName));
     }
   }
 }
@@ -161,12 +218,35 @@ export interface ExportResult {
   readonly ledgerHead: string;
 }
 
-/**
- * Curated public-safe export of an already-stopped run. Copies only explicit
- * allowlisted artifacts; raw sessions, worktrees, caches, and .env are never
- * copied. Ledger files are copied byte-for-byte so their hash chain remains
- * valid; sanitization must therefore happen at event creation time.
- */
+type ExportFile = { sha256: string; bytes: number };
+
+function buildExportManifest(
+  verification: RunVerification,
+  exportedFiles: Record<string, ExportFile>,
+) {
+  return {
+    schema: "nightshift-proof/export-manifest-v1",
+    runId: verification.runId,
+    exportedFiles,
+    ledgerEvents: verification.ledgerEvents,
+    ledgerHead: verification.ledgerHead,
+    artifactsChecked: verification.artifactsChecked,
+    artifactsOk: verification.artifactsOk,
+    note: "Curated public-safe export. Raw sessions, worktrees, caches, and credentials are excluded.",
+  };
+}
+
+async function assertWatchCompleted(runDir: string): Promise<void> {
+  const watchPath = join(runDir, "watch.json");
+  if (!(await exists(watchPath))) return;
+  const watch = parseWatchState(JSON.parse(await readFile(watchPath, "utf8")));
+  if (watch.status !== "COMPLETED") {
+    throw new Error(
+      `Refusing to export unfinished watch run (${watch.status}); stop the process and complete the run first`,
+    );
+  }
+}
+
 export async function exportRun(
   stateDir: string,
   runId: string,
@@ -178,34 +258,27 @@ export async function exportRun(
       `Refusing to export an unverifiable run: ${verification.failures.join("; ")}`,
     );
   }
+
   const layout = runLayout(stateDir, runId);
-  if (await exists(join(layout.run, "watch.json"))) {
-    const watch = parseWatchState(
-      JSON.parse(await readFile(join(layout.run, "watch.json"), "utf8")),
-    );
-    if (watch.status !== "COMPLETED") {
-      throw new Error(
-        `Refusing to export unfinished watch run (${watch.status}); stop the process and complete the run first`,
-      );
-    }
-  }
-  const candidates = [
+  await assertWatchCompleted(layout.run);
+
+  const candidateNames = [
     "report.md",
     "summary.json",
     "run.json",
     "watch.json",
     "events.jsonl",
   ];
-  const files: Record<string, { sha256: string; bytes: number }> = {};
+  const files: Record<string, ExportFile> = {};
   const contents = new Map<string, string>();
-  for (const name of candidates) {
+
+  for (const name of candidateNames) {
     const source = join(layout.run, name);
     if (!(await exists(source))) continue;
     const raw = await readFile(source, "utf8");
     assertSanitized(name, raw);
     if (name === "events.jsonl") {
-      const ledger = new HashLinkedLedger(source);
-      const events = await ledger.read();
+      const events = await readLedger(source);
       if (events.at(-1)?.eventHash !== verification.ledgerHead) {
         throw new Error(
           "Ledger head changed while exporting; retry after stop",
@@ -213,30 +286,25 @@ export async function exportRun(
       }
     }
     contents.set(name, raw);
-    files[name] = {
-      sha256: sha256(raw),
-      bytes: Buffer.byteLength(raw),
-    };
+    files[name] = { sha256: sha256(raw), bytes: Buffer.byteLength(raw) };
   }
+
   if (!contents.has("events.jsonl") || !contents.has("report.md")) {
     throw new Error("Run is missing report.md or events.jsonl");
   }
-  const manifest = {
-    schema: "nightshift-proof/export-manifest-v1",
-    runId,
-    exportedFiles: files,
-    ledgerEvents: verification.ledgerEvents,
-    ledgerHead: verification.ledgerHead,
-    artifactsChecked: verification.artifactsChecked,
-    artifactsOk: verification.artifactsOk,
-    note: "Curated public-safe export. Raw sessions, worktrees, caches, and credentials are excluded.",
-  };
-  const manifestText = `${JSON.stringify(manifest, null, 2)}\n`;
+
+  const manifestText = `${JSON.stringify(
+    buildExportManifest(verification, files),
+    null,
+    2,
+  )}\n`;
   assertSanitized("export-manifest.json", manifestText);
+
   const target = resolve(outDir);
   for (const [name, raw] of contents) {
     await atomicWrite(join(target, name), raw);
   }
   await atomicWrite(join(target, "export-manifest.json"), manifestText);
+
   return { outDir: target, files, ledgerHead: verification.ledgerHead };
 }

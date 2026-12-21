@@ -1,59 +1,76 @@
 import { readFile } from "node:fs/promises";
 import { z } from "zod";
 
-export const VerificationCommandSchema = z.strictObject({
-  id: z.string().min(1),
-  display: z.string().min(1),
-  argv: z.array(z.string().min(1)).min(1),
-  timeoutSeconds: z.int().positive().max(3600),
+// --- atomic value validators ------------------------------------------------
+
+const requiredText = z.string().min(1);
+const positiveWhole = z.int().positive();
+const oneOrTwoAttempts = z.int().min(1).max(2);
+const zeroOrMore = z.int().nonnegative();
+const absoluteUrl = z.url();
+
+// --- reusable shape builders ------------------------------------------------
+
+const sharedRepository = z.strictObject({
+  owner: requiredText,
+  name: requiredText,
+  baseBranch: requiredText,
 });
-const repository = z.strictObject({
-  owner: z.string().min(1),
-  name: z.string().min(1),
-  baseBranch: z.string().min(1),
+
+const verificationCommand = z.strictObject({
+  id: requiredText,
+  display: requiredText,
+  argv: z.array(requiredText).min(1),
+  timeoutSeconds: positiveWhole.max(3600),
 });
+
+// --- target configuration (nightshift-proof/target-v1) ----------------------
+
+export const VerificationCommandSchema = verificationCommand;
 
 export const TargetConfigSchema = z.strictObject({
   schema: z.literal("nightshift-proof/target-v1"),
-  repository: repository.extend({ localCheckout: z.string().min(1) }),
+  repository: sharedRepository.extend({ localCheckout: requiredText }),
   sonarqube: z.strictObject({
-    organization: z.string().min(1),
-    projectKey: z.string().min(1),
-    baseUrl: z.url(),
+    organization: requiredText,
+    projectKey: requiredText,
+    baseUrl: absoluteUrl,
   }),
   verification: z.strictObject({
-    install: VerificationCommandSchema,
-    commands: z.array(VerificationCommandSchema).min(1),
+    install: verificationCommand,
+    commands: z.array(verificationCommand).min(1),
   }),
   run: z.strictObject({
-    scanIntervalSeconds: z.int().positive(),
-    durationHours: z.int().positive(),
-    maxAttemptsPerWorkItem: z.int().min(1).max(2),
-    maxNewPullRequests: z.int().nonnegative(),
+    scanIntervalSeconds: positiveWhole,
+    durationHours: positiveWhole,
+    maxAttemptsPerWorkItem: oneOrTwoAttempts,
+    maxNewPullRequests: zeroOrMore,
   }),
 });
 
+// --- policy configuration (nightshift-proof/policy-v1) ----------------------
+
 export const PolicyConfigSchema = z.strictObject({
   schema: z.literal("nightshift-proof/policy-v1"),
-  policyVersion: z.string().min(1),
+  policyVersion: requiredText,
   defaultDecision: z.literal("NEEDS_HUMAN"),
-  repository,
+  repository: sharedRepository,
   limits: z.strictObject({
     repairConcurrency: z.literal(1),
-    maxAttemptsPerWorkItem: z.int().min(1).max(2),
-    maxChangedFiles: z.int().positive(),
-    maxChangedLines: z.int().positive(),
-    tirionTimeoutSeconds: z.int().positive(),
-    tirionMaxModelRequests: z.int().positive(),
-    verificationTimeoutSeconds: z.int().positive(),
+    maxAttemptsPerWorkItem: oneOrTwoAttempts,
+    maxChangedFiles: positiveWhole,
+    maxChangedLines: positiveWhole,
+    tirionTimeoutSeconds: positiveWhole,
+    tirionMaxModelRequests: positiveWhole,
+    verificationTimeoutSeconds: positiveWhole,
   }),
   paths: z.strictObject({
-    allowed: z.array(z.string().min(1)).min(1),
-    forbidden: z.array(z.string().min(1)),
+    allowed: z.array(requiredText).min(1),
+    forbidden: z.array(requiredText),
   }),
   verification: z.strictObject({
     commands: z
-      .array(VerificationCommandSchema.extend({ required: z.boolean() }))
+      .array(verificationCommand.extend({ required: z.boolean() }))
       .min(1),
     requireCandidateCommit: z.literal(true),
     requireFreshVerificationWorktree: z.literal(true),
@@ -71,36 +88,42 @@ export const PolicyConfigSchema = z.strictObject({
   }),
   rules: z.array(
     z.strictObject({
-      sonarRuleKey: z.string().min(1),
+      sonarRuleKey: requiredText,
       enabled: z.boolean(),
-      allowedPathPatterns: z.array(z.string().min(1)).min(1),
-      maxChangedFiles: z.int().positive(),
-      maxChangedLines: z.int().positive(),
-      notes: z.string(),
+      allowedPathPatterns: z.array(requiredText).min(1),
+      maxChangedFiles: positiveWhole,
+      maxChangedLines: positiveWhole,
+      notes: requiredText,
     }),
   ),
   excludedIssues: z
     .array(
       z.strictObject({
-        issueKey: z.string().min(1),
-        reason: z.string().min(1).max(300),
-        pullRequestUrl: z.url().optional(),
+        issueKey: requiredText,
+        reason: requiredText.max(300),
+        pullRequestUrl: absoluteUrl.optional(),
       }),
     )
     .default([]),
 });
 
+// --- inferred types ---------------------------------------------------------
+
 export type VerificationCommand = z.infer<typeof VerificationCommandSchema>;
 export type TargetConfig = z.infer<typeof TargetConfigSchema>;
 export type PolicyConfig = z.infer<typeof PolicyConfigSchema>;
 
-async function load<T>(
+// --- file loading -----------------------------------------------------------
+
+async function parseConfigFile<T>(
   path: string,
   schema: { parse(value: unknown): T },
 ): Promise<T> {
   return schema.parse(JSON.parse(await readFile(path, "utf8")));
 }
+
 export const loadTargetConfig = (path: string): Promise<TargetConfig> =>
-  load(path, TargetConfigSchema);
+  parseConfigFile(path, TargetConfigSchema);
+
 export const loadPolicyConfig = (path: string): Promise<PolicyConfig> =>
-  load(path, PolicyConfigSchema);
+  parseConfigFile(path, PolicyConfigSchema);

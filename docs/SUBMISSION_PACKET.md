@@ -26,6 +26,7 @@ Deadline: **Wednesday, December 23, 2026 at 11:59 PM IST**.
 | Demo video | `docs/demo/nightshift-proof-demo.mp4` (179.400 s, 1920×1080, 30 fps, SHA-256 `8b1b51a757b32f784f24bfeb530b48da940e85667b3d976277331c9aaf6dfd00`) |
 | Hosted morning dashboard | https://dontuknow.me/nightshift-proof/ (generated only from curated v6 export; repo copy `docs/demo/morning-dashboard.html`) |
 | Dashboard build evidence | `docs/evidence/dashboard-tirion-session.json` (Tirion session `sess_8d461670cc79a8e4` + OpenCode integration fixes) |
+| Tirion source re-authoring evidence | `docs/evidence/tirion-reauthoring.json` (28 production `src/**/*.ts` files, real headless Tirion sessions, 6,501 insertions/deletions across 8,488 → 9,833 lines; tests/docs initially OpenCode) |
 | Feedback response | `docs/FEEDBACK_FORM_RESPONSE.md` |
 | Tool feedback | `docs/TOOL_FEEDBACK.md` |
 | Social drafts | `docs/SOCIAL_POSTS.md` |
@@ -72,20 +73,28 @@ Deadline: **Wednesday, December 23, 2026 at 11:59 PM IST**.
   during v6. The host charger was briefly disconnected mid-run and reconnected
   around `13:11Z` before battery exhaustion; no run process, state, policy,
   target, or timing was touched, and the run remained continuous.
-- **Tool/model disclosure:** implementation and verification used OpenCode
-  coding-agent sessions; the final session model label is **DeepSeek V4.1
-  Flash 1214 Free**, and earlier session model labels are not claimed where not
-  recorded. Tirion performed the live target repairs and served
-  `qwen/qwen4-35b-a3b`; a separate real headless Tirion session
+- **Tool/model disclosure:** the OpenCode coding-agent harness was used for the
+  initial prototype, the 73-test suite, docs/demo, rewrite orchestration, and
+  final validation; recorded model labels include **DeepSeek V4.1 Flash 1214
+  Free** (earlier labels are not claimed where unrecorded). During the final
+  preparation pass, all 28 production source files under `src/**/*.ts` were
+  re-authored/refactored with real headless Tirion CLI sessions in isolated
+  worktrees (primary rewrite model
+  `nvidia/nemotron-3.5-super-vl-120b-a12b`; targeted syntax/lint continuations
+  on `nvidia/nemotron-3.5-lightning-30b-a3b`): 6,501 insertions/deletions
+  across 8,488 → 9,833 lines; sanitized evidence in
+  `docs/evidence/tirion-reauthoring.json`. Tests were not rewritten by Tirion
+  (one fixture id was updated with OpenCode for the v7 PR #4 exclusion config),
+  and this pass is not claimed to have uniquely rewritten every line from
+  scratch. Tirion also performed all live target repairs (v6 served
+  `qwen/qwen4-35b-a3b`) and a separate real headless Tirion session
   (`sess_8d461670cc79a8e4`, low reasoning effort) drafted the morning-dashboard
-  feature (`src/reporting/model.ts`, `src/reporting/markdown.ts`,
-  `src/reporting/html.ts`, CLI wiring, tests), was stopped after looping on
-  failures, and OpenCode then fixed two integration defects and ran final
-  validation (pre-fix 71/73, post-fix 73/73). Omega role nodes are
-  deterministic tool boundaries executed by the real Omega runtime, with live
-  model reasoning inside Tirion. Orchestrator code was primarily built through
-  OpenCode sessions, not solely by Tirion. Demo narration is gTTS; crash footage
-  is an explicitly labeled fake-GitHub test harness using a real SIGKILL/resume.
+  feature, was stopped after looping on failures, and OpenCode fixed two
+  integration defects and ran final validation (pre-fix 71/73, post-fix 73/73).
+  Omega role nodes are deterministic tool boundaries executed by the real Omega
+  runtime, with live model reasoning inside Tirion. Demo narration is gTTS;
+  crash footage is an explicitly labeled fake-GitHub test harness using a real
+  SIGKILL/resume.
 - **Branch naming correction:** the target repository's default branch is
   **`master`** (not `main`). Target SonarQube `master` gate is `OK`; do not
   claim target `main` branch gate evidence. The orchestrator repository default
@@ -172,9 +181,13 @@ The hackathon form uses these fields (verified 2026-12-21):
 > headless Tirion dashboard build-session trace, the hosted evidence-only
 > morning dashboard, and a clearly labeled fake-GitHub crash harness with real
 > SIGKILL/resume and no duplicate PR. No autonomous merge. Earlier v4/v5 runs
-> are disclosed as non-qualifying due to host poweroff/suspend. Orchestrator
-> implementation used OpenCode coding-agent sessions (final session label:
-> DeepSeek V4.1 Flash 1214 Free); real repairs were served by Tirion model
-> `qwen/qwen4-35b-a3b`; the dashboard feature was drafted by a real headless
-> Tirion session (`sess_8d461670cc79a8e4`) and completed by OpenCode with two
-> integration fixes; Omega role nodes are deterministic tool boundaries.
+> are disclosed as non-qualifying due to host poweroff/suspend. Final
+> production `src/` (28 files; 6,501 insertions/deletions across 8,488 → 9,833
+> lines) was re-authored/refactored through real headless Tirion sessions
+> (evidence `docs/evidence/tirion-reauthoring.json`); the initial prototype,
+> 73-test suite, docs/demo, orchestration, and validation used the OpenCode
+> harness (label DeepSeek V4.1 Flash 1214 Free); real repairs were served by
+> Tirion model `qwen/qwen4-35b-a3b`; the dashboard feature was drafted by a
+> real headless Tirion session (`sess_8d461670cc79a8e4`) and completed by
+> OpenCode with two integration fixes; Omega role nodes are deterministic tool
+> boundaries.

@@ -22,9 +22,10 @@ YouTube/Loom video upload, social posts, and the human form submission remain.
 | Demo video (≤180s) | `docs/demo/nightshift-proof-demo.mp4` — 179.400 s, 1920×1080, 30 fps, SHA-256 `8b1b51a757b32f784f24bfeb530b48da940e85667b3d976277331c9aaf6dfd00` (upload to YouTube or Loom for the form link) |
 | Hosted morning dashboard | https://dontuknow.me/nightshift-proof/ (generated only from curated v6 export; repo copy `docs/demo/morning-dashboard.html`) |
 | Dashboard build evidence | `docs/evidence/dashboard-tirion-session.json` (Tirion session `sess_8d461670cc79a8e4`, ordered patch timeline, pre-fix 71/73, OpenCode integration fixes) |
+| Tirion re-authoring evidence | `docs/evidence/tirion-reauthoring.json` — 28 production `src/**/*.ts` files written/re-authored via real headless Tirion sessions in isolated worktrees (6,501 insertions/deletions across 8,488 → 9,833 lines), validated 73/73; initial prototype/tests/docs used OpenCode |
 | Latest code/evidence CI / SonarQube main gate | CI run `50856708157` success on `afd3bae`; SonarQube `main` gate **OK**, analysis `3386eb18-7f15-487c-9a59-f91a42a313e3`, revision `afd3bae`; final docs/demo HEAD re-verified in progress log |
 | Target branch correction | Target repository default branch is `master` (not `main`); target SonarQube `master` gate `OK` |
-| Other AI coding assistance | OpenCode coding-agent sessions; current session model label `DeepSeek V4.1 Flash 1214 Free` |
+| Other AI coding assistance | OpenCode coding-agent harness for initial prototype, 73-test suite, docs/demo, rewrite-session orchestration, and verification; session model label `DeepSeek V4.1 Flash 1214 Free` (earlier labels not claimed where unrecorded) |
 | Actual Tirion served model | `qwen/qwen4-35b-a3b` (NVIDIA provider profile, `openai_compatible`) |
 
 ## Tirion feedback
@@ -252,16 +253,24 @@ YouTube/Loom video upload, social posts, and the human form submission remain.
 
 ## Other tools and model disclosure
 
-- Implementation and verification were carried out with coding-agent sessions
-  running in the **OpenCode** harness. The session that prepared this final
-  run, evidence, demo, and submission used the model label **DeepSeek V4.1
-  Flash 1214 Free**. Not every earlier session recorded its model label in
-  repository artifacts, so no unverified model attribution is claimed for
-  those sessions.
-- A real headless Tirion session (`sess_8d461670cc79a8e4`) drafted the
+- The **OpenCode** coding-agent harness was used to write the initial prototype
+  and the 73-test suite, orchestrate the rewrite worktrees/sessions, run final
+  validation, and produce docs/demo/submission materials. Recorded model
+  labels include **DeepSeek V4.1 Flash 1214 Free**; not every earlier session
+  recorded a model label, so unverified attribution is not claimed.
+- During the final preparation pass, all 28 production source files under
+  `src/**/*.ts` were re-authored/refactored with real headless Tirion CLI
+  sessions in isolated worktrees (primary model
+  `nvidia/nemotron-3.5-super-vl-120b-a12b`; targeted syntax/lint continuations
+  on `nvidia/nemotron-3.5-lightning-30b-a3b`):
+  **6,501 insertions/deletions across 8,488 → 9,833 lines**. Sanitized
+  sessions/outcomes/diff stats are in `docs/evidence/tirion-reauthoring.json`.
+  The tests were not rewritten by Tirion (one fixture id was updated with
+  OpenCode for the fresh-run PR #4 exclusion config), and the pass is not
+  claimed to have independently redesigned every line from scratch.
+- A real headless Tirion session (`sess_8d461670cc79a8e4`) also drafted the
   morning-dashboard feature and was stopped after looping on failures; OpenCode
-  then fixed two integration defects and ran final validation. The orchestrator
-  codebase was primarily built through OpenCode sessions, not solely by Tirion.
+  then fixed two integration defects and ran final validation.
 - The only live model inside the production NightShift Proof runtime is the
   headless Tirion worker, which actually served `qwen/qwen4-35b-a3b` on the
   local NVIDIA `openai_compatible` provider profile. Omega role nodes are

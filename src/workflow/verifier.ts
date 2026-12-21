@@ -1,7 +1,7 @@
 import { execFile, spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { lstat, mkdir, realpath, writeFile } from "node:fs/promises";
-import { constants as osConstants } from "node:os";
+import { constants as signalConstants } from "node:os";
 import {
   basename,
   dirname,
@@ -26,8 +26,9 @@ import {
 } from "../domain/schemas.js";
 import type { VerifyAdapter } from "./adapters.js";
 
-const execFileAsync = promisify(execFile);
-const unsafeEnvironment = new Set([
+const runExecutable = promisify(execFile);
+
+const blockedEnvironmentNames = new Set([
   "LD_PRELOAD",
   "DYLD_INSERT_LIBRARIES",
   "NODE_OPTIONS",
@@ -46,7 +47,7 @@ export const VerifierConfigSchema = z
       .default({})
       .superRefine((environment, context) => {
         for (const name of Object.keys(environment)) {
-          if (unsafeEnvironment.has(name)) {
+          if (blockedEnvironmentNames.has(name)) {
             context.addIssue({
               code: "custom",
               message: `Environment variable ${name} is not allowed`,
@@ -57,18 +58,13 @@ export const VerifierConfigSchema = z
     secrets: z.array(z.string().min(1)).default([]),
     maxOutputBytes: z.int().min(1024).max(1_048_576).default(65_536),
     processGraceMs: z.int().nonnegative().max(60_000).default(1000),
-    /**
-     * After an abrupt crash the same candidate may need verification again.
-     * When true, leftover paths are never reused; a new fresh worktree with a
-     * unique suffix is created instead. Defaults to strict refusal.
-     */
     freshAttemptOnConflict: z.boolean().default(false),
   })
   .superRefine((config, context) => {
-    const ids = [config.install, ...config.commands].map(
+    const commandIds = [config.install, ...config.commands].map(
       (command) => command.id,
     );
-    if (new Set(ids).size !== ids.length) {
+    if (new Set(commandIds).size !== commandIds.length) {
       context.addIssue({
         code: "custom",
         message: "Command IDs must be unique",
@@ -97,33 +93,35 @@ export class VerifierError extends Error {
   }
 }
 
-function within(root: string, path: string): boolean {
-  const rel = relative(root, path);
+function isWithin(root: string, target: string): boolean {
+  const relation = relative(root, target);
   return (
-    rel === "" ||
-    (rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel))
+    relation === "" ||
+    (relation !== ".." &&
+      !relation.startsWith(`..${sep}`) &&
+      !isAbsolute(relation))
   );
 }
 
-async function realPathWithMissing(path: string): Promise<string> {
-  const missing: string[] = [];
-  let current = path;
+async function resolveLenient(location: string): Promise<string> {
+  const deferred: string[] = [];
+  let current = location;
   for (;;) {
     try {
-      return resolve(await realpath(current), ...missing);
+      return resolve(await realpath(current), ...deferred);
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
       const parent = dirname(current);
       if (parent === current) throw error;
-      missing.unshift(basename(current));
+      deferred.unshift(basename(current));
       current = parent;
     }
   }
 }
 
-async function exists(path: string): Promise<boolean> {
+async function pathExists(location: string): Promise<boolean> {
   try {
-    await lstat(path);
+    await lstat(location);
     return true;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
@@ -131,32 +129,32 @@ async function exists(path: string): Promise<boolean> {
   }
 }
 
-class BoundedStream {
-  private readonly chunks: Buffer[] = [];
-  private length = 0;
+class CappedOutput {
+  private readonly parts: Buffer[] = [];
+  private accumulated = 0;
   truncated = false;
   constructor(private readonly limit: number) {}
   append(value: Buffer): void {
-    const remaining = this.limit - this.length;
+    const remaining = this.limit - this.accumulated;
     if (remaining > 0) {
       const kept = value.subarray(0, remaining);
-      this.chunks.push(kept);
-      this.length += kept.length;
+      this.parts.push(kept);
+      this.accumulated += kept.length;
     }
     if (value.length > remaining) this.truncated = true;
   }
   text(): string {
-    return Buffer.concat(this.chunks).toString("utf8");
+    return Buffer.concat(this.parts).toString("utf8");
   }
 }
 
-function bounded(value: string, limit: number, truncated: boolean): string {
-  if (!truncated && Buffer.byteLength(value) <= limit) return value;
+function capOutput(text: string, limit: number, wasTruncated: boolean): string {
+  if (!wasTruncated && Buffer.byteLength(text) <= limit) return text;
   const marker = "\n[TRUNCATED]";
   const budget = limit - Buffer.byteLength(marker);
   let result = "";
   let bytes = 0;
-  for (const character of value) {
+  for (const character of text) {
     const size = Buffer.byteLength(character);
     if (bytes + size > budget) break;
     result += character;
@@ -165,7 +163,7 @@ function bounded(value: string, limit: number, truncated: boolean): string {
   return result + marker;
 }
 
-function redact(value: string, secrets: readonly string[]): string {
+function maskSecrets(value: string, secrets: readonly string[]): string {
   let result = value;
   for (const secret of [...secrets].sort((a, b) => b.length - a.length)) {
     result = result.split(secret).join("[REDACTED]");
@@ -182,7 +180,7 @@ function redact(value: string, secrets: readonly string[]): string {
     .replace(/(\bhttps?:\/\/)[^\s/:@]+:[^\s/@]+@/gi, "$1[REDACTED]@");
 }
 
-interface ProcessOutcome {
+interface SpawnOutcome {
   exitCode: number;
   rawExitCode: number | null;
   signal: NodeJS.Signals | null;
@@ -206,27 +204,29 @@ export class VerifierAdapter implements VerifyAdapter {
     this.repositoryRoot = resolve(this.config.repositoryRoot);
     this.worktreeRoot = resolve(this.config.worktreeRoot);
     this.artifactDir = resolve(this.config.artifactDir);
-    for (const path of [this.worktreeRoot, this.artifactDir]) {
-      if (within(this.repositoryRoot, path)) {
+
+    for (const root of [this.worktreeRoot, this.artifactDir]) {
+      if (isWithin(this.repositoryRoot, root)) {
         throw new TypeError(
           "Verification worktrees and artifacts must be outside the repository",
         );
       }
     }
     if (
-      within(this.worktreeRoot, this.artifactDir) ||
-      within(this.artifactDir, this.worktreeRoot)
+      isWithin(this.worktreeRoot, this.artifactDir) ||
+      isWithin(this.artifactDir, this.worktreeRoot)
     ) {
       throw new TypeError(
         "Verification worktree and artifact roots must be disjoint",
       );
     }
+
     this.secrets = [
       ...new Set([
         ...this.config.secrets,
         ...Object.values(this.config.environment),
       ]),
-    ].filter(Boolean);
+    ].filter((secret) => secret.length > 0);
   }
 
   async verify(
@@ -235,13 +235,70 @@ export class VerifierAdapter implements VerifyAdapter {
   ): Promise<CheckReceipt[]> {
     const item = WorkItemSchema.parse(itemValue);
     const order = WorkOrderSchema.parse(orderValue);
-    const candidateSha = item.candidateSha;
-    if (!candidateSha) {
+
+    this.assertCandidateSha(item);
+    this.assertOrderIdentity(order, item);
+    await this.assertSafeRoots();
+    await this.assertCandidateCommit(item);
+
+    const baseName = `${item.workItemId}-${item.candidateSha}`;
+    let worktreeLocation = resolve(this.worktreeRoot, baseName);
+    let artifactLocation = resolve(this.artifactDir, baseName);
+
+    if (
+      (await pathExists(worktreeLocation)) ||
+      (await pathExists(artifactLocation))
+    ) {
+      if (this.config.freshAttemptOnConflict) {
+        const suffix = randomUUID().slice(0, 8);
+        worktreeLocation = resolve(this.worktreeRoot, `${baseName}-${suffix}`);
+        artifactLocation = resolve(this.artifactDir, `${baseName}-${suffix}`);
+      }
+    }
+
+    if (await pathExists(worktreeLocation)) {
+      throw new VerifierError(
+        "Existing verification worktree is never reused",
+        "WORKTREE_PATH_EXISTS",
+      );
+    }
+    if (await pathExists(artifactLocation)) {
+      throw new VerifierError(
+        "Existing verification artifacts are never overwritten",
+        "ARTIFACT_PATH_EXISTS",
+      );
+    }
+
+    await this.prepareDirectories(artifactLocation);
+    await this.addWorktree(worktreeLocation, item.candidateSha!);
+    await this.assertFreshWorktree(worktreeLocation, item.candidateSha!);
+
+    const receipts: CheckReceipt[] = [];
+    const steps = [this.config.install, ...this.config.commands];
+    for (const [position, command] of steps.entries()) {
+      const receipt = await this.runStep(
+        command,
+        position,
+        item,
+        worktreeLocation,
+        artifactLocation,
+      );
+      receipts.push(receipt);
+      if (receipt.status !== "PASSED") break;
+    }
+    return receipts;
+  }
+
+  private assertCandidateSha(item: WorkItem): void {
+    if (!item.candidateSha) {
       throw new VerifierError(
         "An immutable candidate SHA is required",
         "MISSING_CANDIDATE",
       );
     }
+  }
+
+  private assertOrderIdentity(order: WorkOrder, item: WorkItem): void {
     if (
       order.workItemId !== item.workItemId ||
       order.source.baseSha !== item.source.baseSha
@@ -251,73 +308,79 @@ export class VerifierAdapter implements VerifyAdapter {
         "IDENTITY_MISMATCH",
       );
     }
-    await this.assertSafeRoots();
-    const resolved = await this.git(this.repositoryRoot, [
-      "rev-parse",
-      "--verify",
-      `${candidateSha}^{commit}`,
-    ]).catch((error: unknown) => {
+  }
+
+  private async assertSafeRoots(): Promise<void> {
+    const repository = await realpath(this.repositoryRoot);
+    const worktrees = await resolveLenient(this.worktreeRoot);
+    const artifacts = await resolveLenient(this.artifactDir);
+    if (isWithin(repository, worktrees) || isWithin(repository, artifacts)) {
+      throw new TypeError(
+        "Verification paths must resolve outside the repository",
+      );
+    }
+    if (isWithin(worktrees, artifacts) || isWithin(artifacts, worktrees)) {
+      throw new TypeError("Verification paths must remain disjoint");
+    }
+  }
+
+  private async assertCandidateCommit(item: WorkItem): Promise<void> {
+    const sha = item.candidateSha!;
+    let resolved = "";
+    try {
+      resolved = await this.git(this.repositoryRoot, [
+        "rev-parse",
+        "--verify",
+        `${sha}^{commit}`,
+      ]);
+    } catch (error) {
       throw new VerifierError(
         "Candidate SHA does not resolve to that exact commit",
         "INVALID_CANDIDATE",
-        {
-          cause: error,
-        },
+        { cause: error as Error },
       );
-    });
-    if (resolved !== candidateSha) {
+    }
+    if (resolved !== sha) {
       throw new VerifierError(
         "Candidate SHA does not resolve exactly",
         "INVALID_CANDIDATE",
       );
     }
+  }
 
-    let leaf = `${item.workItemId}-${candidateSha}`;
-    let worktree = resolve(this.worktreeRoot, leaf);
-    let artifacts = resolve(this.artifactDir, leaf);
-    const conflicts = (await exists(worktree)) || (await exists(artifacts));
-    if (conflicts && this.config.freshAttemptOnConflict) {
-      leaf = `${leaf}-${randomUUID().slice(0, 8)}`;
-      worktree = resolve(this.worktreeRoot, leaf);
-      artifacts = resolve(this.artifactDir, leaf);
-    }
-    if (await exists(worktree)) {
-      throw new VerifierError(
-        "Existing verification worktree is never reused",
-        "WORKTREE_PATH_EXISTS",
-      );
-    }
-    if (await exists(artifacts)) {
-      throw new VerifierError(
-        "Existing verification artifacts are never overwritten",
-        "ARTIFACT_PATH_EXISTS",
-      );
-    }
+  private async prepareDirectories(artifactLocation: string): Promise<void> {
     await mkdir(this.worktreeRoot, { recursive: true, mode: 0o700 });
     await mkdir(this.artifactDir, { recursive: true, mode: 0o700 });
-    await mkdir(artifacts, { mode: 0o700 });
+    await mkdir(artifactLocation, { mode: 0o700 });
+  }
+
+  private async addWorktree(location: string, sha: string): Promise<void> {
     try {
       await this.git(this.repositoryRoot, [
         "worktree",
         "add",
         "--detach",
-        worktree,
-        candidateSha,
+        location,
+        sha,
       ]);
     } catch (error) {
       throw new VerifierError(
         "Could not create the candidate worktree",
         "WORKTREE_CREATION_FAILED",
-        {
-          cause: error,
-        },
+        { cause: error as Error },
       );
     }
+  }
+
+  private async assertFreshWorktree(
+    location: string,
+    sha: string,
+  ): Promise<void> {
     if (
-      (await this.git(worktree, ["rev-parse", "HEAD"])) !== candidateSha ||
-      (await this.git(worktree, ["rev-parse", "--abbrev-ref", "HEAD"])) !==
+      (await this.git(location, ["rev-parse", "HEAD"])) !== sha ||
+      (await this.git(location, ["rev-parse", "--abbrev-ref", "HEAD"])) !==
         "HEAD" ||
-      (await this.git(worktree, [
+      (await this.git(location, [
         "status",
         "--porcelain",
         "--untracked-files=all",
@@ -327,35 +390,6 @@ export class VerifierAdapter implements VerifyAdapter {
         "Fresh worktree is not detached, clean, and at the candidate",
         "INVALID_WORKTREE",
       );
-    }
-
-    const receipts: CheckReceipt[] = [];
-    const commands = [this.config.install, ...this.config.commands];
-    for (const [index, command] of commands.entries()) {
-      const receipt = await this.runCommand(
-        command,
-        index,
-        item,
-        worktree,
-        artifacts,
-      );
-      receipts.push(receipt);
-      if (receipt.status !== "PASSED") break;
-    }
-    return receipts;
-  }
-
-  private async assertSafeRoots(): Promise<void> {
-    const repository = await realpath(this.repositoryRoot);
-    const worktrees = await realPathWithMissing(this.worktreeRoot);
-    const artifacts = await realPathWithMissing(this.artifactDir);
-    if (within(repository, worktrees) || within(repository, artifacts)) {
-      throw new TypeError(
-        "Verification paths must resolve outside the repository",
-      );
-    }
-    if (within(worktrees, artifacts) || within(artifacts, worktrees)) {
-      throw new TypeError("Verification paths must remain disjoint");
     }
   }
 
@@ -376,13 +410,13 @@ export class VerifierAdapter implements VerifyAdapter {
       "TEMP",
       "TMP",
     ]) {
-      if (process.env[name]) environment[name] = process.env[name];
+      if (process.env[name]) environment[name] = process.env[name]!;
     }
     return environment;
   }
 
   private async git(cwd: string, args: string[]): Promise<string> {
-    const { stdout } = await execFileAsync(
+    const { stdout } = await runExecutable(
       this.config.gitExecutable,
       ["-C", cwd, ...args],
       {
@@ -398,35 +432,35 @@ export class VerifierAdapter implements VerifyAdapter {
     return stdout.trimEnd();
   }
 
-  private async runCommand(
+  private async runStep(
     command: VerificationCommand,
-    index: number,
+    position: number,
     item: WorkItem,
-    worktree: string,
-    artifacts: string,
+    worktreeLocation: string,
+    artifactLocation: string,
   ): Promise<CheckReceipt> {
-    const candidateSha = item.candidateSha!;
+    const sha = item.candidateSha!;
     const startedAt = new Date().toISOString();
-    const outcome = await this.execute(command, worktree);
+    const outcome = await this.spawnCommand(command, worktreeLocation);
     const finishedAt = new Date().toISOString();
-    const headAfter = await this.git(worktree, ["rev-parse", "HEAD"]).catch(
-      () => null,
-    );
-    const status =
-      outcome.exitCode === 0 &&
-      !outcome.spawnError &&
-      headAfter === candidateSha
-        ? "PASSED"
-        : "FAILED";
-    const artifactPath = resolve(artifacts, `command-${index}.json`);
+    const headAfter = await this.git(worktreeLocation, [
+      "rev-parse",
+      "HEAD",
+    ]).catch(() => null);
+    const passed =
+      outcome.exitCode === 0 && !outcome.spawnError && headAfter === sha;
+    const status = passed ? "PASSED" : "FAILED";
+    const artifactPath = resolve(artifactLocation, `command-${position}.json`);
     const contents = `${JSON.stringify(
       {
         schema: "nightshift-proof/process-check-v1",
         id: command.id,
-        commandDisplay: redact(command.display, this.secrets),
-        argv: command.argv.map((value) => redact(value, this.secrets)),
-        candidateSha,
-        worktreePath: worktree,
+        commandDisplay: maskSecrets(command.display, this.secrets),
+        argv: command.argv.map((argument) =>
+          maskSecrets(argument, this.secrets),
+        ),
+        candidateSha: sha,
+        worktreePath: worktreeLocation,
         initialHeadVerified: true,
         initialClean: true,
         freshDetachedWorktree: true,
@@ -445,7 +479,7 @@ export class VerifierAdapter implements VerifyAdapter {
       id: command.id,
       commandDisplay: command.display,
       argv: command.argv,
-      candidateSha,
+      candidateSha: sha,
       startedAt,
       finishedAt,
       exitCode: outcome.exitCode,
@@ -457,10 +491,10 @@ export class VerifierAdapter implements VerifyAdapter {
     });
   }
 
-  private async execute(
+  private async spawnCommand(
     command: VerificationCommand,
     cwd: string,
-  ): Promise<ProcessOutcome> {
+  ): Promise<SpawnOutcome> {
     const executable = command.argv[0]!;
     const child = spawn(executable, command.argv.slice(1), {
       cwd,
@@ -470,46 +504,56 @@ export class VerifierAdapter implements VerifyAdapter {
       windowsHide: true,
       stdio: ["ignore", "pipe", "pipe"],
     });
+
     const longestSecret = Math.max(
       0,
       ...this.secrets.map((secret) => secret.length),
     );
     const captureLimit = this.config.maxOutputBytes + longestSecret;
-    const stdout = new BoundedStream(captureLimit);
-    const stderr = new BoundedStream(captureLimit);
-    child.stdout.on("data", (chunk: Buffer) => stdout.append(chunk));
-    child.stderr.on("data", (chunk: Buffer) => stderr.append(chunk));
-    return new Promise((resolveOutcome) => {
-      let spawned = false;
+    const stdoutCapture = new CappedOutput(captureLimit);
+    const stderrCapture = new CappedOutput(captureLimit);
+    child.stdout!.on("data", (chunk: Buffer) => stdoutCapture.append(chunk));
+    child.stderr!.on("data", (chunk: Buffer) => stderrCapture.append(chunk));
+
+    return new Promise<SpawnOutcome>((resolveOutcome) => {
+      let started = false;
       let timedOut = false;
-      let spawnError: string | undefined;
-      let grace: NodeJS.Timeout | undefined;
-      const signalProcess = (signal: NodeJS.Signals) => {
+      let launchError: string | undefined;
+      let graceTimer: NodeJS.Timeout | undefined;
+
+      const killProcess = (signal: NodeJS.Signals) => {
         if (!child.pid) return;
         try {
-          if (process.platform === "win32") child.kill(signal);
-          else process.kill(-child.pid, signal);
+          if (process.platform === "win32") {
+            child.kill(signal);
+          } else {
+            process.kill(-child.pid, signal);
+          }
         } catch {
-          // The process may have exited between the timeout and signal.
+          // The process may have exited between the timeout and the signal.
         }
       };
-      const timeout = setTimeout(() => {
+
+      const deadline = setTimeout(() => {
         timedOut = true;
-        signalProcess("SIGTERM");
-        grace = setTimeout(
-          () => signalProcess("SIGKILL"),
+        killProcess("SIGTERM");
+        graceTimer = setTimeout(
+          () => killProcess("SIGKILL"),
           this.config.processGraceMs,
         );
       }, command.timeoutSeconds * 1000);
-      const finish = (
+
+      const conclude = (
         rawExitCode: number | null,
         signal: NodeJS.Signals | null,
       ) => {
-        clearTimeout(timeout);
-        if (grace) clearTimeout(grace);
-        const signalNumber = signal ? (osConstants.signals[signal] ?? 1) : 0;
+        clearTimeout(deadline);
+        if (graceTimer) clearTimeout(graceTimer);
+        const signalNumber = signal
+          ? (signalConstants.signals[signal] ?? 1)
+          : 0;
         const exitCode =
-          spawnError && !spawned
+          launchError && !started
             ? 127
             : (rawExitCode ?? (timedOut ? 124 : 128 + signalNumber));
         resolveOutcome({
@@ -517,31 +561,32 @@ export class VerifierAdapter implements VerifyAdapter {
           rawExitCode,
           signal,
           timedOut,
-          ...(spawnError
-            ? { spawnError: redact(spawnError, this.secrets) }
+          ...(launchError
+            ? { spawnError: maskSecrets(launchError, this.secrets) }
             : {}),
-          stdout: bounded(
-            redact(stdout.text(), this.secrets),
+          stdout: capOutput(
+            maskSecrets(stdoutCapture.text(), this.secrets),
             this.config.maxOutputBytes,
-            stdout.truncated,
+            stdoutCapture.truncated,
           ),
-          stderr: bounded(
-            redact(stderr.text(), this.secrets),
+          stderr: capOutput(
+            maskSecrets(stderrCapture.text(), this.secrets),
             this.config.maxOutputBytes,
-            stderr.truncated,
+            stderrCapture.truncated,
           ),
-          stdoutTruncated: stdout.truncated,
-          stderrTruncated: stderr.truncated,
+          stdoutTruncated: stdoutCapture.truncated,
+          stderrTruncated: stderrCapture.truncated,
         });
       };
+
       child.once("spawn", () => {
-        spawned = true;
+        started = true;
       });
       child.once("error", (error) => {
-        spawnError = error.message;
-        if (!spawned) finish(null, null);
+        launchError = error.message;
+        if (!started) conclude(null, null);
       });
-      child.once("close", finish);
+      child.once("close", conclude);
     });
   }
 }
