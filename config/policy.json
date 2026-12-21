@@ -81,6 +81,11 @@
       "issueKey": "AaKJ47iBvqd8CN3Eg_tE",
       "reason": "Open draft PR #2 already covers this issue from the interrupted pre-qualifying v4 run; do not create a duplicate draft PR",
       "pullRequestUrl": "https://github.com/Puneethnitc/nightshift-target-morgan/pull/2"
+    },
+    {
+      "issueKey": "AaKJ47iBvqd8CN3Eg_tF",
+      "reason": "Open draft PR #3 already covers this issue from the pre-qualifying v5 run (host suspend gap); do not create a duplicate draft PR",
+      "pullRequestUrl": "https://github.com/Puneethnitc/nightshift-target-morgan/pull/3"
     }
   ]
 }

@@ -478,3 +478,37 @@ Each entry must record:
    public GitHub PR #3 screenshot captured for the result segment. Section 2
    (Omega/Tirion trace from exported run ledger) and section 5 (morning report
    + `verify`) wait for natural v5 completion and export.
+
+## 2026-12-21 07:45 UTC — v5 completed after host auto-suspend; retained as supplementary, non-qualifying
+
+1. The host auto-suspended at `2026-12-20T22:11:00Z` (03:41 IST) and resumed at
+   `2026-12-21T05:56:26Z` (11:26 IST). Cause: GNOME automatic suspend after 2h
+   idle on battery (`sleep-inactive-battery-timeout=7200`,
+   `sleep-inactive-battery-type=suspend`), **not** lid close (no lid events in
+   the journal). Details and sanitized journal excerpts:
+   `docs/evidence/v5-host-suspend-incident.md`.
+2. v5's Node process survived without restart. Because the watch deadline is
+   monotonic, the suspend paused the clock: `watch.completed` at
+   `2026-12-21T07:45:42.555Z` recorded `monotonicElapsedMs: 21600003` (6h) and
+   wall elapsed 13h 45m 15.841s. Scans: 25 attempted, 24 completed, 1 failed
+   (scan 18 at `05:56:26Z` immediately after resume, `fetch failed`; scan 19 at
+   `06:11:27Z` and scans 20–25 succeeded). Items: 1 PUBLISHED (PR #3), 15
+   `NEEDS_HUMAN: RULE_NOT_ALLOWED`, 1 `NEEDS_HUMAN:
+   EXCLUDED_ALREADY_PUBLISHED` (PR #2), 2 `SKIPPED: NEW_PR_BUDGET_REACHED (1)`.
+   359 heartbeats; the gap is visible in the ledger.
+3. Detached post-run watcher ran `verify` and `export`: `verify` ok with 450
+   ledger events, 3/3 PROCESS artifacts verified, head
+   `7a736e1e6f6e296da6cd5be0827c0b4f4b9479e83c70da8b06e72b92b6f3f960`; export
+   wrote `runs/night-20261220-sixhour-v5/` (public-safe allowlisted files only).
+4. **v5 is not claimed as the uninterrupted, zero-intervention qualifying
+   run.** It is retained as real supplementary evidence for headless Tirion
+   repair and verified draft PR #3. A fresh clean run (v6) is required.
+5. To prevent v6 from duplicating PR #3, added `AaKJ47iBvqd8CN3Eg_tF` to
+   `config/policy.json` `excludedIssues` pointing at PR #3 (PR #2 exclusion for
+   `_tE` retained). Extended the unit test to cover both exclusions and keep a
+   fresh S7773 issue (`_tG`) allowed. `npm run check` passes **69/69** tests.
+6. Host preparation for v6: charger connected/charging; GNOME
+   `sleep-inactive-ac-type` and `sleep-inactive-battery-type` set to `nothing`
+   (reversible); lid-close AC/battery actions set to `nothing`. No v6 run has
+   been launched yet; waiting for the choice of a daytime (today
+   ~13:30–19:30 IST) or overnight (22:00–04:00 IST) clean six-hour window.

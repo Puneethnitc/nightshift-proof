@@ -1,0 +1,31 @@
+{
+  "schema": "nightshift-proof/export-manifest-v1",
+  "runId": "night-20261220-sixhour-v5",
+  "exportedFiles": {
+    "report.md": {
+      "sha256": "444fc1f52ea8b99abfa5b931d2777a769d11f3b05401d3299a4e35b77e4dab0a",
+      "bytes": 8459
+    },
+    "summary.json": {
+      "sha256": "e15b5379d2620edc9f45375f775e9bd02fdd8946fb10c58b9831aee667169cf8",
+      "bytes": 11805
+    },
+    "run.json": {
+      "sha256": "41df029354f8fe7067f4bedfdb2922d34bdeb535ee81ad98957f93204e181269",
+      "bytes": 221
+    },
+    "watch.json": {
+      "sha256": "4284f39c363f2cdf4504160ca06e7138a6ec05e87fc3fd45787cbcd319ac32cf",
+      "bytes": 15193
+    },
+    "events.jsonl": {
+      "sha256": "865d0741e3043c728d83f6fae63c3e7c81dc6d277902ca76a599a4218c5684e6",
+      "bytes": 356497
+    }
+  },
+  "ledgerEvents": 450,
+  "ledgerHead": "7a736e1e6f6e296da6cd5be0827c0b4f4b9479e83c70da8b06e72b92b6f3f960",
+  "artifactsChecked": 3,
+  "artifactsOk": 3,
+  "note": "Curated public-safe export. Raw sessions, worktrees, caches, and credentials are excluded."
+}

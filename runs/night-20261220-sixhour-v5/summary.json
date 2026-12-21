@@ -1,0 +1,270 @@
+{
+  "schema": "nightshift-proof/summary-v1",
+  "runId": "night-20261220-sixhour-v5",
+  "status": "COMPLETED",
+  "startedAt": "2026-12-20T18:00:26.714Z",
+  "endedAt": "2026-12-21T07:45:42.555Z",
+  "scans": 25,
+  "scanFailures": 1,
+  "publishedPullRequests": 1,
+  "heartbeats": 359,
+  "handoffs": 8,
+  "recoveries": 0,
+  "items": [
+    {
+      "workItemId": "issue-be65867e5b2014fc40694757d33e5e4904f40ceef0e264e87fd8088d3336aaf9",
+      "issueKey": "AaKJ47fwvqd8CN3Eg_s5",
+      "issueUrl": "https://sonarcloud.io/project/issues?id=Puneethnitc_nightshift-target-morgan&open=AaKJ47fwvqd8CN3Eg_s5",
+      "rule": "githubactions:S6505",
+      "component": ".github/workflows/ci.yml",
+      "status": "NEEDS_HUMAN",
+      "attempts": 0,
+      "reason": "NEEDS_HUMAN: RULE_NOT_ALLOWED"
+    },
+    {
+      "workItemId": "issue-c3459f38a362c14b593c98630891591e6c42a618eb494a6e4ad0a1419168fcfe",
+      "issueKey": "AaKJ47fwvqd8CN3Eg_s6",
+      "issueUrl": "https://sonarcloud.io/project/issues?id=Puneethnitc_nightshift-target-morgan&open=AaKJ47fwvqd8CN3Eg_s6",
+      "rule": "githubactions:S8543",
+      "component": ".github/workflows/ci.yml",
+      "status": "NEEDS_HUMAN",
+      "attempts": 0,
+      "reason": "NEEDS_HUMAN: RULE_NOT_ALLOWED"
+    },
+    {
+      "workItemId": "issue-54828048ab77fa34672cf881161cacc0d45bf20f73028718d0e05b705031b7c2",
+      "issueKey": "AaKJ47fwvqd8CN3Eg_s7",
+      "issueUrl": "https://sonarcloud.io/project/issues?id=Puneethnitc_nightshift-target-morgan&open=AaKJ47fwvqd8CN3Eg_s7",
+      "rule": "githubactions:S6505",
+      "component": ".github/workflows/ci.yml",
+      "status": "NEEDS_HUMAN",
+      "attempts": 0,
+      "reason": "NEEDS_HUMAN: RULE_NOT_ALLOWED"
+    },
+    {
+      "workItemId": "issue-9102bc768a563e162e05b54d21d0099549b49540c8a145204f4a5599b3bdec13",
+      "issueKey": "AaKJ47fwvqd8CN3Eg_s8",
+      "issueUrl": "https://sonarcloud.io/project/issues?id=Puneethnitc_nightshift-target-morgan&open=AaKJ47fwvqd8CN3Eg_s8",
+      "rule": "githubactions:S8543",
+      "component": ".github/workflows/ci.yml",
+      "status": "NEEDS_HUMAN",
+      "attempts": 0,
+      "reason": "NEEDS_HUMAN: RULE_NOT_ALLOWED"
+    },
+    {
+      "workItemId": "issue-ff3c3babe76b942151acd23319cc5a8df02c0a461c3e7a5b6802371f5fee01a5",
+      "issueKey": "AaKJ47h3vqd8CN3Eg_s_",
+      "issueUrl": "https://sonarcloud.io/project/issues?id=Puneethnitc_nightshift-target-morgan&open=AaKJ47h3vqd8CN3Eg_s_",
+      "rule": "githubactions:S8234",
+      "component": ".github/workflows/scorecard.yml",
+      "status": "NEEDS_HUMAN",
+      "attempts": 0,
+      "reason": "NEEDS_HUMAN: RULE_NOT_ALLOWED"
+    },
+    {
+      "workItemId": "issue-001fc55d27118d11abacc1d3d525fb00eb12b84872c2003fee0d2c1ef7b6e824",
+      "issueKey": "AaKJ47hhvqd8CN3Eg_s-",
+      "issueUrl": "https://sonarcloud.io/project/issues?id=Puneethnitc_nightshift-target-morgan&open=AaKJ47hhvqd8CN3Eg_s-",
+      "rule": "githubactions:S8543",
+      "component": ".github/workflows/npm-publish.yml",
+      "status": "NEEDS_HUMAN",
+      "attempts": 0,
+      "reason": "NEEDS_HUMAN: RULE_NOT_ALLOWED"
+    },
+    {
+      "workItemId": "issue-72e6b809f794929e729d9bc6f808f9cd0255c3b00fcf40683ff858b7f7400237",
+      "issueKey": "AaKJ47hhvqd8CN3Eg_s9",
+      "issueUrl": "https://sonarcloud.io/project/issues?id=Puneethnitc_nightshift-target-morgan&open=AaKJ47hhvqd8CN3Eg_s9",
+      "rule": "githubactions:S6505",
+      "component": ".github/workflows/npm-publish.yml",
+      "status": "NEEDS_HUMAN",
+      "attempts": 0,
+      "reason": "NEEDS_HUMAN: RULE_NOT_ALLOWED"
+    },
+    {
+      "workItemId": "issue-a3725e42d4d387c9cf372155eeda04ad1940c57528f910becb08af52395fda46",
+      "issueKey": "AaKJ47iavqd8CN3Eg_tL",
+      "issueUrl": "https://sonarcloud.io/project/issues?id=Puneethnitc_nightshift-target-morgan&open=AaKJ47iavqd8CN3Eg_tL",
+      "rule": "javascript:S1523",
+      "component": "index.js",
+      "status": "NEEDS_HUMAN",
+      "attempts": 0,
+      "reason": "NEEDS_HUMAN: RULE_NOT_ALLOWED"
+    },
+    {
+      "workItemId": "issue-be8eb7b2cc7d7922e50d25b9ed5114d3d5085b6758fce811e4ccc6e1342e6442",
+      "issueKey": "AaKJ47iBvqd8CN3Eg_tA",
+      "issueUrl": "https://sonarcloud.io/project/issues?id=Puneethnitc_nightshift-target-morgan&open=AaKJ47iBvqd8CN3Eg_tA",
+      "rule": "javascript:S1313",
+      "component": "test/morgan.js",
+      "status": "NEEDS_HUMAN",
+      "attempts": 0,
+      "reason": "NEEDS_HUMAN: RULE_NOT_ALLOWED"
+    },
+    {
+      "workItemId": "issue-a92faebba0a04ec0d638c5746e6ed6ff8ffd3348016341c7731263760bd60f4b",
+      "issueKey": "AaKJ47iBvqd8CN3Eg_tB",
+      "issueUrl": "https://sonarcloud.io/project/issues?id=Puneethnitc_nightshift-target-morgan&open=AaKJ47iBvqd8CN3Eg_tB",
+      "rule": "javascript:S1313",
+      "component": "test/morgan.js",
+      "status": "NEEDS_HUMAN",
+      "attempts": 0,
+      "reason": "NEEDS_HUMAN: RULE_NOT_ALLOWED"
+    },
+    {
+      "workItemId": "issue-d95ca28bcb842a77f682f9dfd71ece050b5eac048e97267b368dfa0a1015fed6",
+      "issueKey": "AaKJ47iBvqd8CN3Eg_tC",
+      "issueUrl": "https://sonarcloud.io/project/issues?id=Puneethnitc_nightshift-target-morgan&open=AaKJ47iBvqd8CN3Eg_tC",
+      "rule": "javascript:S1313",
+      "component": "test/morgan.js",
+      "status": "NEEDS_HUMAN",
+      "attempts": 0,
+      "reason": "NEEDS_HUMAN: RULE_NOT_ALLOWED"
+    },
+    {
+      "workItemId": "issue-64d632db304f61e67651322c0c4f08a845e5ae2321a4305707f30bd19a992d04",
+      "issueKey": "AaKJ47iBvqd8CN3Eg_tD",
+      "issueUrl": "https://sonarcloud.io/project/issues?id=Puneethnitc_nightshift-target-morgan&open=AaKJ47iBvqd8CN3Eg_tD",
+      "rule": "javascript:S1313",
+      "component": "test/morgan.js",
+      "status": "NEEDS_HUMAN",
+      "attempts": 0,
+      "reason": "NEEDS_HUMAN: RULE_NOT_ALLOWED"
+    },
+    {
+      "workItemId": "issue-2396d2e7459d2edc624bb53b5e83515562718a0a10bed970a3f5a9ebc0acde17",
+      "issueKey": "AaKJ47iBvqd8CN3Eg_tE",
+      "issueUrl": "https://sonarcloud.io/project/issues?id=Puneethnitc_nightshift-target-morgan&open=AaKJ47iBvqd8CN3Eg_tE",
+      "rule": "javascript:S7773",
+      "component": "test/morgan.js",
+      "status": "NEEDS_HUMAN",
+      "attempts": 0,
+      "reason": "NEEDS_HUMAN: EXCLUDED_ALREADY_PUBLISHED: Open draft PR #2 already covers this issue from the interrupted pre-qualifying v4 run; do not create a duplicate draft PR (https://github.com/Puneethnitc/nightshift-target-morgan/pull/2)"
+    },
+    {
+      "workItemId": "issue-b1c49ab17bedef04a73e0d0f6b39702f2f5295fe860c1b9ec7a87b48d86ee15d",
+      "issueKey": "AaKJ47iBvqd8CN3Eg_tF",
+      "issueUrl": "https://sonarcloud.io/project/issues?id=Puneethnitc_nightshift-target-morgan&open=AaKJ47iBvqd8CN3Eg_tF",
+      "rule": "javascript:S7773",
+      "component": "test/morgan.js",
+      "status": "PUBLISHED",
+      "attempts": 1,
+      "reason": "Eligible draft PR reconciled with evidence",
+      "candidateSha": "6f7ce03aef194fe01d69cd92d72d35b185585c16",
+      "publicationId": "3",
+      "publicationUrl": "https://github.com/Puneethnitc/nightshift-target-morgan/pull/3"
+    },
+    {
+      "workItemId": "issue-8f734f6f0e452199e6cd42b8615d6a0a81c3a5714f4d89cfad4b33c15c6c2bbc",
+      "issueKey": "AaKJ47iBvqd8CN3Eg_tG",
+      "issueUrl": "https://sonarcloud.io/project/issues?id=Puneethnitc_nightshift-target-morgan&open=AaKJ47iBvqd8CN3Eg_tG",
+      "rule": "javascript:S7773",
+      "component": "test/morgan.js",
+      "status": "SKIPPED",
+      "attempts": 0,
+      "reason": "NEW_PR_BUDGET_REACHED (1)"
+    },
+    {
+      "workItemId": "issue-bc12696652f815dd0605d688dd11334be1c9cbceef36b3803e7347d612266599",
+      "issueKey": "AaKJ47iBvqd8CN3Eg_tH",
+      "issueUrl": "https://sonarcloud.io/project/issues?id=Puneethnitc_nightshift-target-morgan&open=AaKJ47iBvqd8CN3Eg_tH",
+      "rule": "javascript:S7773",
+      "component": "test/morgan.js",
+      "status": "SKIPPED",
+      "attempts": 0,
+      "reason": "NEW_PR_BUDGET_REACHED (1)"
+    },
+    {
+      "workItemId": "issue-05df3f71d757c7b9480d9a9a9ac03bcfd1ecd25b33b7d60784c719e537399fdd",
+      "issueKey": "AaKJ47iBvqd8CN3Eg_tI",
+      "issueUrl": "https://sonarcloud.io/project/issues?id=Puneethnitc_nightshift-target-morgan&open=AaKJ47iBvqd8CN3Eg_tI",
+      "rule": "javascript:S8786",
+      "component": "test/morgan.js",
+      "status": "NEEDS_HUMAN",
+      "attempts": 0,
+      "reason": "NEEDS_HUMAN: RULE_NOT_ALLOWED"
+    },
+    {
+      "workItemId": "issue-f3bd0734f381b5ed870bbe6428b99623d7810741febaaff669265d99b412643c",
+      "issueKey": "AaKJ47iBvqd8CN3Eg_tJ",
+      "issueUrl": "https://sonarcloud.io/project/issues?id=Puneethnitc_nightshift-target-morgan&open=AaKJ47iBvqd8CN3Eg_tJ",
+      "rule": "javascript:S8786",
+      "component": "test/morgan.js",
+      "status": "NEEDS_HUMAN",
+      "attempts": 0,
+      "reason": "NEEDS_HUMAN: RULE_NOT_ALLOWED"
+    },
+    {
+      "workItemId": "issue-46756b19c944bfa262a250d5755a4eb379f1ab1c6ab45116dd08982614cf49ad",
+      "issueKey": "AaKJ47iBvqd8CN3Eg_tK",
+      "issueUrl": "https://sonarcloud.io/project/issues?id=Puneethnitc_nightshift-target-morgan&open=AaKJ47iBvqd8CN3Eg_tK",
+      "rule": "javascript:S8786",
+      "component": "test/morgan.js",
+      "status": "NEEDS_HUMAN",
+      "attempts": 0,
+      "reason": "NEEDS_HUMAN: RULE_NOT_ALLOWED"
+    }
+  ],
+  "ledgerEvents": 450,
+  "ledgerHead": "7a736e1e6f6e296da6cd5be0827c0b4f4b9479e83c70da8b06e72b92b6f3f960",
+  "monotonicElapsedMs": 21600003,
+  "wallElapsedMs": 49515841,
+  "modelUsage": "UNKNOWN",
+  "metadata": {
+    "schema": "nightshift-proof/start-record-v1",
+    "orchestrator": {
+      "node": "v22.23.3",
+      "platform": "linux",
+      "arch": "x64",
+      "workflowVersion": "4.0.0",
+      "gitSha": "42be1be6358788b00f237c49de7a01f55dd7cc67",
+      "sourceWorktreeClean": true,
+      "omegaVersion": "1.5.0",
+      "tirionVersion": "tirion 0.5.0.983+a793bae22837",
+      "gitVersion": "git version 2.43.0",
+      "process": {
+        "pid": 35261,
+        "cwd": "/mnt/storage/hackathon"
+      }
+    },
+    "target": {
+      "repository": "Puneethnitc/nightshift-target-morgan",
+      "baseBranch": "master",
+      "baseSha": "38c189bb7a039f53f3dbad0c218d9d49a5c14772",
+      "localCheckoutConfigured": true
+    },
+    "policy": {
+      "policyVersion": "3A.0.0",
+      "policyDigestSha256": "51a8c0717d733b9b64937e74c78b10ae30fb956c245a4b596e38bfc07ebf490e",
+      "targetConfigDigestSha256": "f8944b559615af540dd7f11e11c0faf7ad861e6d40d91cab6ce97166b0d926fc"
+    },
+    "runSettings": {
+      "durationSeconds": 21600,
+      "scanIntervalSeconds": 900,
+      "maxNewPullRequests": 1,
+      "maxAttemptsPerWorkItem": 2,
+      "heartbeatIntervalSeconds": 60
+    },
+    "model": {
+      "providerProfile": "nvidia-kimi (local default)",
+      "baseModel": "qwen/qwen4-35b-a3b",
+      "note": "Observed local Tirion profile identifiers and explicit environment overrides; no keys recorded."
+    },
+    "guardrails": {
+      "draftPullRequestsOnly": true,
+      "autonomousMerge": false,
+      "directBasePush": false,
+      "network": "full",
+      "confineShell": "off",
+      "hostLimitation": "Unprivileged user namespaces are restricted; Omega cannot enforce local egress allowlists or full shell confinement on this host."
+    },
+    "humanStatement": "The six-hour run is unattended: no prompts answered, no manual code edits, no policy changes, and no convenience restarts."
+  },
+  "limitations": [
+    "Heartbeats prove liveness only and are not counted as work.",
+    "Tests and SonarQube analysis are verification evidence, not proof of correctness.",
+    "Draft pull requests require human review; no autonomous merge is enabled.",
+    "Model usage/cost is UNKNOWN when the provider does not expose attributable usage.",
+    "Local hash-linked evidence is tamper-evident, not a signature or remote immutability guarantee."
+  ]
+}

@@ -236,7 +236,25 @@ test("policy excludes issues already covered by an open draft PR", async () => {
     /^EXCLUDED_ALREADY_PUBLISHED: .*pull\/2\)$/,
   );
 
-  const fresh = item("AaKJ47iBvqd8CN3Eg_tF");
+  const exclusion3 = config.excludedIssues.find(
+    (candidate) => candidate.issueKey === "AaKJ47iBvqd8CN3Eg_tF",
+  );
+  assert.ok(exclusion3);
+  assert.match(exclusion3.pullRequestUrl ?? "", /\/pull\/3$/);
+  const coveredByPr3 = item("AaKJ47iBvqd8CN3Eg_tF");
+  coveredByPr3.source = {
+    ...coveredByPr3.source,
+    rule: "javascript:S7773",
+    component: "test/morgan.js",
+  };
+  const excludedByPr3 = await policy.decide(coveredByPr3);
+  assert.equal(excludedByPr3.decision, "NEEDS_HUMAN");
+  assert.match(
+    excludedByPr3.reasons[0] ?? "",
+    /^EXCLUDED_ALREADY_PUBLISHED: .*pull\/3\)$/,
+  );
+
+  const fresh = item("AaKJ47iBvqd8CN3Eg_tG");
   fresh.source = {
     ...fresh.source,
     rule: "javascript:S7773",
