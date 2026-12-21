@@ -87,9 +87,11 @@ Deadline: **Wednesday, December 23, 2026 at 11:59 PM IST**.
 - `report` regenerates identically from exported run.
 - Demo is 173.621 s (≤180 s), decodes cleanly, includes audio and captions,
   and was frame-QC'd across all segments.
-- `npm run check` passes 69/69 tests; final CI and orchestrator SonarQube
-  `main` gate are checked after the final commit (record final run IDs in the
-  progress log).
+- `npm run check` passes 69/69 tests; final evidence commit `f0f43b0` passed
+  CI run `50831840345` and orchestrator SonarQube `main` gate is **OK**
+  (analysis `4adf862a-6f82-4cae-a651-b394ed3be46e`, revision `f0f43b0`).
+  A subsequent docs-only commit records this verification; final HEAD
+  CI/Sonar results are reported in the submission session.
 
 ## Human-only remaining steps
 

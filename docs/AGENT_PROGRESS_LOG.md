@@ -624,3 +624,19 @@ Each entry must record:
    Final duration 173.621 s (≤180 s), audio mean ≈ -22.8 dB / max -5.0 dB,
    decode clean. `docs/FEEDBACK_FORM_RESPONSE.md` and social/submission
    drafts remain human-submitted only.
+
+## 2026-12-21 15:16 UTC — final evidence commit, CI, and SonarQube main gate
+
+1. Committed the qualifying v6 export, curated PR #4/v6 evidence, final demo,
+   and updated submission docs as **`f0f43b0`** and pushed to
+   `Puneethnitc/nightshift-proof` `main`.
+2. Post-push CI run **`50831840345`** completed **success** (format, lint,
+   typecheck, build, 69/69 tests; job `check` 25 s).
+3. Orchestrator SonarQube `main` gate returned **OK** for revision
+   `f0f43b0`; analysis key `4adf862a-6f82-4cae-a651-b394ed3be46e`
+   (`2026-12-21T15:16:30Z`). All conditions OK: new reliability/security/
+   maintainability rating 1, duplicated lines 1.1% (<3), security hotspots
+   reviewed 100%. Quality gate was not changed or weakened.
+4. Remaining work is human-only: hosted video upload if required, feedback
+   form submission, X/LinkedIn posts, final hackathon form submission, and
+   optional Omega star. The submission packet and social drafts are ready.

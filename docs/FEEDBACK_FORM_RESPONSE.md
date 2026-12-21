@@ -20,6 +20,7 @@ requires one), social posts, and the human form submission remain.
 | Clean six-hour run | `night-20261221-sixhour-v6` — qualifying, completed naturally `2026-12-21T07:58:26.885Z` → `2026-12-21T13:58:27.520Z` (6 h 0 m 0.635 s wall / 21,600,003 ms monotonic), 24 scans, 0 failures, 359 heartbeats, 447 ledger events, `verify ok: true` |
 | Verified draft PR from clean run | https://github.com/Puneethnitc/nightshift-target-morgan/pull/4 (candidate `fe2f32608f8868d57d6071f311f2a92f865cfcf6`; open draft, unmerged) |
 | Demo video (≤180s) | `docs/demo/nightshift-proof-demo.mp4` — 173.6 s, 1920×1080, 30 fps (add hosted URL if the form requires one) |
+| Final CI / SonarQube main gate | CI run `50831840345` success on evidence commit `f0f43b0`; SonarQube `main` gate **OK**, analysis `4adf862a-6f82-4cae-a651-b394ed3be46e`, revision `f0f43b0` |
 | Other AI coding assistance | OpenCode coding-agent sessions; current session model label `DeepSeek V4.1 Flash 1214 Free` |
 | Actual Tirion served model | `qwen/qwen4-35b-a3b` (NVIDIA provider profile, `openai_compatible`) |
 

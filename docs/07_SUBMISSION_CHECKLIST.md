@@ -113,8 +113,8 @@ fields and exact human steps.
 - [x] Public artifacts redacted and bounded (curated run only; secret-pattern scan clean; no raw sessions).
 - [x] Every report success independently spot-checked against GitHub/SonarQube (PR #4 draft/unmerged; exact-head gate `OK`; CI `SUCCESS`).
 - [x] No “100% safe,” “formally proven,” “exactly once,” or guaranteed-winning claims (use "effectively-once external effects via reconciliation").
-- [ ] Tests and quality gate rerun after the final evidence commit (agent runs `npm run check` and CI; final results recorded in progress log).
-- [ ] Final `main` quality gate remains green after final push.
+- [x] Tests and quality gate rerun after the final evidence commit (`npm run check` 69/69; CI `50831840345` success; SonarQube `main` gate OK, analysis `4adf862a-6f82-4cae-a651-b394ed3be46e`, revision `f0f43b0`).
+- [x] Final `main` quality gate remains green after final push (verified for evidence commit `f0f43b0`; final docs-only HEAD rechecked in session).
 - [ ] Submission includes repo, SonarQube project, run log, ≤3-minute video, feedback form, and social URLs.
 - [ ] Submission confirmation saved (human).
 
