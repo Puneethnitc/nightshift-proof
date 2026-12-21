@@ -19,6 +19,7 @@ import {
   type WorkItem,
 } from "./domain/schemas.js";
 import { HashLinkedLedger } from "./evidence/ledger.js";
+import { renderHtmlReport } from "./reporting/html.js";
 import { renderMarkdownReport } from "./reporting/markdown.js";
 import { stateDirectory, atomicWrite, runLayout } from "./state/store.js";
 import { exportRun, verifyRun } from "./watch/export.js";
@@ -648,17 +649,14 @@ async function commandResume(
   return result.context.item?.status === "PUBLISHED" ? 0 : 2;
 }
 
-async function commandReport(
-  positionals: string[],
+async function loadRunForReport(
   stateDir: string,
-): Promise<number> {
-  const runId = positionals[0];
-  if (!runId) throw new TypeError("Usage: nightshift report <run-id>");
-  const layout = runLayout(stateDir, runId);
-  let run: Run;
+  layout: ReturnType<typeof runLayout>,
+  runId: string,
+): Promise<Run> {
   if (existsSync(resolve(layout.run, "watch.json"))) {
     const state = await loadWatchState(stateDir, runId);
-    run = RunSchema.parse({
+    return RunSchema.parse({
       schema: "nightshift-proof/run-v1",
       runId,
       workflowVersion: PRODUCTION_WORKFLOW_VERSION,
@@ -666,13 +664,50 @@ async function commandReport(
       startedAt: state.startedAt,
       ...(state.endedAt ? { endedAt: state.endedAt } : {}),
     });
-  } else {
-    run = RunSchema.parse(JSON.parse(await readFile(layout.runFile, "utf8")));
   }
+  return RunSchema.parse(JSON.parse(await readFile(layout.runFile, "utf8")));
+}
+
+async function commandReport(
+  positionals: string[],
+  stateDir: string,
+): Promise<number> {
+  const runId = positionals[0];
+  if (!runId) throw new TypeError("Usage: nightshift report <run-id>");
+  const layout = runLayout(stateDir, runId);
+  const run = await loadRunForReport(stateDir, layout, runId);
   const events = await new HashLinkedLedger(layout.events).read();
   const report = renderMarkdownReport(run, events);
   await atomicWrite(layout.report, report);
   process.stdout.write(report);
+  return 0;
+}
+
+async function commandDashboard(
+  positionals: string[],
+  flags: Flags,
+  stateDir: string,
+): Promise<number> {
+  const runId = positionals[0];
+  if (!runId) throw new TypeError("Usage: nightshift dashboard <run-id>");
+  const layout = runLayout(stateDir, runId);
+  const run = await loadRunForReport(stateDir, layout, runId);
+  const events = await new HashLinkedLedger(layout.events).read();
+  const html = renderHtmlReport(run, events);
+  const out = resolve(flagString(flags, "out") ?? `dashboard-${runId}.html`);
+  await atomicWrite(out, html);
+  process.stdout.write(
+    `${JSON.stringify(
+      {
+        event: "nightshift.dashboard",
+        runId,
+        out,
+        bytes: Buffer.byteLength(html),
+      },
+      null,
+      2,
+    )}\n`,
+  );
   return 0;
 }
 
@@ -681,7 +716,7 @@ async function main(): Promise<number> {
   const [command, ...rest] = process.argv.slice(2);
   if (!command || command === "--help" || command === "help") {
     process.stdout.write(
-      "Usage: nightshift <doctor|run-once|run|resume|report|verify|export> [options]\n",
+      "Usage: nightshift <doctor|run-once|run|resume|report|dashboard|verify|export> [options]\n",
     );
     return 0;
   }
@@ -699,6 +734,8 @@ async function main(): Promise<number> {
       return commandResume(positionals, flags, configs, stateDir);
     case "report":
       return commandReport(positionals, stateDir);
+    case "dashboard":
+      return commandDashboard(positionals, flags, stateDir);
     case "verify": {
       const runId = positionals[0];
       if (!runId) throw new TypeError("Usage: nightshift verify <run-id>");
