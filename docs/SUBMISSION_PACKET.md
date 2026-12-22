@@ -146,8 +146,10 @@ Deadline: **Wednesday, December 23, 2026 at 11:59 PM IST**.
 - `npm run check` passes 77/77 tests. Source commit `704af8f` passed CI run
   `50992815611`; orchestrator SonarQube `main` gate is **OK** (analysis
   `de6ffe38-c72d-4b92-9354-f723ab262c1a`, revision `704af8f`).
-  Final docs/evidence commit CI/Sonar verification is recorded in
-  `docs/AGENT_PROGRESS_LOG.md`.
+  Docs/evidence commit `6cafb00` passed CI run `51066446497` and Pages run
+  `51066445049`; orchestrator SonarQube `main` gate is **OK** (analysis
+  `73c0c0f4-29b7-45fa-9cbb-b1a6a58d9040`, revision `6cafb00`). Hosted
+  dashboard returned HTTP 200 and matched `docs/index.html` byte-for-byte.
 
 ## Exact live submission form fields (from hackathon API)
 

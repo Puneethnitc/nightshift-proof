@@ -841,3 +841,12 @@ Each entry must record:
    `main` gate `OK` (analysis `de6ffe38-c72d-4b92-9354-f723ab262c1a`).
 6. **Archive permissions/cleanup:** exported run files chmod 644; secret-pattern
    scan of v9 export clean; no raw sessions or env files committed.
+
+7. **Docs/evidence commit `6cafb00` verified:** pushed to `main`; CI run
+   `51066446497` success, Pages run `51066445049` success, SonarQube `main`
+   gate `OK` (analysis `73c0c0f4-29b7-45fa-9cbb-b1a6a58d9040`, revision
+   `6cafb00c28ecdcda0f6f1ab634aae91629d1fa1b`). Hosted dashboard
+   `https://dontuknow.me/nightshift-proof/` fetched HTTP 200 and matches
+   `docs/index.html` byte-for-byte (SHA-256
+   `f152891641abfd54b61374692e0d5ec828aab2d6a024e09c480a128d9366ae1a`,
+   13,810 bytes, contains run id `night-20261222-sixhour-v9`).
