@@ -516,8 +516,12 @@ export class GitHubPublisher implements PublishAdapter {
       plan.branch,
       plan.baseBranch,
     );
-    if (pulls.length === 0) return undefined;
-    const marked = pulls.filter((pull) => pull.body.includes(plan.marker));
+    // Closed pull requests are history, not live publications. A human may
+    // close a draft PR and delete its branch; that must never wedge future
+    // runs for the same work item, so only open pull requests are matched.
+    const open = pulls.filter((pull) => pull.state === "open");
+    if (open.length === 0) return undefined;
+    const marked = open.filter((pull) => pull.body.includes(plan.marker));
     if (marked.length === 0) {
       throw new PublisherError(
         "A pull request already exists for the branch without this publication marker",

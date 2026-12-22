@@ -334,6 +334,87 @@ test("non-draft existing PR fails closed", async (t) => {
   await expectPublisherError(f.publisher.publish(f.work), "NOT_DRAFT");
   assert.equal(f.remote.createCalls, 0);
 });
+test("closed marked PR is history and a fresh draft PR opens", async (t) => {
+  const f = await fixture(t);
+  f.remote.pulls.push(
+    markedPull(f.branch, f.key, {
+      number: 5,
+      htmlUrl: "https://github.example/owner/repo/pull/5",
+      state: "closed",
+      body: "Superseded attempt\n" + publicationMarker(f.key) + "\n",
+    }),
+  );
+  const publication = await f.publisher.publish(f.work);
+  assert.equal(f.remote.createCalls, 1);
+  assert.equal(publication.id, "2");
+  assert.equal(publication.draft, true);
+  assert.equal(f.remote.pulls.length, 2);
+  assert.equal(f.remote.pulls[0]?.state, "closed");
+  assert.equal(f.remote.pulls[1]?.state, "open");
+  assert.match(f.remote.pulls[1]?.body ?? "", /NightShift Proof draft/i);
+});
+
+test("closed marked PR does not block a fresh pending draft", async (t) => {
+  const f = await fixture(t);
+  f.remote.pulls.push(
+    markedPull(f.branch, f.key, {
+      number: 5,
+      htmlUrl: "https://github.example/owner/repo/pull/5",
+      state: "closed",
+    }),
+  );
+  const pendingItem: WorkItem = readyItem({
+    status: "VERIFYING",
+    checks: [],
+  });
+  const pending = await f.publisher.publishPending(pendingItem);
+  assert.equal(f.remote.createCalls, 1);
+  assert.equal(pending.id, "2");
+  assert.equal(f.remote.pulls.length, 2);
+  assert.match(f.remote.pulls[1]?.body ?? "", /pending verification/i);
+});
+
+test("closed unmarked PR does not block a fresh draft", async (t) => {
+  const f = await fixture(t);
+  f.remote.pulls.push(
+    markedPull(f.branch, f.key, {
+      number: 5,
+      htmlUrl: "https://github.example/owner/repo/pull/5",
+      state: "closed",
+      body: "human authored PR that was closed",
+    }),
+  );
+  const publication = await f.publisher.publish(f.work);
+  assert.equal(f.remote.createCalls, 1);
+  assert.equal(publication.id, "2");
+});
+
+test("closed pending PR still fails finalization closed", async (t) => {
+  const f = await fixture(t);
+  const pendingItem: WorkItem = readyItem({
+    status: "VERIFYING",
+    checks: [],
+  });
+  const pending = await f.publisher.publishPending(pendingItem);
+  const existing = f.remote.pulls[0];
+  if (!existing) throw new Error("Expected pending PR");
+  existing.state = "closed";
+  const ready: WorkItem = {
+    ...pendingItem,
+    status: "READY_TO_PUBLISH",
+    publication: pending,
+    checks: readyItem().checks,
+    sonar: {
+      analysisId: "analysis-1",
+      analyzedSha: CANDIDATE_SHA,
+      qualityGate: "OK",
+      targetIssuePatched: true,
+      projectUrl: "https://sonarcloud.example/dashboard?id=project",
+    },
+  };
+  await expectPublisherError(f.publisher.finalize(ready), "PENDING_PR_MISSING");
+  assert.equal(f.remote.updateCalls, 0);
+});
 
 test("refused work item performs no intent write or remote call", async (t) => {
   const f = await fixture(t);

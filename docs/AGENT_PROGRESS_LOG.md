@@ -763,3 +763,36 @@ Each entry must record:
    `docs/07_SUBMISSION_CHECKLIST.md`, `docs/FEEDBACK_FORM_RESPONSE.md`,
    `docs/SUBMISSION_PACKET.md`) were updated with the re-authoring facts and
    remaining OpenCode disclosures.
+
+## 2026-12-22 06:30–06:45 UTC — v8 attempt, closed-PR publisher bug, and fix
+
+1. **Why a fresh run:** v6 remains a valid qualifying six-hour run, but it ran on
+   base commit `f84b439` before the final Tirion re-authoring commit `e940e53`.
+   To align the six-hour log, final source, and published draft PR on the same
+   commit, the user chose a fresh six-hour run (v8) on `e940e53`.
+2. **PR #5 closed:** v7 was stopped after 14 minutes and is not qualifying.
+   Its real draft PR #5 (candidate `cb161cb`, issue `AaKJ47iBvqd8CN3Eg_tH`) was
+   closed and its branch deleted so v8 could publish a fresh draft PR. The PR
+   page remains public historical evidence.
+3. **v8 failed fast on a real publisher bug:** fresh state directory
+   `/mnt/storage/.nightshift-proof-state-v8`, run id
+   `night-20261222-sixhour-v8`, started `2026-12-22T06:34:15.969Z`. Scan 1
+   found 19 issues (1 allowed, 18 `NEEDS_HUMAN`) and selected `_tH`; its real
+   Tirion repair completed, but pending publication failed at
+   `06:37:42.819Z` with
+   `PublisherError: Pull request 5 is closed, not open`. The publisher queried
+   pull requests with `state=all` and treated the closed PR #5 marker as the
+   live publication target.
+4. **Fix (production source, before the qualifying run):** `findMarkedPullRequest`
+   in `src/workflow/github-publisher.ts` now matches only `state === "open"`
+   pull requests, so closed PRs are history and cannot wedge future runs for
+   the same work item; closed PRs without a marker also no longer block a new
+   draft. Added four integration tests: closed marked PR opens a fresh draft,
+   closed marked PR does not block pending publication, closed unmarked PR does
+   not block, and a closed pending PR still fails finalization closed (no
+   update). Local validation passed Prettier, ESLint `--max-warnings=0`,
+   `tsc --noEmit`, build, and **77/77 tests**.
+5. **v8 is non-qualifying:** stopped after ~5 minutes and not exported as an
+   evidence run. A fresh v9 six-hour run will start on this fixed commit so the
+   qualifying log runs on the final production source. All runs remain
+   draft-only and unmerged.
