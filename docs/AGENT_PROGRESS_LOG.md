@@ -796,3 +796,48 @@ Each entry must record:
    evidence run. A fresh v9 six-hour run will start on this fixed commit so the
    qualifying log runs on the final production source. All runs remain
    draft-only and unmerged.
+
+
+## 2026-12-22 12:43–13:50 UTC — v9 completed naturally and verified; evidence/dashboard refreshed
+
+1. **v9 completed and verified:** `night-20261222-sixhour-v9` ran
+   `2026-12-22T06:43:45.225Z` → `2026-12-22T12:43:46.368Z` (wall
+   21,601,143 ms, monotonic 21,600,005 ms) on clean final production source
+   `704af8fd38ea9df4785f686f5686668a248742dd`. Watcher exited after the six-hour
+   window, `nightshift verify` returned `ok: true` (3/3 artifacts, ledger head
+   `f3f03093bee3410bc36d2d40b4951a469f294188d21d1757b4f1e2ac42f54535`), and
+   `nightshift export` wrote `runs/night-20261222-sixhour-v9/`.
+2. **Run totals:** 24 scans attempted, 19 completed, 5 failed on transient
+   SonarQube API timeouts / `fetch failed` (scans 8, 9, 10, 22, 24) and all
+   recovered on later scans; 359 heartbeats (max gap 60.595 s); 446 ledger
+   events; 8 agent handoffs; 0 recoveries; 1 `PUBLISHED` draft PR (#6);
+   18 `NEEDS_HUMAN` (15 rule-not-allowed, 3 excluded because open drafts
+   #2/#3/#4 cover those issues). No prompts, code/policy changes, or process
+   restarts occurred during the run.
+3. **Real PR #6 evidence:** issue `AaKJ47iBvqd8CN3Eg_tH`, rule
+   `javascript:S7773`, `test/morgan.js:1122`, candidate
+   `f26256a35526f863afc07ccb64b0ca216163b887` (1 file +1/-1); fresh-worktree
+   `PROCESS` checks `install`/`tests`/`lint` all PASSED; SonarQube PR analysis
+   `59e077d5-455b-451e-bee9-231db5e642ce` exact-head gate `OK`, target patch
+   verified; target CI `Analyze (javascript)`/`verify`/`CodeQL` all SUCCESS;
+   PR open draft, unmerged. Real Tirion session `sess_23e0302f241a077d`
+   completed exit 0 in 5 model steps on `qwen/qwen4-35b-a3b`, usage 59,978
+   input / 1,304 output / 508 reasoning / 42,240 cached tokens, pricing
+   unknown, `sandbox_degraded: true`.
+4. **New evidence artifacts:** added `docs/evidence/v9-run-verification.json`,
+   `docs/evidence/pr6-verification.json`,
+   `docs/evidence/pr6-tirion-result.json`, `docs/evidence/pr6-candidate.patch`.
+   `report` regenerates the exported v9 report byte-identically
+   (`e07d0bcd0858d1ccd8d0a5d4c00e902eb3ece931456e27d811bd97e20befa97d`).
+   `dashboard` regenerated from curated v9 export only: 13,810 bytes, SHA-256
+   `f152891641abfd54b61374692e0d5ec828aab2d6a024e09c480a128d9366ae1a`; copied
+   to `docs/demo/morning-dashboard.html` and `docs/index.html`.
+5. **Docs refresh:** README, submission packet, checklist, feedback response,
+   social drafts, tool feedback, demo README, and story doc now make v9 the
+   primary qualifying run on final production source `704af8f`; v6 remains an
+   earlier valid qualifying run/fallback, and v7/v8 are explicitly disclosed
+   as non-qualifying. Existing 179.4 s demo is disclosed as showing v6/PR #4.
+   Source commit `704af8f` had CI run `50992815611` success and SonarQube
+   `main` gate `OK` (analysis `de6ffe38-c72d-4b92-9354-f723ab262c1a`).
+6. **Archive permissions/cleanup:** exported run files chmod 644; secret-pattern
+   scan of v9 export clean; no raw sessions or env files committed.

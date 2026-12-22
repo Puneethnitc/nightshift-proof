@@ -272,3 +272,59 @@
   exposing raw transcripts.
 - Preserve `result-json` usage fields and pricing-unavailable status; the
   dashboard evidence keeps pricing unknown rather than guessing.
+
+
+## Phase 5C fresh v9 six-hour run on final production source and closed-PR fix
+
+- **Why v9:** v6 was a clean six-hour run on `f84b439`, before the final
+  Tirion re-authoring commit `e940e53`. To align the six-hour log, final
+  production source, and published draft PR on one commit, v9 ran on clean
+  source `704af8f`. Earlier v7 was stopped after 14 minutes (real draft PR #5,
+  later closed and branch deleted; not qualifying). v8 failed fast after ~5
+  minutes on a real publisher edge bug and is not qualifying.
+- **Closed-PR publisher bug found in v8:** the publisher queried pull requests
+  with `state=all` and matched the closed PR #5 marker as a live publication
+  target, failing with `PublisherError: Pull request 5 is closed, not open`.
+  Fix in `src/workflow/github-publisher.ts`: `findMarkedPullRequest` filters to
+  `state === "open"` so closed PRs are history and cannot wedge future runs;
+  closed unmarked PRs also no longer block a new draft. Four regression tests
+  added; `npm run check` passes **77/77**.
+- **v9 natural completion:** `night-20261222-sixhour-v9` ran
+  `2026-12-22T06:43:45.225Z` → `2026-12-22T12:43:46.368Z` (6 h 0 m 1.143 s
+  wall, 21,600,005 ms monotonic), 24 scans attempted (19 completed, 5
+  transient SonarQube timeouts / `fetch failed`; all recovered on later scans),
+  359 heartbeats (max gap 60.595 s), 446 ledger events, 8 agent handoffs,
+  0 recoveries, 1 verified draft PR (#6), 18 `NEEDS_HUMAN` (15 rule-not-allowed,
+  3 excluded because open drafts #2/#3/#4 cover them), `verify ok: true`
+  (3/3 artifacts, ledger head
+  `f3f03093bee3410bc36d2d40b4951a469f294188d21d1757b4f1e2ac42f54535`).
+- **Real Tirion repair in v9:** session `sess_23e0302f241a077d` (Omega session
+  `subagent_session_e824aa54-e6e1-46ba-9f92-8ac42f9da06a`) completed exit 0
+  in 5 model steps, served model `qwen/qwen4-35b-a3b`, `sandbox_degraded:
+  true`; changed `test/morgan.js:1122` `parseFloat(line)` →
+  `Number.parseFloat(line)`, one file +1/-1; usage 59,978 input / 1,304 output
+  (508 reasoning) / 42,240 cached input tokens; pricing unattributed/unknown.
+- **Exact-head evidence for PR #6:** fresh-worktree `PROCESS` checks
+  `install` / `tests` / `lint` all PASSED at candidate
+  `f26256a35526f863afc07ccb64b0ca216163b887`; SonarQube PR analysis
+  `59e077d5-455b-451e-bee9-231db5e642ce` at exact candidate SHA with gate `OK`
+  and target patch verified; target CI `Analyze (javascript)` / `verify` /
+  `CodeQL` all SUCCESS; PR remains draft and unmerged.
+- **Network resilience observation:** the 5 failed scans were all SonarQube API
+  timeouts (`10000ms`) or `fetch failed`; heartbeats continued every minute and
+  the next scan recovered. This is the intended fail-soft scan behavior, with
+  failures recorded honestly in the ledger rather than hidden.
+- **Source CI/Sonar:** commit `704af8f` passed CI run `50992815611`; main
+  SonarQube gate `OK` (analysis `de6ffe38-c72d-4b92-9354-f723ab262c1a`,
+  revision `704af8f`). Earlier v9 exported run, evidence JSONs, and v9
+  dashboard are committed after the run; source files were not changed during
+  or after v9. Evidence files: `runs/night-20261222-sixhour-v9/`,
+  `docs/evidence/v9-run-verification.json`,
+  `docs/evidence/pr6-verification.json`,
+  `docs/evidence/pr6-tirion-result.json`,
+  `docs/evidence/pr6-candidate.patch`.
+- **Note on video:** the existing 179.4 s demo shows the earlier clean v6 run
+  and PR #4; that is disclosed in the submission packet and demo README. The
+  hosted dashboard (`docs/index.html`, 13,810 bytes, SHA-256
+  `f152891641abfd54b61374692e0d5ec828aab2d6a024e09c480a128d9366ae1a`) is
+  regenerated from the curated v9 export.

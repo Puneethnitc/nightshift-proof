@@ -1,0 +1,13 @@
+diff --git a/test/morgan.js b/test/morgan.js
+index 662293f364668c255b865635f44b96310a5bb6d8..839ad764d1a14338be71a30a8886e0fd8f3c9654 100644
+--- a/test/morgan.js
++++ b/test/morgan.js
+@@ -1119,7 +1119,7 @@ describe('morgan()', function () {
+         var cb = after(2, function (err, res, line) {
+           if (err) return done(err)
+           var end = Date.now()
+-          var ms = parseFloat(line)
++          var ms = Number.parseFloat(line)
+           assert(ms > 0)
+           assert(ms > write - start - 1)
+           assert(ms < end - start + 1)

@@ -1,0 +1,145 @@
+{
+  "schema": "nightshift-proof/v9-completion-evidence-v1",
+  "capturedAt": "2026-12-22T13:25:00Z",
+  "runId": "night-20261222-sixhour-v9",
+  "status": "COMPLETED",
+  "qualifying": true,
+  "productionSourceCommit": "704af8fd38ea9df4785f686f5686668a248742dd",
+  "sourceWorktreeClean": true,
+  "startedAt": "2026-12-22T06:43:45.225Z",
+  "endedAt": "2026-12-22T12:43:46.368Z",
+  "wallElapsedMs": 21601143,
+  "monotonicElapsedMs": 21600005,
+  "targetDurationSeconds": 21600,
+  "scans": 24,
+  "scanFailures": 5,
+  "heartbeats": 359,
+  "maxHeartbeatGapSeconds": 60.595,
+  "ledgerEvents": 446,
+  "ledgerHead": "f3f03093bee3410bc36d2d40b4951a469f294188d21d1757b4f1e2ac42f54535",
+  "handoffs": 8,
+  "recoveries": 0,
+  "itemCounts": {
+    "NEEDS_HUMAN": 18,
+    "PUBLISHED": 1
+  },
+  "itemReasonCounts": {
+    "NEEDS_HUMAN: RULE_NOT_ALLOWED": 15,
+    "NEEDS_HUMAN: EXCLUDED_ALREADY_PUBLISHED: Open draft PR #2 already covers this issue from the interrupted pre-qualifying v4 run; do not create a duplicate draft PR (https://github.com/Puneethnitc/nightshift-target-morgan/pull/2)": 1,
+    "NEEDS_HUMAN: EXCLUDED_ALREADY_PUBLISHED: Open draft PR #3 already covers this issue from the pre-qualifying v5 run (host suspend gap); do not create a duplicate draft PR (https://github.com/Puneethnitc/nightshift-target-morgan/pull/3)": 1,
+    "NEEDS_HUMAN: EXCLUDED_ALREADY_PUBLISHED: Open draft PR #4 already covers this issue from v6; do not create a duplicate draft PR (https://github.com/Puneethnitc/nightshift-target-morgan/pull/4)": 1,
+    "Eligible draft PR reconciled with evidence": 1
+  },
+  "publishedWorkItem": {
+    "workItemId": "issue-bc12696652f815dd0605d688dd11334be1c9cbceef36b3803e7347d612266599",
+    "issueKey": "AaKJ47iBvqd8CN3Eg_tH",
+    "issueUrl": "https://sonarcloud.io/project/issues?id=Puneethnitc_nightshift-target-morgan&open=AaKJ47iBvqd8CN3Eg_tH",
+    "rule": "javascript:S7773",
+    "component": "test/morgan.js",
+    "line": 1122,
+    "candidateSha": "f26256a35526f863afc07ccb64b0ca216163b887",
+    "attempts": 1,
+    "publicationId": "6",
+    "publicationUrl": "https://github.com/Puneethnitc/nightshift-target-morgan/pull/6"
+  },
+  "verify": {
+    "schema": "nightshift-proof/verify-run-v1",
+    "runId": "night-20261222-sixhour-v9",
+    "ok": true,
+    "ledgerEvents": null,
+    "ledgerHead": null,
+    "artifactsChecked": 3,
+    "artifactsOk": 3,
+    "failures": []
+  },
+  "pr6": {
+    "analysisId": "59e077d5-455b-451e-bee9-231db5e642ce",
+    "analyzedSha": "f26256a35526f863afc07ccb64b0ca216163b887",
+    "qualityGate": "OK",
+    "targetIssuePatched": true,
+    "draft": true,
+    "merged": false
+  },
+  "scanFailureDetails": [
+    {
+      "timestamp": "2026-12-22T08:31:43.556Z",
+      "scan": 8,
+      "error": "SonarQube request exceeded 10000ms"
+    },
+    {
+      "timestamp": "2026-12-22T08:46:53.601Z",
+      "scan": 9,
+      "error": "SonarQube request exceeded 10000ms"
+    },
+    {
+      "timestamp": "2026-12-22T09:02:03.650Z",
+      "scan": 10,
+      "error": "SonarQube request exceeded 10000ms"
+    },
+    {
+      "timestamp": "2026-12-22T12:02:46.991Z",
+      "scan": 22,
+      "error": "SonarQube request failed: fetch failed"
+    },
+    {
+      "timestamp": "2026-12-22T12:33:02.101Z",
+      "scan": 24,
+      "error": "SonarQube request exceeded 10000ms"
+    }
+  ],
+  "openPullRequestsOnTarget": [
+    {
+      "headRefOid": "f26256a35526f863afc07ccb64b0ca216163b887",
+      "isDraft": true,
+      "mergedAt": null,
+      "number": 6,
+      "state": "OPEN",
+      "url": "https://github.com/Puneethnitc/nightshift-target-morgan/pull/6"
+    },
+    {
+      "headRefOid": "fe2f32608f8868d57d6071f311f2a92f865cfcf6",
+      "isDraft": true,
+      "mergedAt": null,
+      "number": 4,
+      "state": "OPEN",
+      "url": "https://github.com/Puneethnitc/nightshift-target-morgan/pull/4"
+    },
+    {
+      "headRefOid": "6f7ce03aef194fe01d69cd92d72d35b185585c16",
+      "isDraft": true,
+      "mergedAt": null,
+      "number": 3,
+      "state": "OPEN",
+      "url": "https://github.com/Puneethnitc/nightshift-target-morgan/pull/3"
+    },
+    {
+      "headRefOid": "678957bbd40d08c7399994136e774f5a3d41df4e",
+      "isDraft": true,
+      "mergedAt": null,
+      "number": 2,
+      "state": "OPEN",
+      "url": "https://github.com/Puneethnitc/nightshift-target-morgan/pull/2"
+    },
+    {
+      "headRefOid": "7daa3ecac6cae5bd1666264a688ae1068bab87c7",
+      "isDraft": true,
+      "mergedAt": null,
+      "number": 1,
+      "state": "OPEN",
+      "url": "https://github.com/Puneethnitc/nightshift-target-morgan/pull/1"
+    }
+  ],
+  "nonQualifyingAttempts": [
+    {
+      "runId": "night-20261221-sixhour-v7",
+      "note": "stopped after 14 minutes; published real draft PR #5, later closed and branch deleted before v9; not qualifying."
+    },
+    {
+      "runId": "night-20261222-sixhour-v8",
+      "note": "failed fast after ~5 minutes on closed-PR publisher lookup bug; fixed in commit 704af8f; not qualifying, not exported."
+    }
+  ],
+  "reportSha256": "e07d0bcd0858d1ccd8d0a5d4c00e902eb3ece931456e27d811bd97e20befa97d",
+  "dashboardSha256": "f152891641abfd54b61374692e0d5ec828aab2d6a024e09c480a128d9366ae1a",
+  "dashboardBytes": 13810
+}

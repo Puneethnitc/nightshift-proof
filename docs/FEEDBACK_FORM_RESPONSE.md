@@ -3,7 +3,7 @@
 The feedback form is an external hackathon form that requires the human
 account holder to open and submit it; no automated form submission is
 attempted here. These answers are written for copy/paste and use only
-sanitized, reproducible observations from this project. The clean v6 run, the
+sanitized, reproducible observations from this project. The fresh v9 run on final production source, the
 179.4-second demo, and the hosted morning dashboard are complete; only a
 YouTube/Loom video upload, social posts, and the human form submission remain.
 
@@ -17,15 +17,15 @@ YouTube/Loom video upload, social posts, and the human form submission remain.
 | Target repo | https://github.com/Puneethnitc/nightshift-target-morgan |
 | Orchestrator SonarQube project | https://sonarcloud.io/project/overview?id=Puneethnitc_nightshift-proof |
 | Target SonarQube project | https://sonarcloud.io/project/overview?id=Puneethnitc_nightshift-target-morgan |
-| Clean six-hour run | `night-20261221-sixhour-v6` — qualifying, completed naturally `2026-12-21T07:58:26.885Z` → `2026-12-21T13:58:27.520Z` (6 h 0 m 0.635 s wall / 21,600,003 ms monotonic), 24 scans, 0 failures, 359 heartbeats, 447 ledger events, `verify ok: true` |
-| Verified draft PR from clean run | https://github.com/Puneethnitc/nightshift-target-morgan/pull/4 (candidate `fe2f32608f8868d57d6071f311f2a92f865cfcf6`; open draft, unmerged) |
+| Clean six-hour run | `night-20261222-sixhour-v9` on final production source `704af8f` — qualifying, completed naturally `2026-12-22T06:43:45.225Z` → `2026-12-22T12:43:46.368Z` (6 h 0 m 1.143 s wall / 21,600,005 ms monotonic), 24 scans (19 completed, 5 transient SonarQube failures that recovered), 359 heartbeats, 446 ledger events, `verify ok: true`; earlier clean run v6 retained as fallback |
+| Verified draft PR from clean run | https://github.com/Puneethnitc/nightshift-target-morgan/pull/6 (candidate `f26256a35526f863afc07ccb64b0ca216163b887`; open draft, unmerged) |
 | Demo video (≤180s) | `docs/demo/nightshift-proof-demo.mp4` — 179.400 s, 1920×1080, 30 fps, SHA-256 `8b1b51a757b32f784f24bfeb530b48da940e85667b3d976277331c9aaf6dfd00` (upload to YouTube or Loom for the form link) |
-| Hosted morning dashboard | https://dontuknow.me/nightshift-proof/ (generated only from curated v6 export; repo copy `docs/demo/morning-dashboard.html`) |
+| Hosted morning dashboard | https://dontuknow.me/nightshift-proof/ (generated only from curated v9 export; repo copy `docs/demo/morning-dashboard.html`, 13,810 bytes, SHA-256 `f152891641abfd54b61374692e0d5ec828aab2d6a024e09c480a128d9366ae1a`) |
 | Dashboard build evidence | `docs/evidence/dashboard-tirion-session.json` (Tirion session `sess_8d461670cc79a8e4`, ordered patch timeline, pre-fix 71/73, OpenCode integration fixes) |
-| Tirion re-authoring evidence | `docs/evidence/tirion-reauthoring.json` — 28 production `src/**/*.ts` files written/re-authored via real headless Tirion sessions in isolated worktrees (6,501 insertions/deletions across 8,488 → 9,833 lines), validated 73/73; initial prototype/tests/docs used OpenCode |
-| Latest code/evidence CI / SonarQube main gate | CI run `50856708157` success on `afd3bae`; SonarQube `main` gate **OK**, analysis `3386eb18-7f15-487c-9a59-f91a42a313e3`, revision `afd3bae`; final docs/demo HEAD re-verified in progress log |
+| Tirion re-authoring evidence | `docs/evidence/tirion-reauthoring.json` — 28 production `src/**/*.ts` files written/re-authored via real headless Tirion sessions in isolated worktrees (6,501 insertions/deletions across 8,488 → 9,833 lines), validated 77/77 after the closed-PR fix; initial prototype/tests/docs used OpenCode |
+| Latest code/evidence CI / SonarQube main gate | Source commit `704af8f`: CI run `50992815611` success; SonarQube `main` gate **OK**, analysis `de6ffe38-c72d-4b92-9354-f723ab262c1a`, revision `704af8f`; final docs/evidence HEAD re-verified in progress log |
 | Target branch correction | Target repository default branch is `master` (not `main`); target SonarQube `master` gate `OK` |
-| Other AI coding assistance | OpenCode coding-agent harness for initial prototype, 73-test suite, docs/demo, rewrite-session orchestration, and verification; session model label `DeepSeek V4.1 Flash 1214 Free` (earlier labels not claimed where unrecorded) |
+| Other AI coding assistance | OpenCode coding-agent harness for initial prototype, 77-test suite, docs/demo, rewrite-session orchestration, closed-PR publisher fix, and verification; session model label `DeepSeek V4.1 Flash 1214 Free` (earlier labels not claimed where unrecorded) |
 | Actual Tirion served model | `qwen/qwen4-35b-a3b` (NVIDIA provider profile, `openai_compatible`) |
 
 ## Tirion feedback
@@ -63,10 +63,12 @@ YouTube/Loom video upload, social posts, and the human form submission remain.
   - `sess_4b090e7962299d90` (supplementary v5): the same one-line rule fix at
     another `javascript:S7773` site, leading to draft PR #3.
   - `sess_0808df2b1acf5450` (clean v6): one-line change at
-    `test/morgan.js:1053` (`parseFloat(line)` → `Number.parseFloat(line)`),
-    completed with exit code 0, 17 model steps, 223,463 input tokens, 5,924
-    output tokens, and 3,367 reasoning tokens; pinned checks and exact-head
-    SonarQube verification then produced draft PR #4.
+    `test/morgan.js:1122` (`parseFloat(line)` → `Number.parseFloat(line)`),
+    completed with exit code 0, 5 model steps, 59,978 input tokens, 1,304
+    output tokens, and 508 reasoning tokens; pinned checks and exact-head
+    SonarQube verification then produced draft PR #6. Earlier clean v6
+    session `sess_0808df2b1acf5450` produced PR #4 at `test/morgan.js:1053`
+    with 17 model steps and 223,463 input tokens.
 - Usage data was machine-readable. Pricing was explicitly unattributed/
   unavailable rather than guessed, so the report correctly leaves cost unknown
   instead of fabricating a dollar figure.
@@ -82,7 +84,8 @@ YouTube/Loom video upload, social posts, and the human form submission remain.
   create/edit events, successful `tsc` checks, and `npm run check` at 71/73
   before OpenCode fixed two integration defects (payload field extraction in
   the shared model; unsafe-URL handling/test ordering). Post-fix validation
-  passed 73/73 and Markdown output remained byte-identical. Evidence:
+  passed 73/73 at the time (the suite is now 77/77 after four closed-PR
+  publisher regression tests) and Markdown output remained byte-identical. Evidence:
   `docs/evidence/dashboard-tirion-session.json`.
 
 ### Exact friction and failures
@@ -145,12 +148,13 @@ YouTube/Loom video upload, social posts, and the human form submission remain.
   `tirion --prompt - --cd <fresh-worktree> --format result-json --result-file
   <external-state>/result.json --prompt-permission-mode fail-on-ask --timeout
   600 --max-model-requests 20 --no-subagents`
-- Clean-run receipt: `docs/evidence/pr4-tirion-result.json`,
-  `docs/evidence/pr4-verification.json`, `docs/evidence/pr4-candidate.patch`,
-  and `docs/evidence/v6-run-verification.json`.
-- Candidate SHA for clean v6: `fe2f32608f8868d57d6071f311f2a92f865cfcf6`.
-- Draft PR: https://github.com/Puneethnitc/nightshift-target-morgan/pull/4
-- Run log: `runs/night-20261221-sixhour-v6/` (public-safe export only; raw
+- Clean-run receipt: `docs/evidence/pr6-tirion-result.json`,
+  `docs/evidence/pr6-verification.json`, `docs/evidence/pr6-candidate.patch`,
+  and `docs/evidence/v9-run-verification.json` (earlier v6/PR #4 evidence:
+  `pr4-*`, `v6-run-verification.json`).
+- Candidate SHA for clean v9: `f26256a35526f863afc07ccb64b0ca216163b887`.
+- Draft PR: https://github.com/Puneethnitc/nightshift-target-morgan/pull/6
+- Run log: `runs/night-20261222-sixhour-v9/` (public-safe export only; raw
   sessions stay external).
 
 ## Omega feedback
@@ -205,16 +209,15 @@ YouTube/Loom video upload, social posts, and the human form submission remain.
   survived a 7h45m GNOME auto-suspend and continued after resume; because the
   watch deadline is monotonic it still recorded 6h active runtime, but wall
   time was 13h45m. We do **not** claim v5 as an uninterrupted qualifying run.
-  For v6, GNOME idle suspend was disabled and the run completed naturally at
-  `2026-12-21T13:58:27.520Z`: 6 h 0 m 0.635 s continuous wall time,
-  21,600,003 ms monotonic, 24 scans, 0 failures, 359 heartbeats, 1 published
-  draft PR (#4), 17 `NEEDS_HUMAN`, 1 skipped by budget, and `verify ok: true`
-  with 447 ledger events. The host charger was briefly disconnected mid-run
-  and reconnected around `13:11Z` before battery exhaustion; no run process,
-  state, policy, target, or timing was touched, and the run remained
-  continuous. One scan immediately after resume in v5 failed with `fetch
-  failed` before networking returned; later scans succeeded, while v6 had zero
-  scan failures.
+  For v9, GNOME idle suspend was disabled and the run completed naturally at
+  `2026-12-22T12:43:46.368Z`: 6 h 0 m 1.143 s continuous wall time,
+  21,600,005 ms monotonic, 24 scans attempted (19 completed, 5 failed on
+  SonarQube API timeouts / `fetch failed` and recovered on later scans), 359
+  heartbeats, 1 published draft PR (#6), 18 `NEEDS_HUMAN` (15 rule-not-allowed,
+  3 excluded because open drafts #2/#3/#4 cover those issues), and
+  `verify ok: true` with 446 ledger events. No prompt, code/policy change,
+  recovery, or process restart occurred. Earlier v6 also completed cleanly
+  (`2026-12-21T13:58:27.520Z`, 24 scans, 0 failures, 447 events, PR #4).
 - **No built-in general external-effect outbox:** correct reconciliation of a
   side effect performed just before a crash required project-level
   intent/marker/branch logic in the publisher. Omega's checkpoint recovery
@@ -245,17 +248,18 @@ YouTube/Loom video upload, social posts, and the human form submission remain.
   real `SIGKILL`): `scripts/demo-crash-recovery.mjs`.
 - Integration tests: `tests/integration/crash-recovery.test.ts`,
   `tests/integration/workflow.test.ts`, `tests/integration/github-publisher.test.ts`.
-- Clean run start metadata: `runs/night-20261221-sixhour-v6/events.jsonl`
+- Clean run start metadata: `runs/night-20261222-sixhour-v9/events.jsonl`
   (`watch.started` event) records Omega `1.5.0`, workflow `4.0.0`, clean
   worktree, target base SHA, policy digests, and sandbox limitation.
-- Target draft PR #4:
-  https://github.com/Puneethnitc/nightshift-target-morgan/pull/4
+- Target draft PR #6:
+  https://github.com/Puneethnitc/nightshift-target-morgan/pull/6
 
 ## Other tools and model disclosure
 
 - The **OpenCode** coding-agent harness was used to write the initial prototype
-  and the 73-test suite, orchestrate the rewrite worktrees/sessions, run final
-  validation, and produce docs/demo/submission materials. Recorded model
+  and test suite (now 77 tests), orchestrate the rewrite worktrees/sessions,
+  fix the closed-PR publisher bug, run final validation, and produce
+  docs/demo/submission materials. Recorded model
   labels include **DeepSeek V4.1 Flash 1214 Free**; not every earlier session
   recorded a model label, so unverified attribution is not claimed.
 - During the final preparation pass, all 28 production source files under
@@ -265,8 +269,8 @@ YouTube/Loom video upload, social posts, and the human form submission remain.
   on `nvidia/nemotron-3.5-lightning-30b-a3b`):
   **6,501 insertions/deletions across 8,488 → 9,833 lines**. Sanitized
   sessions/outcomes/diff stats are in `docs/evidence/tirion-reauthoring.json`.
-  The tests were not rewritten by Tirion (one fixture id was updated with
-  OpenCode for the fresh-run PR #4 exclusion config), and the pass is not
+  The tests were not rewritten by Tirion (fixture ids and four closed-PR
+  publisher regression tests were updated with OpenCode), and the pass is not
   claimed to have independently redesigned every line from scratch.
 - A real headless Tirion session (`sess_8d461670cc79a8e4`) also drafted the
   morning-dashboard feature and was stopped after looping on failures; OpenCode
@@ -290,28 +294,44 @@ YouTube/Loom video upload, social posts, and the human form submission remain.
   auto-suspend gap (13h45m wall time, 6h monotonic runtime), published draft
   PR #3, and is retained only as supplementary evidence; **not** claimed as
   the uninterrupted six-hour qualifying run.
-- **v6** (`night-20261221-sixhour-v6`) completed naturally at
-  `2026-12-21T13:58:27.520Z` after 6 h 0 m 0.635 s continuous wall time
-  (21,600,003 ms monotonic), with zero run interventions/restarts: 24 scans
-  completed, 0 scan failures, 359 heartbeats, 447 ledger events, 1 PUBLISHED
-  draft PR (#4), 17 `NEEDS_HUMAN` (15 rule-not-allowed, 2 already covered by
-  PRs #2/#3), and 1 `SKIPPED: NEW_PR_BUDGET_REACHED (1)`. `verify` passed
-  (`ok: true`, 3/3 artifacts); exported to `runs/night-20261221-sixhour-v6/`
-  and summarized in `docs/evidence/v6-run-verification.json`. The charger was
-  briefly disconnected mid-run and reconnected around `13:11Z`; no run state
-  or process was touched. This is the qualifying run.
+- **v6** (`night-20261221-sixhour-v6`) completed cleanly on source `f84b439`
+  (`2026-12-21T13:58:27.520Z`, 24 scans, 0 failures, 359 heartbeats, 447
+  ledger events, PR #4, 17 `NEEDS_HUMAN`, 1 skipped by budget, `verify ok`).
+  It is retained as an earlier valid qualifying run and fallback because the
+  final production source was re-authored afterwards in `e940e53`.
+- **v7** was stopped after 14 minutes; its real 14-minute attempt published
+  draft PR #5, which was later closed and its branch deleted before v9. It is
+  **not qualifying**.
+- **v8** (`night-20261222-sixhour-v8`) started on `e940e53` and failed fast
+  after ~5 minutes because the publisher treated closed PR #5 as a live
+  publication target
+  (`PublisherError: Pull request 5 is closed, not open`). Fixed in commit
+  `704af8f` (publisher matches only open PRs; four regression tests, 77/77
+  tests). v8 is **not qualifying** and was not exported.
+- **v9** (`night-20261222-sixhour-v9`) completed naturally at
+  `2026-12-22T12:43:46.368Z` after 6 h 0 m 1.143 s continuous wall time
+  (21,600,005 ms monotonic) on clean final production source `704af8f`:
+  24 scans (19 completed, 5 transient SonarQube failures that recovered),
+  359 heartbeats, 446 ledger events, 1 PUBLISHED draft PR (#6), 18
+  `NEEDS_HUMAN` (15 rule-not-allowed, 3 excluded as already covered by open
+  drafts #2/#3/#4), `verify ok: true` (3/3 artifacts), head
+  `f3f03093bee3410bc36d2d40b4951a469f294188d21d1757b4f1e2ac42f54535`.
+  This is the qualifying run. Exported to
+  `runs/night-20261222-sixhour-v9/` and summarized in
+  `docs/evidence/v9-run-verification.json`.
 - **Accidental local watch run:** `night-20261221T154657-ebfc` was started
-  locally around 15:46Z and immediately SIGTERM'd; local state was removed, no
-  target PR/branch or external side effect was created, and target PRs remained
-  #1–#4. It is not qualifying evidence.
+  locally around 15:46Z on Dec 21 and immediately SIGTERM'd; local state was
+  removed, no target PR/branch or external side effect was created. It is not
+  qualifying evidence.
 - Earlier draft PR #1 came from the manual headless-repair integration spike.
-  PRs #1–#4 are all drafts and unmerged; a human decides what to do with them.
+  PRs #1–#4 and #6 are drafts and unmerged; PR #5 is closed historical
+  evidence. A human decides what to do with them.
 
 ## Human-only remaining steps
 
 1. Open the hackathon feedback form and paste the relevant Tirion and Omega
    sections above; submit it and save confirmation.
-2. Publish the final video (`docs/demo/nightshift-proof-demo.mp4`, 179.4 s) to
+2. Publish the final video (`docs/demo/nightshift-proof-demo.mp4`, 179.4 s; shows earlier v6 run/PR #4 and is disclosed as such) to
    **YouTube or Loom** (public or unlisted) and copy the URL into the Demo
    video field.
 3. Post the truthful X and LinkedIn updates from `docs/SOCIAL_POSTS.md` with

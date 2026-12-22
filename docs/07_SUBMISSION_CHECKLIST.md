@@ -20,7 +20,7 @@ fields and exact human steps.
 
 - [x] Public GitHub repository with Apache-2.0 or another valid open-source license.
 - [x] README explains the chore, architecture, Tirion/Omega roles, setup, run, resume, verification, limitations, results, and evidence.
-- [x] Real orchestrator source and meaningful tests—not a nearly empty repo (`npm run check` passes 73/73).
+- [x] Real orchestrator source and meaningful tests—not a nearly empty repo (`npm run check` passes 77/77).
 - [x] No secrets in files or Git history; curated run secret-pattern scan clean; `.env` ignored.
 - [x] `.env.example` contains placeholders only.
 - [x] Runtime worktrees, raw sessions, caches, and credentials ignored.
@@ -29,8 +29,8 @@ fields and exact human steps.
 
 ## Tirion
 
-- [x] Tirion was the primary implementation tool for the final production source. **Honest disclosure:** during the final preparation pass, all 28 production source files under `src/**/*.ts` were re-authored/refactored with real headless Tirion CLI sessions in isolated worktrees (primary rewrite model `nvidia/nemotron-3.5-super-vl-120b-a12b`, targeted syntax/lint continuations on `nvidia/nemotron-3.5-lightning-30b-a3b`; 6,501 insertions/deletions across 8,488 → 9,833 lines; evidence `docs/evidence/tirion-reauthoring.json`). Tirion also performed the real live target repairs (`sess_755bcdc071a34f09`, `sess_4b090e7962299d90`, `sess_0808df2b1acf5450`) and drafted the morning-dashboard feature in real headless session `sess_8d461670cc79a8e4`. The initial prototype, the 73-test suite, docs/demo, and orchestration of the rewrite sessions used OpenCode coding-agent sessions; the dashboard draft required two OpenCode integration fixes, and one test fixture id was updated by OpenCode for the v7 exclusion config. Do not claim every line was independently written from scratch or that tests were authored by Tirion.
-- [x] Actual headless Tirion performs target repairs in the project (v6 session `sess_0808df2b1acf5450`, exit 0, one-line patch, served model `qwen/qwen4-35b-a3b`).
+- [x] Tirion was the primary implementation tool for the final production source. **Honest disclosure:** during the final preparation pass, all 28 production source files under `src/**/*.ts` were re-authored/refactored with real headless Tirion CLI sessions in isolated worktrees (primary rewrite model `nvidia/nemotron-3.5-super-vl-120b-a12b`, targeted syntax/lint continuations on `nvidia/nemotron-3.5-lightning-30b-a3b`; 6,501 insertions/deletions across 8,488 → 9,833 lines; evidence `docs/evidence/tirion-reauthoring.json`). Tirion also performed the real live target repairs (`sess_755bcdc071a34f09`, `sess_4b090e7962299d90`, `sess_0808df2b1acf5450`, `sess_23e0302f241a077d`) and drafted the morning-dashboard feature in real headless session `sess_8d461670cc79a8e4`. The initial prototype, the test suite (now 77/77), docs/demo, and orchestration of the rewrite sessions used OpenCode coding-agent sessions; the dashboard draft required two OpenCode integration fixes, and test fixtures / four closed-PR publisher regression tests were updated by OpenCode. Do not claim every line was independently written from scratch or that tests were authored by Tirion.
+- [x] Actual headless Tirion performs target repairs in the project (v9 session `sess_23e0302f241a077d` and earlier v6 session `sess_0808df2b1acf5450`, exit 0, one-line patch, served model `qwen/qwen4-35b-a3b`).
 - [x] Actual headless Tirion also drafted the dashboard feature (session `sess_8d461670cc79a8e4`, model `qwen/qwen4-35b-a3b`, low reasoning effort; sanitized ordered patch timeline in `docs/evidence/dashboard-tirion-session.json`).
 - [x] Demo visibly identifies real Tirion sessions/results: target repair session/result and dashboard build timeline (`sess_8d461670cc79a8e4`) plus dashboard generation command.
 - [x] Worker permissions, timeout, model limits, and environment are documented (including `sandbox_degraded: true`, `fail-on-ask`, `--no-subagents`, request/time limits).
@@ -50,25 +50,25 @@ fields and exact human steps.
 ## SonarQube Cloud
 
 - [x] New SonarQube Cloud project linked in submission (`Puneethnitc_nightshift-proof`; target project `Puneethnitc_nightshift-target-morgan`).
-- [x] Event-assigned quality gate passes on orchestrator `main` (latest code/evidence commit `afd3bae`: CI run `50856708157` success, SonarQube `main` gate `OK`, analysis `3386eb18-7f15-487c-9a59-f91a42a313e3`; final docs/demo HEAD re-verified after push and recorded in progress log).
+- [x] Event-assigned quality gate passes on orchestrator `main` (source commit `704af8f`: CI run `50992815611` success, SonarQube `main` gate `OK`, analysis `de6ffe38-c72d-4b92-9354-f723ab262c1a`; final docs/evidence HEAD re-verified after push and recorded in progress log).
 - [x] Target branch naming verified: target default branch is `master` (not `main`); target SonarQube `master` gate `OK`. Do not claim target `main` gate evidence.
 - [x] Quality gate was not changed or weakened.
-- [x] Real issues are found and visibly fixed where applicable (PR #4 replaces `parseFloat` with `Number.parseFloat` at `test/morgan.js:1053`; base issue remains open until human merge).
-- [x] Candidate verification is tied to exact immutable head SHA and analysis ID (`fe2f32608f8868d57d6071f311f2a92f865cfcf6`, analysis `7347dad7-7af6-41d6-9685-a6efeb23f47c`).
+- [x] Real issues are found and visibly fixed where applicable (PR #6 replaces `parseFloat` with `Number.parseFloat` at `test/morgan.js:1122`; earlier PR #4 did the same at line 1053; base issues remain open until human merge).
+- [x] Candidate verification is tied to exact immutable head SHA and analysis ID (`f26256a35526f863afc07ccb64b0ca216163b887`, analysis `59e077d5-455b-451e-bee9-231db5e642ce`; earlier PR #4 `fe2f32608f8868d57d6071f311f2a92f865cfcf6`, analysis `7347dad7-7af6-41d6-9685-a6efeb23f47c`).
 - [x] SonarQube pending/unknown/stale results fail closed.
 - [x] CI configuration uses full Git history and correct owned-repo/PR analysis setup.
 
 ## Six-hour run
 
-- [x] One continuous, uninterrupted run of at least six hours during the hackathon (`night-20261221-sixhour-v6`, 6 h 0 m 0.635 s wall / 21,600,003 ms monotonic).
-- [x] Timestamped log saved and curated under `runs/night-20261221-sixhour-v6/` in the repo.
+- [x] One continuous, uninterrupted run of at least six hours during the hackathon (`night-20261222-sixhour-v9` on final production source `704af8f`, 6 h 0 m 1.143 s wall / 21,600,005 ms monotonic; earlier `night-20261221-sixhour-v6` retained as fallback).
+- [x] Timestamped log saved and curated under `runs/night-20261222-sixhour-v9/` in the repo (plus earlier `runs/night-20261221-sixhour-v6/`).
 - [x] Start/end, monotonic duration, versions, config/policy digests, and process identity recorded.
-- [x] Zero run interventions (no prompts, manual edits, policy changes, or restarts; brief host charger reconnection disclosed, no run state touched).
-- [x] Real scans, decisions, work, idle periods, failures, and recovery events visible (24 scans, 0 failures, 17 `NEEDS_HUMAN`, 1 skipped, 359 heartbeats).
+- [x] Zero run interventions (no prompts, manual edits, policy changes, recoveries, or restarts during v9).
+- [x] Real scans, decisions, work, idle periods, failures, and recovery events visible (v9: 24 scans attempted, 19 completed, 5 transient SonarQube failures that recovered, 18 `NEEDS_HUMAN`, 359 heartbeats).
 - [x] Heartbeats are not misrepresented as productive work.
-- [x] Summary counts match ledger and external records (1 published = PR #4; 19 work items; 447 ledger events; `verify ok: true`).
+- [x] Summary counts match ledger and external records (v9: 1 published = PR #6; 19 work items; 446 ledger events; `verify ok: true`).
 - [x] Any automated chaos injection was configured before the run and recovered automatically (crash harness is separate and labeled; v6 had no recoveries).
-- [x] No spliced runs, staged log entries, or repeatedly reopened issues used to fake activity; v4/v5 disclosed as non-qualifying.
+- [x] No spliced runs, staged log entries, or repeatedly reopened issues used to fake activity; v4/v5/v7/v8 disclosed as non-qualifying.
 
 ## Demo video
 
@@ -78,7 +78,7 @@ fields and exact human steps.
 - [x] Shows a real pull-the-plug test with abrupt process termination (clearly labeled test harness, real SIGKILL).
 - [x] Shows resume/reconciliation and no duplicate PR (one PR before, same PR after).
 - [x] Shows real tests/policy/SonarQube evidence bound to candidate SHA.
-- [x] Shows six-hour morning report, including failures/human follow-ups and `verify` output, plus hosted evidence-only HTML dashboard generated from v6.
+- [x] Shows six-hour morning report, including failures/human follow-ups and `verify` output, plus hosted evidence-only HTML dashboard (currently generated from v9; the video itself shows the earlier v6 run and is disclosed as such).
 - [x] Audio clear, text readable, captions helpful, no secrets/notifications/private windows visible (QC frames and decode check done; accidental browser frame discarded and re-recorded from terminal).
 - [ ] Exported video watched end-to-end by a human after any upload.
 
@@ -87,8 +87,8 @@ fields and exact human steps.
 - [x] “Needs you” section appears first.
 - [x] Verified PRs link to issues, SHAs, checks, analyses, and evidence.
 - [x] Failed/refused/quarantined items and limitations included.
-- [x] Report generated from structured evidence, not unsupported LLM prose; regenerates identically (Markdown byte-identical, SHA-256 `abdaa22384d483bbe381e51012bfa6a8c53da47a48b129889f0d59f5b82bf371`).
-- [x] Self-contained HTML morning dashboard generated from the same shared report model (`dashboard` CLI; 13,639 bytes, SHA-256 `57c951ed6a59249194ee86a28660b1791bf04611c1caa2a5d6576cea1b01616c`), hosted at https://dontuknow.me/nightshift-proof/ and included in demo.
+- [x] Report generated from structured evidence, not unsupported LLM prose; v9 report regenerates identically (Markdown SHA-256 `e07d0bcd0858d1ccd8d0a5d4c00e902eb3ece931456e27d811bd97e20befa97d`; earlier v6 report SHA-256 `abdaa22384d483bbe381e51012bfa6a8c53da47a48b129889f0d59f5b82bf371`).
+- [x] Self-contained HTML morning dashboard generated from the same shared report model (`dashboard` CLI; v9: 13,810 bytes, SHA-256 `f152891641abfd54b61374692e0d5ec828aab2d6a024e09c480a128d9366ae1a`), hosted at https://dontuknow.me/nightshift-proof/.
 - [x] Ledger/artifact verification result included with accurate scope (`verify ok`, 3/3 artifacts; tamper-evident not signed).
 - [ ] Omega repository starred before submissions close for HomeView draw (human optional).
 
@@ -114,9 +114,9 @@ fields and exact human steps.
 
 - [ ] All external links work in a logged-out/private browser (human spot-check recommended; agent checked public GitHub/SonarQube endpoints).
 - [x] Public artifacts redacted and bounded (curated run only; secret-pattern scan clean; no raw sessions).
-- [x] Every report success independently spot-checked against GitHub/SonarQube (PR #4 draft/unmerged; exact-head gate `OK`; CI `SUCCESS`).
+- [x] Every report success independently spot-checked against GitHub/SonarQube (PR #6 draft/unmerged; exact-head gate `OK`; CI `SUCCESS`).
 - [x] No “100% safe,” “formally proven,” “exactly once,” or guaranteed-winning claims (use "effectively-once external effects via reconciliation").
-- [x] Tests and quality gate rerun after the final code/evidence commit (`npm run check` 73/73; CI `50856708157` success on `afd3bae`; SonarQube `main` gate OK, analysis `3386eb18-7f15-487c-9a59-f91a42a313e3`, revision `afd3bae`).
+- [x] Tests and quality gate rerun after the final code commit (`npm run check` 77/77; CI `50992815611` success on `704af8f`; SonarQube `main` gate OK, analysis `de6ffe38-c72d-4b92-9354-f723ab262c1a`, revision `704af8f`).
 - [x] Final `main` quality gate remains green after final docs/demo push (final HEAD verification recorded in progress log).
 - [x] Demo video is ≤180 s (179.400 s) and shows Tirion building the dashboard feature, agents at work, and the labeled pull-the-plug test.
 - [ ] Submission includes repo, SonarQube project, run log, ≤3-minute video hosted on YouTube/Loom, feedback form, optional hosted morning dashboard link, and social URLs.

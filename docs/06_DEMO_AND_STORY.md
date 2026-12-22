@@ -12,7 +12,7 @@ Short tagline: **Autonomous fixes with receipts. No executed evidence, no eligib
 - **Duration / format:** **179.400 s** (2:59.4, ≤180 s), 1920×1080, 30 fps,
   H.264 video + AAC stereo 48 kHz audio, 8,253,233 bytes (~7.9 MiB),
   SHA-256 `8b1b51a757b32f784f24bfeb530b48da940e85667b3d976277331c9aaf6dfd00`.
-- **Qualifying run shown:** `night-20261221-sixhour-v6`, completed naturally
+- **Run shown in video:** `night-20261221-sixhour-v6` (earlier clean run), completed naturally
   after 6 h 0 m 0.635 s wall / 21,600,003 ms monotonic with 24 scans, 0
   failures, 1 verified draft PR (#4), 17 `NEEDS_HUMAN`, 1 skipped, and
   `verify ok: true`.
@@ -53,7 +53,10 @@ Short tagline: **Autonomous fixes with receipts. No executed evidence, no eligib
 ## 3. Three-minute script
 
 The produced demo above follows the same arc with a tighter 179.4-second cut
-and real v6 evidence. The original planning script below is retained for
+and real v6 evidence (v6 remains a valid qualifying run on pre-re-authoring
+source; the fresh v9 six-hour run on final production source `704af8f`
+completed `2026-12-22T12:43:46.368Z` with PR #6 and is documented in
+`runs/night-20261222-sixhour-v9/` and the hosted dashboard). The original planning script below is retained for
 narrative reference; where it says "final run" or "recovery" without
 qualification, the produced video explicitly labels the recovery segment as a
 test harness and reports the actual v6 facts (PR #4, 24 scans, 0 failures,
@@ -174,11 +177,11 @@ The shared report model now renders both Markdown and one self-contained HTML
 file with no backend, JavaScript, or external assets:
 
 ```bash
-node dist/src/nightshift.js dashboard night-20261221-sixhour-v6 --out morning-dashboard.html
+node dist/src/nightshift.js dashboard night-20261222-sixhour-v9 --out morning-dashboard.html
 ```
 
 The hosted copy is https://dontuknow.me/nightshift-proof/ (generated from the
-curated v6 export only; repository copy `docs/demo/morning-dashboard.html`).
+curated v9 export only; repository copy `docs/demo/morning-dashboard.html`).
 Markdown output remains byte-identical (`abdaa22384d483bbe381e51012bfa6a8c53da47a48b129889f0d59f5b82bf371`).
 The feature was drafted in real headless Tirion session
 `sess_8d461670cc79a8e4`, then completed by OpenCode after two integration
@@ -195,7 +198,7 @@ Required tags:
 - LinkedIn: Sonar, Future AGI, WeMakeDevs
 
 **Ready-to-post drafts are in [`docs/SOCIAL_POSTS.md`](SOCIAL_POSTS.md).** They
-use only verified v6 facts: 6 h continuous run, 24 scans, 0 scan failures,
+use only verified v9 facts: 6 h continuous run on final source `704af8f`, 24 scans (19 completed, 5 transient SonarQube failures that recovered),
 one verified draft PR (#4) at candidate
 `fe2f32608f8868d57d6071f311f2a92f865cfcf6`, 17 human-review items, 1 skipped,
 and a labeled fake-GitHub crash-recovery harness. Posting requires the human

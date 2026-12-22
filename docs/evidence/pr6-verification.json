@@ -1,0 +1,182 @@
+{
+  "schema": "nightshift-proof/pr-verification-evidence-v1",
+  "phase": "production-run-v9-pr6",
+  "capturedAt": "2026-12-22T13:25:00Z",
+  "runId": "night-20261222-sixhour-v9",
+  "note": "PR #6 was published by the fresh six-hour run v9 on final production source 704af8f, while the watch was still in progress. v9 completed naturally at 2026-12-22T12:43:46.368Z (24 scans, 5 scan failures, 359 heartbeats, 1 published draft PR); see runs/night-20261222-sixhour-v9/ and docs/evidence/v9-run-verification.json.",
+  "pullRequest": {
+    "number": 6,
+    "url": "https://github.com/Puneethnitc/nightshift-target-morgan/pull/6",
+    "state": "OPEN",
+    "isDraft": true,
+    "merged": false,
+    "headRefName": "nightshift/aakj47ibvqd8cn3eg-th-38c189bb7a03-b568d717",
+    "headSha": "f26256a35526f863afc07ccb64b0ca216163b887",
+    "baseRefName": "master",
+    "baseSha": "38c189bb7a039f53f3dbad0c218d9d49a5c14772"
+  },
+  "workItem": {
+    "workItemId": "issue-bc12696652f815dd0605d688dd11334be1c9cbceef36b3803e7347d612266599",
+    "sourceIssueKey": "AaKJ47iBvqd8CN3Eg_tH",
+    "rule": "javascript:S7773",
+    "component": "test/morgan.js",
+    "line": 1122,
+    "policyDecision": "ALLOW",
+    "policyReasons": [
+      "MORGAN_S7773_VERSIONED_POLICY_MATCH"
+    ],
+    "status": "PUBLISHED"
+  },
+  "tirion": {
+    "sessionId": "sess_23e0302f241a077d",
+    "omegaSessionId": "subagent_session_e824aa54-e6e1-46ba-9f92-8ac42f9da06a",
+    "outcome": "completed",
+    "exitCode": 0,
+    "effectiveModel": "qwen/qwen4-35b-a3b",
+    "sandboxDegraded": true
+  },
+  "candidateSha": "f26256a35526f863afc07ccb64b0ca216163b887",
+  "checks": [
+    {
+      "id": "install",
+      "commandDisplay": "npm ci --ignore-scripts",
+      "argv": [
+        "npm",
+        "ci",
+        "--ignore-scripts"
+      ],
+      "candidateSha": "f26256a35526f863afc07ccb64b0ca216163b887",
+      "startedAt": "2026-12-22T06:45:20.813Z",
+      "finishedAt": "2026-12-22T06:45:24.919Z",
+      "exitCode": 0,
+      "status": "PASSED",
+      "freshWorktree": true,
+      "executor": "PROCESS",
+      "outputSha256": "2e37a1ce53e774f2b12bde01ab283d9dae94a1f7f85091acef61b2ffea8cfdee"
+    },
+    {
+      "id": "tests",
+      "commandDisplay": "npm test",
+      "argv": [
+        "npm",
+        "test"
+      ],
+      "candidateSha": "f26256a35526f863afc07ccb64b0ca216163b887",
+      "startedAt": "2026-12-22T06:45:24.930Z",
+      "finishedAt": "2026-12-22T06:45:27.761Z",
+      "exitCode": 0,
+      "status": "PASSED",
+      "freshWorktree": true,
+      "executor": "PROCESS",
+      "outputSha256": "8cfdde6c9ed78248667ffe077fd621495ca54968d4d1b4b496106f4a70024791"
+    },
+    {
+      "id": "lint",
+      "commandDisplay": "npm run lint",
+      "argv": [
+        "npm",
+        "run",
+        "lint"
+      ],
+      "candidateSha": "f26256a35526f863afc07ccb64b0ca216163b887",
+      "startedAt": "2026-12-22T06:45:27.773Z",
+      "finishedAt": "2026-12-22T06:45:29.310Z",
+      "exitCode": 0,
+      "status": "PASSED",
+      "freshWorktree": true,
+      "executor": "PROCESS",
+      "outputSha256": "1116d1db1a3f2a9f1a8920b502b3dc9be560022b748c583a5b76ca9381bb3118"
+    }
+  ],
+  "sonarqube": {
+    "analysisId": "59e077d5-455b-451e-bee9-231db5e642ce",
+    "analyzedSha": "f26256a35526f863afc07ccb64b0ca216163b887",
+    "qualityGate": "OK",
+    "targetIssuePatched": true,
+    "projectUrl": "https://sonarcloud.io/dashboard?id=Puneethnitc_nightshift-target-morgan&pullRequest=6"
+  },
+  "publication": {
+    "kind": "draft_pull_request",
+    "url": "https://github.com/Puneethnitc/nightshift-target-morgan/pull/6",
+    "draft": true,
+    "receiptKind": "REAL",
+    "publishedAt": "2026-12-22T06:46:27.138Z"
+  },
+  "limitations": [
+    "Passing checks and SonarQube analysis are evidence, not proof of program correctness.",
+    "The source SonarQube issue remains open on master until a human reviews and merges the draft PR.",
+    "The Tirion worker runs with sandbox_degraded=true on this host because unprivileged user namespaces restrict local egress isolation."
+  ],
+  "diff": {
+    "changedFiles": 1,
+    "additions": 1,
+    "deletions": 1,
+    "patchFile": "docs/evidence/pr6-candidate.patch",
+    "policyLimits": {
+      "maxChangedFiles": 1,
+      "maxChangedLines": 2
+    }
+  },
+  "targetChecks": [
+    {
+      "name": "CodeQL",
+      "status": "completed",
+      "conclusion": "success",
+      "detailsUrl": "https://github.com/Puneethnitc/nightshift-target-morgan/runs/157429260138"
+    },
+    {
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "success",
+      "detailsUrl": "https://github.com/Puneethnitc/nightshift-target-morgan/actions/runs/50993321986/job/157428782801"
+    },
+    {
+      "name": "Analyze (javascript)",
+      "status": "completed",
+      "conclusion": "success",
+      "detailsUrl": "https://github.com/Puneethnitc/nightshift-target-morgan/actions/runs/50993322077/job/157428782533"
+    }
+  ],
+  "openPullRequestsOnTarget": [
+    {
+      "headRefOid": "f26256a35526f863afc07ccb64b0ca216163b887",
+      "isDraft": true,
+      "mergedAt": null,
+      "number": 6,
+      "state": "OPEN",
+      "url": "https://github.com/Puneethnitc/nightshift-target-morgan/pull/6"
+    },
+    {
+      "headRefOid": "fe2f32608f8868d57d6071f311f2a92f865cfcf6",
+      "isDraft": true,
+      "mergedAt": null,
+      "number": 4,
+      "state": "OPEN",
+      "url": "https://github.com/Puneethnitc/nightshift-target-morgan/pull/4"
+    },
+    {
+      "headRefOid": "6f7ce03aef194fe01d69cd92d72d35b185585c16",
+      "isDraft": true,
+      "mergedAt": null,
+      "number": 3,
+      "state": "OPEN",
+      "url": "https://github.com/Puneethnitc/nightshift-target-morgan/pull/3"
+    },
+    {
+      "headRefOid": "678957bbd40d08c7399994136e774f5a3d41df4e",
+      "isDraft": true,
+      "mergedAt": null,
+      "number": 2,
+      "state": "OPEN",
+      "url": "https://github.com/Puneethnitc/nightshift-target-morgan/pull/2"
+    },
+    {
+      "headRefOid": "7daa3ecac6cae5bd1666264a688ae1068bab87c7",
+      "isDraft": true,
+      "mergedAt": null,
+      "number": 1,
+      "state": "OPEN",
+      "url": "https://github.com/Puneethnitc/nightshift-target-morgan/pull/1"
+    }
+  ]
+}

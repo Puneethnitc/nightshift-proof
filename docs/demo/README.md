@@ -6,13 +6,14 @@
 - **Video:** 1920×1080, 30 fps, H.264, yuv420p
 - **Audio:** AAC stereo, 48 kHz; synthetic gTTS narration, mean ≈ -22.7 dB, max ≈ -5.1 dB
 - **Size:** 8,253,233 bytes (~7.9 MiB)
-- **Qualifying run shown:** `night-20261221-sixhour-v6`
+- **Run shown:** `night-20261221-sixhour-v6` (earlier clean qualifying run; the fresh v9 run on final production source `704af8f` completed `2026-12-22T12:43:46.368Z` with 24 scans attempted / 19 completed / 5 transient SonarQube failures recovered, 359 heartbeats, 446 ledger events, 1 verified draft PR #6)
   (`2026-12-21T07:58:26.885Z` → `2026-12-21T13:58:27.520Z`; 24 scans,
   0 failures, 359 heartbeats, 447 ledger events, 1 verified draft PR #4,
   17 `NEEDS_HUMAN`, 1 skipped, `verify ok: true`).
 - **Hosted morning dashboard:** https://dontuknow.me/nightshift-proof/
-  (self-contained HTML generated from the curated v6 export; repo copies at
-  `docs/demo/morning-dashboard.html` and `docs/index.html`).
+  (self-contained HTML generated from the curated v9 export; repo copies at
+  `docs/demo/morning-dashboard.html` and `docs/index.html`). The video's
+dashboard segment shows the earlier v6 generated HTML.
 
 ## Segment map
 
@@ -47,4 +48,4 @@ Segment durations below are effective durations in the final 30 fps cut
   notifications are shown.
 - Earlier runs v4/v5 are non-qualifying and are not presented as the
   six-hour qualifying run.
-- No autonomous merge; PRs #1–#4 remain open drafts and unmerged.
+- No autonomous merge; PRs #1–#4 and #6 remain open drafts and unmerged; PR #5 was the stopped v7 attempt and is closed.

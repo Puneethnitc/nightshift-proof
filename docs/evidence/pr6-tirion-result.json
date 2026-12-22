@@ -1,0 +1,32 @@
+{
+  "schema": "nightshift-proof/pr6-tirion-evidence-v1",
+  "note": "Curated subset of the real headless Tirion result-json for the PR #6 repair in clean run v9; raw worker transcripts are not committed.",
+  "sessionId": "sess_23e0302f241a077d",
+  "omegaSessionId": "subagent_session_e824aa54-e6e1-46ba-9f92-8ac42f9da06a",
+  "outcome": {
+    "status": "completed"
+  },
+  "exitCode": 0,
+  "exitClassification": "success",
+  "stopReason": "end_turn",
+  "configuredModel": "qwen/qwen4-35b-a3b",
+  "effectiveModel": "qwen/qwen4-35b-a3b",
+  "provider": "openai_compatible",
+  "providerProfile": "nvidia",
+  "modelSteps": 5,
+  "sandboxDegraded": true,
+  "approvalBypass": false,
+  "effectiveRestrictions": {
+    "max_model_requests": 20,
+    "no_subagents": true
+  },
+  "usage": {
+    "inputTokens": 59978,
+    "outputTokens": 1304,
+    "reasoningOutputTokens": 508,
+    "cachedInputTokens": 42240,
+    "estimatedUsdMicros": null,
+    "pricingCoverageUnknown": true,
+    "providerRequestAttempts": 5
+  }
+}
