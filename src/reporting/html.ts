@@ -108,6 +108,217 @@ function timestampMs(value: unknown): number | undefined {
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
+function shortSha(value: unknown): string {
+  const normalized = text(value);
+  return normalized.length > 16 ? `${normalized.slice(0, 12)}…` : normalized;
+}
+
+function passedChecks(item: ReportItem): { passed: number; total: number } {
+  return {
+    passed: item.checks.filter(
+      (check) => check.status === "PASSED" && check.exitCode === 0,
+    ).length,
+    total: item.checks.length,
+  };
+}
+
+function exactHeadMatch(item: ReportItem): boolean {
+  return Boolean(
+    item.candidateSha &&
+    item.sonarAnalyzedSha &&
+    item.candidateSha === item.sonarAnalyzedSha,
+  );
+}
+
+function recordOf(value: unknown): Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function targetRepository(model: ReportModel): string | undefined {
+  const metadata = recordOf(model.started?.payload.metadata);
+  const target = recordOf(metadata.target);
+  return typeof target.repository === "string" && target.repository
+    ? target.repository
+    : undefined;
+}
+
+function elapsedMs(model: ReportModel): number | undefined {
+  const completion = recordOf(model.completed?.payload);
+  for (const key of ["wallElapsedMs", "monotonicElapsedMs"]) {
+    const value = Number(completion[key]);
+    if (Number.isFinite(value) && value >= 0) return value;
+  }
+  const started = Date.parse(model.run.startedAt);
+  const ended = model.run.endedAt ? Date.parse(model.run.endedAt) : NaN;
+  if (Number.isFinite(started) && Number.isFinite(ended) && ended >= started) {
+    return ended - started;
+  }
+  return undefined;
+}
+
+function checksSummary(item: ReportItem): { label: string; tone: Tone } {
+  const { passed, total } = passedChecks(item);
+  if (total === 0) return { label: "no checks recorded", tone: "warn" };
+  return {
+    label: `${passed}/${total} executed checks passed`,
+    tone: passed === total ? "ok" : "warn",
+  };
+}
+
+function lowerFirst(value: string): string {
+  return value ? `${value[0]!.toLowerCase()}${value.slice(1)}` : value;
+}
+
+function briefText(model: ReportModel): string {
+  const started = model.started
+    ? text(model.started.payload.startedAt)
+    : text(model.run.startedAt);
+  const ended = model.completed
+    ? text(completedPayload(model.completed).endedAt)
+    : text(model.run.endedAt ?? "still running");
+  const duration = elapsedMs(model);
+  const repository = targetRepository(model);
+  const sentences: string[] = [
+    `NightShift watched ${repository ?? "the target repository"} from ${started} to ${ended}${
+      duration !== undefined ? ` (${formatDuration(duration)})` : ""
+    }.`,
+  ];
+  const primary = model.verified[0];
+  if (primary) {
+    const [identifier, item] = primary;
+    const pr = item.publicationId
+      ? `draft PR #${item.publicationId}`
+      : "a verified draft PR";
+    const countPrefix =
+      model.verified.length > 1
+        ? `${model.verified.length} verified draft PRs, including `
+        : "";
+    const subject = item.issueKey ?? identifier;
+    const location = [item.rule, item.component]
+      .filter((value): value is string => Boolean(value))
+      .join(" in ");
+    const checks =
+      item.checks.length > 0 ? ` with ${checksSummary(item).label}` : "";
+    const sonar =
+      item.sonarQualityGate !== undefined
+        ? ` and an exact-head SonarQube gate ${text(item.sonarQualityGate)}`
+        : "";
+    const issue = location ? `${subject} (${location})` : subject;
+    sentences.push(
+      `It opened ${countPrefix}${pr} for ${issue}${checks}${sonar}.`,
+    );
+  } else {
+    sentences.push("No verified draft PR was opened.");
+  }
+  if (model.attention.length > 0) {
+    const breakdown = attentionGroups(model.attention)
+      .map(
+        ([category, grouped]) =>
+          `${grouped.length} ${lowerFirst(categoryCopy(category).title)}`,
+      )
+      .join(", ");
+    sentences.push(
+      `${model.attention.length} ${
+        primary ? "other " : ""
+      }${plural(model.attention.length, "item")} stayed for human review (${breakdown}).`,
+    );
+  }
+  sentences.push(
+    model.recoveries.length > 0
+      ? `${model.recoveries.length} ${plural(
+          model.recoveries.length,
+          "recovery",
+          "recoveries",
+        )} recorded.`
+      : "No crash recoveries were recorded.",
+  );
+  sentences.push("Draft only: no autonomous merge was attempted.");
+  return sentences.join(" ");
+}
+
+interface ScanMark {
+  scan: string;
+  status: "completed" | "failed";
+  timestamp: string;
+  message: string;
+}
+
+function scanMarks(model: ReportModel): ScanMark[] {
+  const marks = [
+    ...model.scansCompleted.map((event) => ({
+      event,
+      status: "completed" as const,
+    })),
+    ...model.scansFailed.map((event) => ({ event, status: "failed" as const })),
+  ];
+  marks.sort(
+    (a, b) =>
+      (timestampMs(a.event.timestamp) ?? 0) -
+        (timestampMs(b.event.timestamp) ?? 0) ||
+      a.event.sequence - b.event.sequence,
+  );
+  return marks.map(({ event, status }) => ({
+    scan: text(recordOf(event.payload).scan ?? event.sequence),
+    status,
+    timestamp: text(event.timestamp),
+    message: text(event.message),
+  }));
+}
+
+function scanStrip(model: ReportModel): string {
+  const marks = scanMarks(model);
+  if (marks.length === 0) return note("No scans recorded for this run.");
+  const scheduled = Number(recordOf(model.completed?.payload).scans);
+  const scope =
+    Number.isFinite(scheduled) && scheduled > marks.length
+      ? `${marks.length} recorded of ${scheduled} scheduled`
+      : `${marks.length} recorded`;
+  const items = marks
+    .map((mark) => {
+      const tone = mark.status === "completed" ? "ok" : "warn";
+      const label = `Scan ${mark.scan} ${mark.status}`;
+      return `<li class="scan ${tone}" title="${escapeMarkup(
+        `${label} · ${mark.timestamp} · ${mark.message}`,
+      )}"><span class="sr-only">${escapeMarkup(label)}</span></li>`;
+    })
+    .join("");
+  return `<p class="note">Scans: ${escapeMarkup(scope)} — ${
+    model.scansCompleted.length
+  } completed, ${
+    model.scansFailed.length
+  } failed. Each block is one recorded scan in chronological order.</p><ol class="scan-strip" aria-label="Recorded scan activity">${items}</ol><div class="legend"><span class="legend-item"><i class="scan-dot ok"></i>completed</span><span class="legend-item"><i class="scan-dot warn"></i>failed</span></div>`;
+}
+
+interface GroupCopy {
+  title: string;
+  detail: string;
+}
+
+function categoryCopy(category: string): GroupCopy {
+  switch (category) {
+    case "RULE_NOT_ALLOWED":
+      return {
+        title: "Left untouched by policy",
+        detail:
+          "These findings use rules outside the allowed policy. No repair was attempted and no draft PR was opened.",
+      };
+    case "EXCLUDED_ALREADY_PUBLISHED":
+      return {
+        title: "Already covered by existing draft PRs",
+        detail:
+          "An existing open draft PR already covers these findings, so no duplicate draft PR was created.",
+      };
+    default:
+      return {
+        title: category,
+        detail:
+          "Recorded for human review. No verified draft PR was created for these items.",
+      };
+  }
+}
+
 function card(
   label: string,
   value: string | number,
@@ -170,10 +381,12 @@ function attentionSummary(entries: readonly Entry[]): string {
   )
     .map(
       ([category, count]) =>
-        `<span class="chip">${cell(category)} · ${count}</span>`,
+        `<span class="chip">${escapeMarkup(
+          categoryCopy(category).title,
+        )} · ${count}</span>`,
     )
     .join("");
-  return `<div class="summary-chips">${statusChips}${reasonChips}</div><p class="note">Left for human review. No verified draft PR was recorded for these items.</p>`;
+  return `<div class="summary-chips">${statusChips}${reasonChips}</div><p class="note">Left for human review. No verified draft PR was opened for these items.</p>`;
 }
 
 function attentionTable(entries: readonly Entry[]): string {
@@ -220,14 +433,18 @@ function attentionTable(entries: readonly Entry[]): string {
 function attentionBody(entries: readonly Entry[]): string {
   if (entries.length === 0) return note("No items need your attention.");
   return `${attentionSummary(entries)}${attentionGroups(entries)
-    .map(
-      ([category, grouped]) =>
-        `<div class="attention-group"><h3><code>${cell(
-          category,
-        )}</code><span class="counter">${grouped.length}</span></h3>${attentionTable(
-          grouped,
-        )}</div>`,
-    )
+    .map(([category, grouped]) => {
+      const copy = categoryCopy(category);
+      const rawCode =
+        copy.title === category
+          ? ""
+          : `<code class="group-code">${cell(category)}</code>`;
+      return `<div class="attention-group"><h3><span>${escapeMarkup(
+        copy.title,
+      )}</span><span class="counter">${grouped.length}</span>${rawCode}</h3><p class="group-desc">${escapeMarkup(
+        copy.detail,
+      )}</p>${attentionTable(grouped)}</div>`;
+    })
     .join("")}`;
 }
 
@@ -238,8 +455,8 @@ function checkRow(check: CheckView): string {
     passed ? "ok" : "warn",
   )}</td><td>${escapeMarkup(
     String(check.exitCode),
-  )}</td><td>${check.freshWorktree ? "yes" : "no"}</td><td><code>${cell(
-    check.candidateSha,
+  )}</td><td>${check.freshWorktree ? "yes" : "no"}</td><td><code>${escapeMarkup(
+    shortSha(check.candidateSha),
   )}</code></td></tr>`;
 }
 
@@ -258,11 +475,7 @@ function sonarEvidence(item: ReportItem): string {
   }
   const gateTone: Tone = item.sonarQualityGate === "OK" ? "ok" : "warn";
   const targetVerified = item.sonarTargetIssuePatched === true;
-  const shaMatches = Boolean(
-    item.candidateSha &&
-    item.sonarAnalyzedSha &&
-    item.candidateSha === item.sonarAnalyzedSha,
-  );
+  const shaMatches = exactHeadMatch(item);
   const shaPill =
     item.candidateSha && item.sonarAnalyzedSha
       ? pill(
@@ -270,23 +483,60 @@ function sonarEvidence(item: ReportItem): string {
           shaMatches ? "ok" : "danger",
         )
       : "";
-  const project = item.sonarProjectUrl
-    ? `<p class="note">SonarQube project: ${anchor(item.sonarProjectUrl)}</p>`
-    : "";
   return `<div class="chain"><div class="chain-step"><span class="meta-label">SonarQube gate</span>${pill(
     text(item.sonarQualityGate),
     gateTone,
   )}</div><div class="chain-step"><span class="meta-label">Analysis</span><code>${cell(
     item.sonarAnalysisId,
-  )}</code></div><div class="chain-step"><span class="meta-label">Analyzed SHA</span><code>${cell(
-    item.sonarAnalyzedSha,
+  )}</code></div><div class="chain-step"><span class="meta-label">Analyzed SHA</span><code>${escapeMarkup(
+    shortSha(item.sonarAnalyzedSha),
   )}</code>${shaPill}</div><div class="chain-step"><span class="meta-label">Target issue patch verified</span>${pill(
     String(targetVerified),
     targetVerified ? "ok" : "warn",
-  )}</div></div>${project}`;
+  )}</div></div>`;
 }
 
-function verifiedEntry([identifier, item]: Entry): string {
+function reviewLinks(item: ReportItem, includeSource = true): string {
+  const links: string[] = [];
+  const prUrl = trustedUrl(item.url);
+  if (prUrl) {
+    const filesUrl = `${prUrl.replace(/\/+$/, "")}/files`;
+    links.push(`<a href="${escapeMarkup(filesUrl)}">PR files changed</a>`);
+  }
+  if (trustedUrl(item.sonarProjectUrl)) {
+    links.push(anchor(item.sonarProjectUrl, "SonarQube PR analysis"));
+  }
+  if (includeSource && trustedUrl(item.issueUrl)) {
+    links.push(anchor(item.issueUrl, "Source issue"));
+  }
+  return links.length > 0
+    ? `<div class="review-links">${links.join("")}</div>`
+    : "";
+}
+
+function evidenceDetails([identifier, item]: Entry): string {
+  const rows: Array<[string, string]> = [];
+  if (item.candidateSha) rows.push(["Candidate SHA", item.candidateSha]);
+  if (item.sonarAnalyzedSha) {
+    rows.push(["SonarQube analyzed SHA", item.sonarAnalyzedSha]);
+  }
+  if (item.sonarAnalysisId) {
+    rows.push(["SonarQube analysis", item.sonarAnalysisId]);
+  }
+  rows.push(["Work item", identifier]);
+  const entries = rows
+    .map(
+      ([label, value]) =>
+        `<div><dt>${escapeMarkup(label)}</dt><dd><code>${escapeMarkup(
+          value,
+        )}</code></dd></div>`,
+    )
+    .join("");
+  return `<details class="evidence-details"><summary>Exact-head evidence details</summary><dl class="evidence-dl">${entries}</dl></details>`;
+}
+
+function verifiedEntry(entry: Entry): string {
+  const [identifier, item] = entry;
   const prNumber = item.publicationId
     ? ` #${escapeMarkup(item.publicationId)}`
     : "";
@@ -299,21 +549,25 @@ function verifiedEntry([identifier, item]: Entry): string {
         item.url ? "UNSAFE URL" : "NOT RECORDED"
       }</span>`;
   return `<li class="item verified-card"><div class="item-head"><div><p class="eyebrow">Verified open draft PR${prNumber}</p><h3><code>${cell(
-    identifier,
+    item.issueKey ?? identifier,
   )}</code></h3></div>${badge(
     "draft — human review required, unmerged",
-  )}</div><div class="action-row">${action}</div><div class="meta-grid"><div class="meta"><span class="meta-label">Source issue</span>${anchor(
+  )}</div><div class="action-row">${action}</div>${reviewLinks(
+    item,
+  )}<div class="meta-grid"><div class="meta"><span class="meta-label">Source issue</span>${anchor(
     item.issueUrl,
     item.issueKey ?? "issue",
   )}</div><div class="meta"><span class="meta-label">Rule</span><code>${cell(
     item.rule ?? "UNKNOWN",
   )}</code></div><div class="meta"><span class="meta-label">Component</span><code>${cell(
     item.component ?? "UNKNOWN",
-  )}</code></div><div class="meta"><span class="meta-label">Candidate SHA</span><code>${cell(
-    item.candidateSha ?? "UNKNOWN",
+  )}</code></div><div class="meta"><span class="meta-label">Candidate SHA</span><code>${escapeMarkup(
+    shortSha(item.candidateSha ?? "UNKNOWN"),
   )}</code></div></div><h4>Executed checks</h4>${checkTable(
     item.checks,
-  )}<h4>Exact-head SonarQube evidence</h4>${sonarEvidence(item)}</li>`;
+  )}<h4>Exact-head SonarQube evidence</h4>${sonarEvidence(
+    item,
+  )}${evidenceDetails(entry)}</li>`;
 }
 
 function verifiedBody(entries: readonly Entry[]): string {
@@ -397,18 +651,73 @@ function integrityBlock(events: readonly LedgerEvent[]): string {
   )}</code></li><li>Local hash linking is tamper evidence, not a signature or proof of correctness.</li><li>Reproduce with <code>npm run check</code> in the orchestrator and the recorded pinned verification commands in a clean worktree at the candidate SHA.</li></ul>`;
 }
 
-function summarySentence(model: ReportModel): string {
-  return `${model.verified.length} verified open draft ${plural(
-    model.verified.length,
-    "PR",
-  )} · ${model.attention.length} ${plural(
-    model.attention.length,
-    "item",
-  )} needing human attention · ${model.recoveries.length} ${plural(
-    model.recoveries.length,
-    "recovery",
-    "recoveries",
-  )} recorded.`;
+function heroProof(model: ReportModel, events: readonly LedgerEvent[]): string {
+  const primary = model.verified[0];
+  const actionParts: string[] = [];
+  const facts: string[] = [];
+  if (primary) {
+    const [, item] = primary;
+    const prNumber = item.publicationId
+      ? ` #${escapeMarkup(item.publicationId)}`
+      : "";
+    const prUrl = trustedUrl(item.url);
+    if (prUrl) {
+      actionParts.push(
+        `<a class="button" href="${escapeMarkup(
+          prUrl,
+        )}">Open draft PR${prNumber} on GitHub</a>`,
+      );
+      actionParts.push(reviewLinks(item, false));
+    } else {
+      actionParts.push(
+        `<span class="note">Draft PR: ${
+          item.url ? "UNSAFE URL" : "NOT RECORDED"
+        }</span>`,
+      );
+    }
+    facts.push(badge("open draft · unmerged"));
+    const checks = checksSummary(item);
+    facts.push(pill(checks.label, checks.tone));
+    if (item.sonarQualityGate !== undefined) {
+      facts.push(
+        pill(
+          `SonarQube gate ${text(item.sonarQualityGate)}`,
+          item.sonarQualityGate === "OK" ? "ok" : "warn",
+        ),
+      );
+    }
+    if (item.candidateSha && item.sonarAnalyzedSha) {
+      facts.push(
+        pill(
+          exactHeadMatch(item) ? "exact-head SHA match" : "SHA mismatch",
+          exactHeadMatch(item) ? "ok" : "danger",
+        ),
+      );
+    }
+    if (item.candidateSha) {
+      facts.push(
+        `<span class="proof-meta">candidate <code>${escapeMarkup(
+          shortSha(item.candidateSha),
+        )}</code></span>`,
+      );
+    }
+  }
+  const head = events.at(-1)?.eventHash ?? "EMPTY";
+  facts.push(pill("ledger verified", "ok"));
+  facts.push(
+    `<span class="proof-meta">${events.length} ${plural(
+      events.length,
+      "event",
+    )} · head <code>${escapeMarkup(shortSha(head))}</code></span>`,
+  );
+  facts.push(pill("draft PRs only · no auto-merge", "neutral"));
+  const actions =
+    actionParts.length > 0
+      ? `<div class="primary-actions">${actionParts.join("")}</div>`
+      : "";
+  return `<div class="primary">${actions}<div class="proof-row">${facts.join(
+    "",
+  )}</div><p class="limits"><strong>Limits.</strong> Passing tests and SonarQube analysis are evidence, not proof of correctness or absence of all defects. Model usage/cost is UNKNOWN unless recorded. The local hash-linked ledger is tamper-evident, not a signature or remote immutability guarantee.</p></div>`;
 }
 
 const STYLES = `
@@ -426,7 +735,14 @@ h1,h2,h3,h4{line-height:1.22}
 .eyebrow{margin:0 0 10px;color:var(--accent);font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
 .hero h1{font-family:var(--font-serif);font-size:clamp(2rem,4.4vw,3rem);font-weight:600;margin:0;letter-spacing:-.02em}
 .run-line{margin:14px 0 0;color:var(--muted);font-size:.9rem}
-.lede{margin:18px 0 0;font-size:1.05rem;color:#d7e0e8;max-width:760px}
+.lede{margin:18px 0 0;font-size:1.05rem;color:#d7e0e8;max-width:780px}
+.primary{margin:20px 0 0;padding:18px;background:var(--surface-3);border:1px solid var(--border-strong);border-left:3px solid var(--accent);border-radius:5px}
+.primary-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.primary-actions .review-links{margin:0}
+.proof-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 0}
+.proof-meta{color:var(--muted);font-size:.78rem}
+.limits{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--border);color:var(--muted);font-size:.8rem;line-height:1.5}
+.limits strong{color:var(--text);font-weight:650}
 .note{color:var(--muted);font-size:.86rem}
 .hero .note{margin:10px 0 0}
 .badge{display:inline-block;padding:3px 8px;border-radius:4px;background:#2a2114;color:#e5b867;border:1px solid #4b3a1d;font-weight:650;font-size:.74rem;letter-spacing:.01em}
@@ -464,6 +780,8 @@ tbody tr:hover{background:#151d26}
 .item-head h3{margin:0;font-size:1rem;font-weight:600}
 .item-head h3 code{background:transparent;border:0;padding:0;color:#dce6ee;font-size:.85rem}
 .action-row{margin:16px 0 0}
+.review-links{display:flex;flex-wrap:wrap;gap:6px 14px;margin:12px 0 0;font-size:.82rem}
+.review-links a{text-decoration-thickness:1px}
 .button{display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:4px;background:#d8e9ee;color:#081116;font-weight:700;text-decoration:none;font-size:.86rem;border:1px solid #d8e9ee}
 .button:hover{background:#eef7f9;border-color:#eef7f9;color:#081116}
 .meta-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0 0}
@@ -474,7 +792,26 @@ tbody tr:hover{background:#151d26}
 .attention-table{min-width:820px;table-layout:fixed}
 .attention-table td{overflow-wrap:anywhere}
 .attention-table td code{white-space:normal}
+.attention-table td .micro{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;background:transparent;border:0;padding:0;color:var(--faint)}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.group-code{background:transparent;border:0;padding:0;color:var(--faint);font-size:.72rem;font-weight:500}
+.group-desc{margin:0 0 10px;color:var(--muted);font-size:.82rem}
 .chain-step .pill{align-self:flex-start}
+.scan-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(20px,1fr));gap:4px;list-style:none;margin:12px 0 10px;padding:0}
+.scan{height:22px;border-radius:3px;border:1px solid transparent}
+.scan.ok,.scan-dot.ok{background:#1d6b4f;border-color:#2f8c6b}
+.scan.warn,.scan-dot.warn{background:#8a6320;border-color:#ad7d2a}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:.74rem;margin:0}
+.legend-item{display:inline-flex;align-items:center;gap:6px}
+.scan-dot{display:inline-block;width:10px;height:10px;border-radius:2px;border:1px solid transparent}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.evidence-details{margin:14px 0 0;border:1px solid var(--border);border-radius:5px;background:var(--surface)}
+.evidence-details summary{cursor:pointer;padding:10px 12px;color:var(--accent-soft);font-size:.8rem;font-weight:600}
+.evidence-dl{display:grid;gap:8px;margin:0;padding:0 12px 12px}
+.evidence-dl div{display:grid;grid-template-columns:180px minmax(0,1fr);gap:10px;align-items:start}
+.evidence-dl dt{color:var(--faint);font-size:.69rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+.evidence-dl dd{margin:0;min-width:0}
+.evidence-dl code{white-space:normal}
 .timeline{list-style:none;margin:8px 0 0 4px;padding:0;border-left:1px solid var(--border)}
 .timeline li{position:relative;padding:0 0 16px 20px}
 .timeline li:last-child{padding-bottom:0}
@@ -488,8 +825,8 @@ tbody tr:hover{background:#151d26}
 .integrity-list li{margin:7px 0;color:#cbd6e0;font-size:.88rem;overflow-wrap:anywhere}
 .integrity-list code{white-space:normal}
 .footer{margin:28px 0 0;padding-top:16px;border-top:1px solid var(--border);color:var(--faint);font-size:.75rem}
-@media(max-width:720px){.wrap{padding:20px 12px 48px}.hero,section{padding:18px;border-radius:5px}.hero-head{align-items:flex-start}.card .value{font-size:1.4rem}.meta-grid,.chain{grid-template-columns:1fr}}
-@media print{body{background:#fff;color:#111}.wrap{max-width:none;padding:0}.hero,section,.card,.verified-card,.fact,.chain-step,.item-head .badge{background:#fff!important;color:#111!important;border-color:#bbb!important;box-shadow:none!important}.card .value{color:#047857}a{color:#0b5cad}.note,.card .label,.meta-label,.run-line,.card .note{color:#444}.timeline span,.fact,.integrity-list li{color:#111}.pill,.chip,.badge{border-color:#999;color:#111;background:#f4f4f4}}
+@media(max-width:720px){.wrap{padding:20px 12px 48px}.hero,section{padding:18px;border-radius:5px}.hero-head{align-items:flex-start}.primary{padding:14px}.card .value{font-size:1.4rem}.meta-grid,.chain{grid-template-columns:1fr}.evidence-dl div{grid-template-columns:1fr;gap:2px}.scan-strip{grid-template-columns:repeat(auto-fill,minmax(18px,1fr))}}
+@media print{body{background:#fff;color:#111}.wrap{max-width:none;padding:0}.hero,section,.primary,.card,.verified-card,.fact,.chain-step,.evidence-details,.item-head .badge{background:#fff!important;color:#111!important;border-color:#bbb!important;box-shadow:none!important}.card .value{color:#047857}a{color:#0b5cad}.note,.card .label,.meta-label,.run-line,.card .note,.limits,.proof-meta{color:#444}.timeline span,.fact,.integrity-list li{color:#111}.pill,.chip,.badge{border-color:#999;color:#111;background:#f4f4f4}.scan.ok{background:#047857!important}.scan.warn{background:#b45309!important}}
 `;
 
 export function renderHtmlReport(
@@ -517,9 +854,10 @@ export function renderHtmlReport(
     runInfo.runId,
   )}</code> · ${escapeMarkup(runInfo.startedAt)} → ${escapeMarkup(
     model.run.endedAt ?? "RUNNING",
-  )}</p><p class="lede">${escapeMarkup(
-    summarySentence(model),
-  )}</p>${note("Generated from recorded evidence only: every figure derives from the hash-linked ledger for this run.")}<div class="stats">${stats}</div></header>`;
+  )}</p><p class="lede">${escapeMarkup(briefText(model))}</p>${heroProof(
+    model,
+    events,
+  )}${note("Generated from recorded evidence only: every figure derives from the hash-linked ledger for this run.")}<div class="stats">${stats}</div></header>`;
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -533,6 +871,7 @@ export function renderHtmlReport(
 ${header}
 ${section("Needs you first", attentionBody(model.attention))}
 ${section("Verified draft PRs", verifiedBody(model.verified))}
+${section("Overnight scan activity", scanStrip(model))}
 ${section("Agent role handoffs", timeline(model.handoffs, "No role handoffs recorded."))}
 ${section("Recovery timeline", timeline(model.recoveries, "No recoveries recorded."))}
 ${section("Coverage and limitations", coverageBlock(model))}

@@ -140,11 +140,11 @@
     }
   ],
   "reportSha256": "e07d0bcd0858d1ccd8d0a5d4c00e902eb3ece931456e27d811bd97e20befa97d",
-  "dashboardSha256": "b9be552b62ed15149887f4c98e603249919834dd44405bbb56dab94b782914fb",
-  "dashboardBytes": 25616,
+  "dashboardSha256": "0e3b3b34d5d90d2f79d7dc8e6ab8131a1564942fdd6a29efc5ba8a8a219b3345",
+  "dashboardBytes": 35642,
   "dashboardDemoCapture": {
     "sha256": "f152891641abfd54b61374692e0d5ec828aab2d6a024e09c480a128d9366ae1a",
     "bytes": 13810,
-    "note": "Earlier presentation layout captured in the final demo before the evidence-only HTML redesign; same unchanged v9 ledger and report model."
+    "note": "Earlier presentation layout captured in the final demo before the evidence-only HTML redesign and summary additions; same unchanged v9 ledger and report model."
   }
 }

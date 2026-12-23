@@ -115,9 +115,102 @@ test("html report is deterministic, ordered, and evidence-complete", async (t) =
     html.indexOf("<h2>Needs you first</h2>") <
       html.indexOf("<h2>Verified draft PRs</h2>"),
   );
-  assert.ok(html.indexOf("<h2>Verified draft PRs</h2>") < html.indexOf("AX-2"));
+  assert.ok(
+    html.lastIndexOf("AX-2") > html.indexOf("<h2>Verified draft PRs</h2>"),
+  );
+  assert.ok(html.includes("draft PR #PR-1"));
+  assert.ok(html.includes("Exact-head evidence details"));
+  assert.ok(html.includes("bbbbbbbbbbbb…"));
+  assert.ok(html.includes("Overnight scan activity"));
   assert.ok(!/<script>/.test(html));
   assert.ok(!/<link|<img|onerror=|@import|url\(http/.test(html));
+});
+
+test("html report groups review reasons and renders recorded scan activity", async (t) => {
+  const ledger = await fixture(t);
+  await ledger.append({
+    timestamp: START,
+    runId: "night-test",
+    type: "watch.started",
+    message: "started",
+    payload: { runId: "night-test", startedAt: START, durationSeconds: 3600 },
+  });
+  await ledger.append({
+    timestamp: START,
+    runId: "night-test",
+    workItemId: item("AX-3").workItemId,
+    type: "work_item.status",
+    message: "NEEDS_HUMAN",
+    payload: {
+      status: "NEEDS_HUMAN",
+      reason: "NEEDS_HUMAN: RULE_NOT_ALLOWED",
+      issueKey: "AX-3",
+      issueUrl: "https://example.test/issues/AX-3",
+      rule: "javascript:S101",
+      component: "src/a.js",
+    },
+  });
+  await ledger.append({
+    timestamp: START,
+    runId: "night-test",
+    workItemId: item("AX-4").workItemId,
+    type: "work_item.status",
+    message: "NEEDS_HUMAN",
+    payload: {
+      status: "NEEDS_HUMAN",
+      reason:
+        "NEEDS_HUMAN: EXCLUDED_ALREADY_PUBLISHED: Open draft PR #2 already covers this issue (https://github.com/example/repo/pull/2)",
+      issueKey: "AX-4",
+      issueUrl: "https://example.test/issues/AX-4",
+      rule: "javascript:S101",
+      component: "src/b.js",
+    },
+  });
+  await ledger.append({
+    timestamp: START,
+    runId: "night-test",
+    type: "scan.completed",
+    message: "Scan 1 completed",
+    payload: { scan: 1 },
+  });
+  await ledger.append({
+    timestamp: START,
+    runId: "night-test",
+    type: "scan.failed",
+    message: "Scan 2 failed",
+    payload: { scan: 2, error: "timeout" },
+  });
+  await ledger.append({
+    timestamp: START,
+    runId: "night-test",
+    type: "watch.completed",
+    message: "completed",
+    payload: {
+      status: "COMPLETED",
+      startedAt: START,
+      endedAt: START,
+      wallElapsedMs: 3600000,
+      scans: 2,
+    },
+  });
+  const events = await ledger.read();
+  const html = renderHtmlReport(
+    { ...run(), status: "COMPLETED", endedAt: START },
+    events,
+  );
+  assert.ok(html.includes("Left untouched by policy"));
+  assert.ok(html.includes("Already covered by existing draft PRs"));
+  assert.ok(html.includes("2 items stayed for human review"));
+  assert.ok(html.includes('class="scan-strip"'));
+  assert.ok(html.includes("2 recorded — 1 completed, 1 failed"));
+  assert.ok(html.includes("Scan 1 completed"));
+  assert.ok(html.includes("No verified draft PR was opened."));
+  assert.ok(html.includes("No crash recoveries were recorded."));
+  assert.ok(html.includes("Draft only: no autonomous merge was attempted."));
+  assert.ok(
+    html.indexOf("<h2>Needs you first</h2>") <
+      html.indexOf("<h2>Overnight scan activity</h2>"),
+  );
 });
 
 test("html report escapes hostile payloads and never emits unsafe hrefs", async (t) => {
