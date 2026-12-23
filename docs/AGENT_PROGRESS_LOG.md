@@ -1099,3 +1099,25 @@ Each entry must record:
 3. **Validation:** local Markdown link check reported 0 broken links; all
    remaining files under `docs/demo/` are the four intended files; `npm run
    check` re-run after cleanup (see push verification in next entry).
+
+## 2026-12-23 20:50–21:00 IST — cleanup pushed and verified
+
+1. **Commit pushed:** `45402ef554a8c5cfb997029873c0c2ef5d76d5d4` on `main`
+   (`docs/demo: remove raw recordings and older demo cuts for judge clarity`).
+   The commit deletes `docs/demo/recordings/` (10 M4A clips),
+   `docs/demo/nightshift-proof-demo-v9-silent.mp4`,
+   `docs/demo/nightshift-proof-demo.mp4`, and
+   `docs/evidence/demo-voiceover-v9.json`, and updates all submission docs to
+   remove stale links.
+2. **GitHub contents verified:** `docs/demo/` on `main` now contains exactly
+   four files: `README.md` (8,968 bytes), `morning-dashboard.html` (13,810
+   bytes), `narration-script-v9.md` (11,857 bytes), and
+   `nightshift-proof-demo-v9-final.mp4` (28,085,656 bytes).
+3. **Checks on `45402ef`:** CI run `51363994743` (`check`) success; Pages run
+   `51363992037` success; SonarCloud orchestrator `main` analysis
+   `d5725f3f-5b3e-464e-b904-c41176187ddf` at `45402ef`, quality gate **OK**.
+4. **Final video unchanged:** local SHA-256 remains
+   `38fb38da04fd3353cab9b60d3d30c26b1e6837f86fc7e462cf4151139760e6fc`; hosted
+   dashboard still returned HTTP 200, 13,810 bytes, SHA-256
+   `f152891641abfd54b61374692e0d5ec828aab2d6a024e09c480a128d9366ae1a`
+   matching `docs/index.html`. `npm run check` passed **77/77**.
