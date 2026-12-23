@@ -140,6 +140,11 @@
     }
   ],
   "reportSha256": "e07d0bcd0858d1ccd8d0a5d4c00e902eb3ece931456e27d811bd97e20befa97d",
-  "dashboardSha256": "f152891641abfd54b61374692e0d5ec828aab2d6a024e09c480a128d9366ae1a",
-  "dashboardBytes": 13810
+  "dashboardSha256": "d543a565d6f872666fe8e93fdbb42e05c1491e45197c08fb040545cb27c80aeb",
+  "dashboardBytes": 25599,
+  "dashboardDemoCapture": {
+    "sha256": "f152891641abfd54b61374692e0d5ec828aab2d6a024e09c480a128d9366ae1a",
+    "bytes": 13810,
+    "note": "Earlier presentation layout captured in the final demo before the evidence-only HTML redesign; same unchanged v9 ledger and report model."
+  }
 }

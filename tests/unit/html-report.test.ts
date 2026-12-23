@@ -103,6 +103,9 @@ test("html report is deterministic, ordered, and evidence-complete", async (t) =
   assert.ok(html.includes("Needs attention"));
   assert.ok(html.includes("liveness only, not work"));
   assert.ok(html.includes("draft — human review required, unmerged"));
+  assert.ok(html.includes("matches candidate"));
+  assert.ok(html.includes("Span:"));
+  assert.ok(html.includes("Left for human review"));
   assert.ok(html.includes(CANDIDATE_SHA));
   assert.ok(html.includes(events.at(-1)!.eventHash));
   assert.ok(html.includes("not proof of correctness"));
