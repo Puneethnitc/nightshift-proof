@@ -8,10 +8,8 @@
 - **Size / SHA-256:** 28,085,656 bytes (~26.8 MiB) · `38fb38da04fd3353cab9b60d3d30c26b1e6837f86fc7e462cf4151139760e6fc`
 - **Qualifying run shown:** `night-20261222-sixhour-v9` on final production source `704af8f`; verified open draft PR #6 (`f26256a3…`, base `master`, unmerged).
 - **Narration:** human voice **recorded by the project owner** on a phone; **10 of 11 scenes** narrated, with the **1:44–2:04 Exact-head proof scene intentionally left silent** at the owner's request. No synthetic/cloned TTS is used in this final cut.
-- **Narration provenance:** source clips in [`recordings/`](recordings/) and detailed timing/processing in [`../evidence/demo-voiceover-v9.json`](../evidence/demo-voiceover-v9.json); timed transcript/notes in [`narration-script-v9.md`](narration-script-v9.md).
+- **Narration provenance:** human-recorded (no synthetic/cloned TTS); timed transcript and production notes in [`narration-script-v9.md`](narration-script-v9.md). Only the final submission cut is stored in the repo; raw phone recordings and intermediate cuts are intentionally omitted.
 - **Status:** final narrated cut is rendered and decoded cleanly; **a human must still upload it to YouTube or Loom (public/unlisted) and add the URL to the submission**. This cut is not yet uploaded.
-
-The silent source cut `nightshift-proof-demo-v9-silent.mp4` (24,513,121 bytes, SHA-256 `fb9d1d608cbe36b7153606f300f88f101a7d9098c1c142bdcfa9d55e16438192`) is retained for provenance. FFmpeg copied its video stream without re-encoding and muxed the owner-recorded narration without `-shortest`, so the full 176.0 s visual timeline is preserved.
 
 This cut is centered on real working shown live, with evidence cards only as support:
 
@@ -59,12 +57,9 @@ This cut is centered on real working shown live, with evidence cards only as sup
 
 ### Narration notes
 
-- **Human-recorded, not synthetic:** the final cut uses the project owner's own
-  phone recordings (`recordings/Title.m4a`, `Problem.m4a`, `Contract.m4a`,
-  `Qualifying run.m4a`, `Real role handoff.m4a`, `Tirion at work.m4a`,
-  `Live verification.m4a`, `Pull the plug.m4a`, `Morning report.m4a`,
-  `Closing.m4a`; mono AAC 48 kHz). No gTTS, neural TTS, or voice cloning was
-  used in this final narration.
+- **Human-recorded, not synthetic:** the final cut uses the project owner's
+  own phone recordings (mono AAC 48 kHz source audio). No gTTS, neural TTS, or
+  voice cloning was used in this final narration.
 - **Intentional 20 s silence:** the `1:44–2:04` **Exact-head proof on public
   GitHub PR #6** scene has no narration at the owner's request. Its live
   browser capture and evidence cards are visual-only; no narration was
@@ -76,25 +71,13 @@ This cut is centered on real working shown live, with evidence cards only as sup
   clip fits its scene window. Clips start 0.06 s after each scene cut, use
   8 ms edge fades, and the combined track was raised +6 dB with a limiter.
   Final track integrated loudness is about -18.1 LUFS, true peak -1.4 dBTP;
-  muxed audio is AAC stereo 48 kHz. Full per-clip details are in
-  `../evidence/demo-voiceover-v9.json`.
+  muxed audio is AAC stereo 48 kHz. Production notes are in
+  [`narration-script-v9.md`](narration-script-v9.md).
 - **QC:** full `ffmpeg -v error -i ... -f null -` decode passed; `ffprobe`
   confirms 176.000 s, 5,280 video frames, H.264 video, AAC stereo 48 kHz
   audio, and expected hashes above. A decoded-audio check found active speech
   above -40 dB in all 10 intended scene windows; the intentional 1:44–2:04
   Exact-head proof window measured digital silence (-120 dB peak).
-
-## Earlier v6 narrated demo (fallback / historical)
-
-`docs/demo/nightshift-proof-demo.mp4` is the earlier **179.400 s** narrated
-demo (1920×1080, 30 fps, H.264/AAC, gTTS narration + burned-in captions,
-8,253,233 bytes, SHA-256
-`8b1b51a757b32f784f24bfeb530b48da940e85667b3d976277331c9aaf6dfd00`). It shows
-the earlier v6 run (historical fallback) and PR #4, the real headless Tirion dashboard
-draft session, and the labeled crash harness; it is **not** the v9 cut and
-should not be presented as showing v9. Its segment map and provenance are in
-`docs/06_DEMO_AND_STORY.md`. It remains in the repo only as a previously
-narrated historical fallback; it is **not** the submission video.
 
 ## After human upload
 

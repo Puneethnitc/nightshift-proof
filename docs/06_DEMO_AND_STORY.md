@@ -19,49 +19,10 @@ crash-recovery test harness, and the live hosted v9 morning dashboard. Its
 narration is the project owner's recorded human voice for 10 of 11 scenes (no
 synthetic/cloned TTS), with the **1:44–2:04 Exact-head proof scene intentionally
 left silent** at the owner's request while the live browser capture and
-evidence cards remain on screen. Source clips are in `docs/demo/recordings/`,
-timing/processing evidence in `docs/evidence/demo-voiceover-v9.json`, and the
-silent source cut in `docs/demo/nightshift-proof-demo-v9-silent.mp4`
-(176.0 s, 24,513,121 bytes, SHA-256
-`fb9d1d608cbe36b7153606f300f88f101a7d9098c1c142bdcfa9d55e16438192`). A
-YouTube/Loom upload is still pending. This is the submission demo cut; the
-earlier narrated v6 file below is historical fallback only. Scene
-timings/provenance are in `docs/demo/README.md`.
-
-## Earlier narrated v6 demo (fallback / historical)
-
-- **File:** [`docs/demo/nightshift-proof-demo.mp4`](demo/nightshift-proof-demo.mp4)
-- **Duration / format:** **179.400 s** (2:59.4, ≤180 s), 1920×1080, 30 fps,
-  H.264 video + AAC stereo 48 kHz audio, 8,253,233 bytes (~7.9 MiB),
-  SHA-256 `8b1b51a757b32f784f24bfeb530b48da940e85667b3d976277331c9aaf6dfd00`.
-- **Run shown in video:** `night-20261221-sixhour-v6` (earlier clean run), completed naturally
-  after 6 h 0 m 0.635 s wall / 21,600,003 ms monotonic with 24 scans, 0
-  failures, 1 verified draft PR (#4), 17 `NEEDS_HUMAN`, 1 skipped, and
-  `verify ok: true`.
-- **Segment map (effective durations in the final 30 fps cut):** s0 title
-  (2.5 s); s1 PR #4 public screenshot + verified evidence banners (21.7 s);
-  s2 real exported v6 Omega/Tirion trace (29.4 s); s3 real terminal evidence
-  commands/patch/checks (24.1 s); s4 **clearly labeled crash-recovery test
-  harness** with real detached child, real `SIGKILL`, resume/reconciliation,
-  one PR before and the same PR after (41.6 s); s5 real exported morning report
-  + `verify` terminal view (31.8 s); s7 real headless Tirion dashboard build
-  session trace (`sess_8d461670cc79a8e4`, ordered `apply_patch` operations,
-  pre-fix 71/73 check) and `nightshift dashboard` generation (5.2 s); s8 hosted
-  morning dashboard composite from the v6-only generated HTML (7.2 s); s6
-  close/contract (15.9 s).
-- **Honest labeling:** s4 is a test harness using a deterministic file-backed
-  fake GitHub (`scripts/demo-crash-recovery.mjs`), not production GitHub; it
-  prints a persistent `TEST HARNESS` label. s2/s3/s5/s7 are real terminal
-  captures from exported v6 evidence or the sanitized Tirion session evidence;
-  s1 uses a public GitHub PR #4 screenshot; s8 is a headless-Chrome screenshot
-  of `docs/demo/morning-dashboard.html` generated from the curated v6 export.
-  The dashboard feature was drafted by a real headless Tirion session and then
-  completed by OpenCode after two integration fixes; the demo does not claim a
-  single uninterrupted Tirion turn. No private desktop windows, notifications,
-  or secrets appear.
-- **Audio/captions:** synthetic narration generated with gTTS; burned-in
-  captions/subtitles for key claims. Mean audio level about -22.7 dB, max
-  -5.1 dB; decode check clean.
+evidence cards remain on screen. A YouTube/Loom upload is still pending. This
+is the submission demo cut; no earlier demo cuts are included in the repo.
+Scene timings/provenance are in `docs/demo/README.md`, and the transcript is
+in `docs/demo/narration-script-v9.md`.
 
 ## 2. Narrative arc
 
@@ -82,11 +43,10 @@ intentionally silent at owner request; scene map and on-screen labeling in
 `night-20261222-sixhour-v9` on final production source `704af8f`, completed
 `2026-12-22T12:43:46.368Z`, with PR #6, 24 scans (19 completed, 5 transient
 failures recovered), 446 ledger events, 18 `NEEDS_HUMAN`, and `verify ok: true`.
-The earlier narrated v6 demo above is historical fallback only and is **not**
-the submission video. The original planning script below is retained only for
-narrative reference; where it says "final run" without qualification, the v9
-cut and final evidence point to v9/PR #6, while the old v6 fallback reports v6
-facts (PR #4, 24 scans, 0 failures, 17 `NEEDS_HUMAN`, 1 skipped, 447 events).
+The original planning script below is retained only for narrative reference;
+where it says "final run" without qualification, the v9 cut and final evidence
+point to v9/PR #6. Earlier v6 run evidence remains available as provenance
+only and is not the submitted run.
 
 Target **2:40–2:45**. Leave 15–20 seconds of safety margin.
 
@@ -229,9 +189,8 @@ scans (19 completed, 5 transient SonarQube failures that recovered), 446 ledger
 events, one verified draft PR (#6) at candidate
 `f26256a35526f863afc07ccb64b0ca216163b887`, 18 human-review items, `verify
 ok: true`, the hosted v9 morning dashboard, and a labeled fake-GitHub
-crash-recovery harness. The earlier v6 demo/PR #4 is historical fallback only
-and must not be posted as the submission video. Posting requires the human
-account holder.
+crash-recovery harness. Earlier v6 run evidence is historical only and is not
+the submission. Posting requires the human account holder.
 
 Original draft template (superseded by the factual drafts above):
 

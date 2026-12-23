@@ -1075,3 +1075,27 @@ Each entry must record:
    hackathon submission and save confirmation; optionally star Omega. The
    final file has not been uploaded by the agent, and v6 remains historical
    fallback only.
+
+## 2026-12-23 20:35–20:50 IST — submission repo cleanup: removed raw voice clips and old demo cuts
+
+1. **Judge-facing demo folder minimized:** removed the 10 raw owner phone
+   recordings under `docs/demo/recordings/`, the silent intermediate cut
+   `docs/demo/nightshift-proof-demo-v9-silent.mp4`, the earlier v6 fallback
+   cut `docs/demo/nightshift-proof-demo.mp4`, and the per-clip
+   `docs/evidence/demo-voiceover-v9.json`. `docs/demo/` now contains only the
+   final submitted video `nightshift-proof-demo-v9-final.mp4`, its `README.md`,
+   the timed `narration-script-v9.md`, and `morning-dashboard.html`. Raw
+   recordings and earlier cuts remain recoverable from git history if ever
+   needed; they are no longer surfaced to judges.
+2. **Docs updated to match:** `README.md`, `docs/demo/README.md`,
+   `docs/demo/narration-script-v9.md`, `docs/06_DEMO_AND_STORY.md`,
+   `docs/07_SUBMISSION_CHECKLIST.md`, `docs/FEEDBACK_FORM_RESPONSE.md`,
+   `docs/SOCIAL_POSTS.md`, `docs/SUBMISSION_PACKET.md`, and
+   `docs/TOOL_FEEDBACK.md` now link only to the final v9 cut and its transcript,
+   state plainly that raw recordings/intermediate cuts are omitted from the
+   repo, and remove references to the deleted files. The final v9 video hash,
+   duration, owner-recorded 10/11 narration, and intentional 1:44–2:04 silence
+   disclosure are unchanged.
+3. **Validation:** local Markdown link check reported 0 broken links; all
+   remaining files under `docs/demo/` are the four intended files; `npm run
+   check` re-run after cleanup (see push verification in next entry).

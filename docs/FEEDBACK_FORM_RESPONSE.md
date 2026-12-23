@@ -7,10 +7,9 @@ sanitized, reproducible observations from this project. The fresh v9 run on fina
 hosted morning dashboard are complete. The final v9 live-capture demo cut uses
 the project owner's own recorded narration for 10 of 11 scenes (no
 synthetic/cloned TTS, with the 1:44–2:04 Exact-head proof scene intentionally
-left silent at owner request) and awaits a human YouTube/Loom upload; the
-earlier narrated 179.4-second v6 demo remains a disclosed historical fallback
-and is not the submission video. Only the YouTube/Loom upload, social posts,
-and the human form submission remain.
+left silent at owner request) and awaits a human YouTube/Loom upload. Only
+the final v9 demo cut is included in the repo. Only the YouTube/Loom upload,
+social posts, and the human form submission remain.
 
 ## Submission quick facts
 
@@ -22,9 +21,9 @@ and the human form submission remain.
 | Target repo | https://github.com/Puneethnitc/nightshift-target-morgan |
 | Orchestrator SonarQube project | https://sonarcloud.io/project/overview?id=Puneethnitc_nightshift-proof |
 | Target SonarQube project | https://sonarcloud.io/project/overview?id=Puneethnitc_nightshift-target-morgan |
-| Clean six-hour run | `night-20261222-sixhour-v9` on final production source `704af8f` — qualifying, completed naturally `2026-12-22T06:43:45.225Z` → `2026-12-22T12:43:46.368Z` (6 h 0 m 1.143 s wall / 21,600,005 ms monotonic), 24 scans (19 completed, 5 transient SonarQube failures that recovered), 359 heartbeats, 446 ledger events, `verify ok: true`; earlier clean run v6 retained only as historical fallback |
+| Clean six-hour run | `night-20261222-sixhour-v9` on final production source `704af8f` — qualifying, completed naturally `2026-12-22T06:43:45.225Z` → `2026-12-22T12:43:46.368Z` (6 h 0 m 1.143 s wall / 21,600,005 ms monotonic), 24 scans (19 completed, 5 transient SonarQube failures that recovered), 359 heartbeats, 446 ledger events, `verify ok: true`; earlier v6 evidence retained only for historical provenance |
 | Verified draft PR from clean run | https://github.com/Puneethnitc/nightshift-target-morgan/pull/6 (candidate `f26256a35526f863afc07ccb64b0ca216163b887`; open draft, unmerged) |
-| Demo video (≤180s) | **Primary v9 final cut (owner-recorded voice; ready to upload):** `docs/demo/nightshift-proof-demo-v9-final.mp4` — 176.0 s, 1920×1080, 30 fps, H.264 High + AAC stereo 48 kHz, 28,085,656 bytes, SHA-256 `38fb38da04fd3353cab9b60d3d30c26b1e6837f86fc7e462cf4151139760e6fc`; human narration recorded by the project owner for 10 of 11 scenes (no synthetic/cloned TTS), with the 1:44–2:04 Exact-head proof scene intentionally silent at owner request. Awaiting human YouTube/Loom upload (silent source `docs/demo/nightshift-proof-demo-v9-silent.mp4`; source clips `docs/demo/recordings/`; provenance `docs/evidence/demo-voiceover-v9.json`). **Earlier narrated fallback:** `docs/demo/nightshift-proof-demo.mp4` — 179.400 s, SHA-256 `8b1b51a757b32f784f24bfeb530b48da940e85667b3d976277331c9aaf6dfd00` (shows v6/PR #4; disclosed). |
+| Demo video (≤180s) | **Final v9 cut (owner-recorded voice; ready to upload):** `docs/demo/nightshift-proof-demo-v9-final.mp4` — 176.0 s, 1920×1080, 30 fps, H.264 High + AAC stereo 48 kHz, 28,085,656 bytes, SHA-256 `38fb38da04fd3353cab9b60d3d30c26b1e6837f86fc7e462cf4151139760e6fc`; human narration recorded by the project owner for 10 of 11 scenes (no synthetic/cloned TTS), with the 1:44–2:04 Exact-head proof scene intentionally silent at owner request. Awaiting human YouTube/Loom upload. Transcript/production notes: `docs/demo/narration-script-v9.md`. |
 | Hosted morning dashboard | https://dontuknow.me/nightshift-proof/ (generated only from curated v9 export; repo copy `docs/demo/morning-dashboard.html`, 13,810 bytes, SHA-256 `f152891641abfd54b61374692e0d5ec828aab2d6a024e09c480a128d9366ae1a`) |
 | Dashboard build evidence | `docs/evidence/dashboard-tirion-session.json` (Tirion session `sess_8d461670cc79a8e4`, ordered patch timeline, pre-fix 71/73, OpenCode integration fixes) |
 | Tirion re-authoring evidence | `docs/evidence/tirion-reauthoring.json` — 28 production `src/**/*.ts` files written/re-authored via real headless Tirion sessions in isolated worktrees (6,501 insertions/deletions across 8,488 → 9,833 lines), validated 77/77 after the closed-PR fix; initial prototype/tests/docs used OpenCode |
@@ -294,11 +293,11 @@ and the human form submission remain.
 - No GitHub Copilot, Cursor, Claude Code, or Codex runtime is part of the
   project. The final v9 live-capture demo uses human narration recorded by the
   project owner on a phone for 10 of 11 scenes (no synthetic/cloned TTS; the
-  1:44–2:04 Exact-head proof scene is intentionally silent at owner request);
-  the earlier narrated v6 demo used Google Text-to-Speech (`gTTS`). Demo
-  assets and terminal recordings are real captures assembled with
-  FFmpeg/Pillow. The crash segment explicitly labels itself as a test harness
-  using a file-backed fake GitHub, not a production PR.
+  1:44–2:04 Exact-head proof scene is intentionally silent at owner request).
+  Earlier internal v6 material used synthetic gTTS narration and is not
+  included in this repo. Demo assets and terminal recordings are real captures
+  assembled with FFmpeg/Pillow. The crash segment explicitly labels itself as a
+  test harness using a file-backed fake GitHub, not a production PR.
 
 ## Honest run-history disclosure
 
@@ -353,9 +352,7 @@ and the human form submission remain.
    Demo video field. It has owner-recorded narration for 10 of 11 scenes, with
    the 1:44–2:04 Exact-head proof scene intentionally silent at owner request;
    confirm the intentional silence and clear audio for the other scenes while
-   watching end-to-end logged out. The earlier narrated 179.4 s v6 file
-   (`docs/demo/nightshift-proof-demo.mp4`) is fallback only, not the
-   submission video, and is disclosed as showing v6/PR #4.
+   watching end-to-end logged out.
 3. Post the truthful X and LinkedIn updates from `docs/SOCIAL_POSTS.md` with
    the required tags, then copy both public post URLs into the submission.
 4. Fill the hackathon submission form using the exact fields in

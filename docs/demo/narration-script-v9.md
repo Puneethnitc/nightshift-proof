@@ -3,9 +3,8 @@
 **Final narrated video:** `docs/demo/nightshift-proof-demo-v9-final.mp4`
 **Format:** 1920×1080, 30 fps, H.264 High, yuv420p, **176.0 s (2:56)**, 5,280 frames, AAC stereo 48 kHz
 **Size / SHA-256 (final):** 28,085,656 bytes · `38fb38da04fd3353cab9b60d3d30c26b1e6837f86fc7e462cf4151139760e6fc`
-**Silent source cut retained:** `docs/demo/nightshift-proof-demo-v9-silent.mp4` — 24,513,121 bytes, SHA-256 `fb9d1d608cbe36b7153606f300f88f101a7d9098c1c142bdcfa9d55e16438192`
 **Qualifying run shown:** `night-20261222-sixhour-v9` on final production source `704af8f`; verified draft PR #6.
-**Narration status:** the project owner recorded their own voice on a phone for **10 of 11 scenes**; source clips are in `docs/demo/recordings/` and processing/timing evidence is in `docs/evidence/demo-voiceover-v9.json`. **No synthetic or cloned TTS is used in the final cut.** The **1:44–2:04 Exact-head proof scene was intentionally left without narration** at the owner's request. The final file is rendered/decode-checked but **not yet uploaded** to YouTube/Loom.
+**Narration status:** the project owner recorded their own voice on a phone for **10 of 11 scenes**; **no synthetic or cloned TTS is used in the final cut**. The **1:44–2:04 Exact-head proof scene was intentionally left without narration** at the owner's request. The final file is rendered/decode-checked but **not yet uploaded** to YouTube/Loom.
 
 > This cut mixes real live terminal/browser captures with concise evidence cards.
 > No logs are fabricated, no production GitHub crash is claimed, and every
@@ -18,52 +17,32 @@
 The owner read the timed script below as 10 separate phone recordings (mono
 M4A, AAC 48 kHz), leaving the Exact-head proof paragraph unrecorded by choice.
 Each clip was trimmed to speech, fit inside its scene window, and muxed over
-the silent cut with the video stream copied. The final file keeps all 176.0 s
-of visuals, including the 20 s silent visual segment at 1:44–2:04. Do not add
-narrative claims for that silent segment that are not visible in its live
-browser capture and evidence cards.
+the silent visual cut with the video stream copied. The final file keeps all
+176.0 s of visuals, including the 20 s silent visual segment at 1:44–2:04. Do
+not add narrative claims for that silent segment that are not visible in its
+live browser capture and evidence cards.
 
-The owner-recorded source clips are:
-
-| Scene window | Source clip |
+| Scene window | Narration |
 | --- | --- |
-| 0:00–0:06 | `docs/demo/recordings/Title.m4a` |
-| 0:06–0:16 | `docs/demo/recordings/Problem.m4a` |
-| 0:16–0:26 | `docs/demo/recordings/Contract.m4a` |
-| 0:26–0:42 | `docs/demo/recordings/Qualifying run.m4a` |
-| 0:42–1:03 | `docs/demo/recordings/Real role handoff.m4a` |
-| 1:03–1:28 | `docs/demo/recordings/Tirion at work.m4a` |
-| 1:28–1:44 | `docs/demo/recordings/Live verification.m4a` |
-| 1:44–2:04 | *(intentionally no recording — Exact-head proof left silent)* |
-| 2:04–2:24 | `docs/demo/recordings/Pull the plug.m4a` |
-| 2:24–2:44 | `docs/demo/recordings/Morning report.m4a` |
-| 2:44–2:56 | `docs/demo/recordings/Closing.m4a` |
+| 0:00–0:06 | Title — owner-recorded |
+| 0:06–0:16 | Problem — owner-recorded |
+| 0:16–0:26 | Contract — owner-recorded |
+| 0:26–0:42 | Qualifying run — owner-recorded |
+| 0:42–1:03 | Real role handoff — owner-recorded |
+| 1:03–1:28 | Tirion at work — owner-recorded |
+| 1:28–1:44 | Live verification — owner-recorded |
+| 1:44–2:04 | Exact-head proof — *(intentionally silent at owner request)* |
+| 2:04–2:24 | Pull the plug — owner-recorded |
+| 2:24–2:44 | Morning report — owner-recorded |
+| 2:44–2:56 | Closing — owner-recorded |
 
 Processing summary: leading/trailing silence trimmed; overlong pauses capped at
 0.30 s in `Contract`, `Qualifying run`, `Real role handoff`, and `Pull the
 plug`; `Contract` sped to 1.139× and `Pull the plug` to 1.0225× to fit; clips
 placed 0.06 s after scene cuts with 8 ms edge fades; combined track raised
-+6 dB with a limiter; 16-bit 48 kHz WAV muxed as AAC. Per-clip source hashes,
-durations, and placement are recorded in `docs/evidence/demo-voiceover-v9.json`.
-
-### Reproduce the mux/QC (for provenance)
-
-```bash
-ffmpeg -i docs/demo/nightshift-proof-demo-v9-silent.mp4 -i voice-track.wav \
-  -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -ar 48000 -ac 2 \
-  -t 176.000 -movflags +faststart \
-  docs/demo/nightshift-proof-demo-v9-final.mp4
-```
-
-Do **not** add `-shortest`: a shorter audio track must not truncate the closing
-cards. Verify the final file is **≤ 3:00 (180 s)** and decodes cleanly:
-
-```bash
-ffprobe -v error -show_entries format=duration,size:stream=codec_type,codec_name,width,height,r_frame_rate \
-  -of json docs/demo/nightshift-proof-demo-v9-final.mp4
-ffmpeg -v error -i docs/demo/nightshift-proof-demo-v9-final.mp4 -f null -
-sha256sum docs/demo/nightshift-proof-demo-v9-final.mp4
-```
++6 dB with a limiter; 16-bit 48 kHz WAV muxed as AAC. Raw source audio and
+intermediate cuts are intentionally not stored in the repo; only the final
+narrated video is retained.
 
 The final file has not been uploaded to YouTube or Loom. A human must upload
 it, confirm the upload and audio playback end-to-end, and add the URL to the

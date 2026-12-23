@@ -1,18 +1,16 @@
 # Social post drafts (human posting required)
 
 These drafts use only verified facts from qualifying run
-`night-20261222-sixhour-v9` (v6 is retained only as historical fallback, not
-as the submitted run).
+`night-20261222-sixhour-v9` (earlier v6 run evidence remains as historical
+provenance only, not as the submitted run).
 Posting requires the human account holder on X and LinkedIn before the
 hackathon deadline. The final v9 demo cut is
 `docs/demo/nightshift-proof-demo-v9-final.mp4` (176.0 s; 28,085,656 bytes;
 SHA-256 `38fb38da04fd3353cab9b60d3d30c26b1e6837f86fc7e462cf4151139760e6fc`);
 it uses the project owner's recorded human narration for 10 of 11 scenes (no
 synthetic/cloned TTS), with the 1:44–2:04 Exact-head proof scene intentionally
-silent at owner request, and awaits a human YouTube/Loom upload. The earlier
-narrated `docs/demo/nightshift-proof-demo.mp4` (179.4 s; shows the earlier v6
-run and PR #4, disclosed as such) is historical fallback only and must not be
-posted as the submission video. The
+silent at owner request, and awaits a human YouTube/Loom upload. Only this
+final cut is included in the repo. The
 hosted morning dashboard is https://dontuknow.me/nightshift-proof/ (generated
 from the curated v9 export). Add the uploaded v9 video URL to both posts before
 publishing. Do not claim first place, guaranteed safety, formal correctness, or
@@ -50,7 +48,7 @@ while keeping `@SonarSource`, `@FutureAGI_`, `@WeMakeDevs`, "Night Shift",
 > failures that recovered), 359 heartbeats, 446 ledger events, 1 verified
 > draft PR (#6), and 18 items needing a human. Ledger verification passed 3/3
 > artifacts. Earlier v4/v5/v7/v8 attempts are disclosed as non-qualifying; v6
-> is retained only as historical fallback.
+> is retained only as historical provenance evidence.
 >
 > The 176-second v9 live-capture demo cut (owner-recorded human narration for
 > 10 of 11 scenes, with the 1:44–2:04 Exact-head proof scene intentionally
