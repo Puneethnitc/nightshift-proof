@@ -23,7 +23,7 @@ Deadline: **Wednesday, December 23, 2026 at 11:59 PM IST**.
 | Run completion evidence | `docs/evidence/v9-run-verification.json` |
 | Verified draft PR | https://github.com/Puneethnitc/nightshift-target-morgan/pull/6 |
 | Candidate SHA | `f26256a35526f863afc07ccb64b0ca216163b887` |
-| Demo video (to upload) | `docs/demo/nightshift-proof-demo.mp4` (179.400 s, 1920×1080, 30 fps, SHA-256 `8b1b51a757b32f784f24bfeb530b48da940e85667b3d976277331c9aaf6dfd00`). It shows the earlier v6 qualifying run and PR #4; the fresh v9 run on the final source is in `runs/night-20261222-sixhour-v9/` and the hosted dashboard. |
+| Demo video (to voice + upload) | **Primary v9 cut:** `docs/demo/nightshift-proof-demo-v9-silent.mp4` — **176.0 s**, 1920×1080, 30 fps, H.264, no audio stream, 24,513,121 bytes, SHA-256 `fb9d1d608cbe36b7153606f300f88f101a7d9098c1c142bdcfa9d55e16438192`; awaits human voice-over from `docs/demo/narration-script-v9.md` and YouTube/Loom upload. Shows v9 run/ledger, real Tirion scratch repair capture (labeled separate), real CLI verification, live public PR #6 proof, labeled crash harness, live hosted v9 dashboard. **Earlier narrated fallback:** `docs/demo/nightshift-proof-demo.mp4` — 179.400 s, SHA-256 `8b1b51a757b32f784f24bfeb530b48da940e85667b3d976277331c9aaf6dfd00`; shows earlier v6 run and PR #4, disclosed as such. |
 | Hosted morning dashboard | https://dontuknow.me/nightshift-proof/ (generated only from curated v9 export; repo copy `docs/demo/morning-dashboard.html`) |
 | Dashboard build evidence | `docs/evidence/dashboard-tirion-session.json` (Tirion session `sess_8d461670cc79a8e4` + OpenCode integration fixes) |
 | Tirion source re-authoring evidence | `docs/evidence/tirion-reauthoring.json` (28 production `src/**/*.ts` files, real headless Tirion sessions, 6,501 insertions/deletions across 8,488 → 9,833 lines; tests/docs initially OpenCode) |
@@ -115,9 +115,10 @@ Deadline: **Wednesday, December 23, 2026 at 11:59 PM IST**.
   feature, was stopped after looping on failures, and OpenCode fixed two
   integration defects and ran final validation (pre-fix 71/73, post-fix 77/77).
   Omega role nodes are deterministic tool boundaries executed by the real Omega
-  runtime, with live model reasoning inside Tirion. Demo narration is gTTS;
-  crash footage is an explicitly labeled fake-GitHub test harness using a real
-  SIGKILL/resume.
+  runtime, with live model reasoning inside Tirion. The primary v9 live-capture
+  demo cut is silent pending human voice-over; the earlier v6 narrated cut used
+  gTTS. Crash footage is an explicitly labeled fake-GitHub test harness using a
+  real SIGKILL/resume.
 - **Branch naming correction:** the target repository's default branch is
   **`master`** (not `main`). Target SonarQube `master` gate is `OK`; do not
   claim target `main` branch gate evidence. The orchestrator repository default
@@ -141,8 +142,16 @@ Deadline: **Wednesday, December 23, 2026 at 11:59 PM IST**.
   `f152891641abfd54b61374692e0d5ec828aab2d6a024e09c480a128d9366ae1a`;
   repo copies `docs/demo/morning-dashboard.html` and `docs/index.html`; hosted
   at https://dontuknow.me/nightshift-proof/ after the docs commit deploys.
-- Existing demo is 179.400 s (≤180 s), decodes cleanly, includes audio and
-  captions; it shows v6 evidence and is disclosed as such.
+- Primary v9 live-capture demo cut `docs/demo/nightshift-proof-demo-v9-silent.mp4`
+  is 176.0 s (≤180 s; 1920×1080, 30 fps, H.264, 5,280 frames, no audio),
+  24,513,121 bytes, SHA-256
+  `fb9d1d608cbe36b7153606f300f88f101a7d9098c1c142bdcfa9d55e16438192`; `ffprobe`
+  metadata and full decode clean; sampled full-resolution frames reviewed.
+  Voice-over, mux, and upload remain human steps (timed script:
+  `docs/demo/narration-script-v9.md`).
+- Earlier narrated demo `docs/demo/nightshift-proof-demo.mp4` is 179.400 s
+  (≤180 s), decodes cleanly, includes gTTS audio and captions; it shows v6
+  evidence and is disclosed as such.
 - `npm run check` passes 77/77 tests. Source commit `704af8f` passed CI run
   `50992815611`; orchestrator SonarQube `main` gate is **OK** (analysis
   `de6ffe38-c72d-4b92-9354-f723ab262c1a`, revision `704af8f`).
@@ -158,7 +167,7 @@ The hackathon form uses these fields (verified 2026-12-21):
 | Form field | Type | What to enter |
 | --- | --- | --- |
 | Project title | short, required | `NightShift Proof` |
-| Demo video | link, required | **YouTube or Loom URL** (public/unlisted, ≤3 min). Human must upload `docs/demo/nightshift-proof-demo.mp4` first; a raw repo file path is not a valid link field. |
+| Demo video | link, required | **YouTube or Loom URL** (public/unlisted, ≤3 min). Human must first voice-over + mux the v9 cut (`docs/demo/nightshift-proof-demo-v9-silent.mp4`, 176.0 s; script `docs/demo/narration-script-v9.md`) and upload the final file; a raw repo path is not a valid link field. The earlier narrated `docs/demo/nightshift-proof-demo.mp4` (179.4 s; v6/PR #4, disclosed) is fallback only. |
 | GitHub repository | link, required | `https://github.com/Puneethnitc/nightshift-proof` |
 | SonarQube Cloud project | link, required | `https://sonarcloud.io/project/overview?id=Puneethnitc_nightshift-proof` (quality gate passing on `main`) |
 | Run log | link, required | `https://github.com/Puneethnitc/nightshift-proof/blob/main/runs/night-20261222-sixhour-v9/events.jsonl` (or the `runs/night-20261222-sixhour-v9/` folder link) |
@@ -177,9 +186,13 @@ The hackathon form uses these fields (verified 2026-12-21):
 
 ## Human-only remaining steps
 
-1. Upload `docs/demo/nightshift-proof-demo.mp4` to **YouTube or Loom**
-   (public or unlisted; the form requires a video link and the file is
-   179.4 s / under 3 minutes); copy that URL into the Demo video field.
+1. Record voice-over from `docs/demo/narration-script-v9.md` over
+   `docs/demo/nightshift-proof-demo-v9-silent.mp4` (176.0 s), mux it
+   (`ffmpeg -i silent.mp4 -i voice.m4a -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -ar 48000 final.mp4`),
+   check the result is ≤180 s with clear audio, and upload to **YouTube or
+   Loom** (public or unlisted); copy that URL into the Demo video field. The
+   earlier narrated v6 file `docs/demo/nightshift-proof-demo.mp4` (179.4 s) is
+   only a fallback and is disclosed as showing v6/PR #4.
 2. Open the hackathon feedback form and paste the relevant Tirion and Omega
    sections from `docs/FEEDBACK_FORM_RESPONSE.md`; submit and save
    confirmation.
@@ -203,11 +216,15 @@ The hackathon form uses these fields (verified 2026-12-21):
 > continuously with zero run interventions: 24 scans (5 transient SonarQube
 > failures that recovered), 359 heartbeats, 446 ledger events, `verify ok`,
 > and one verified draft PR (#6); 18 items were quarantined for humans. The
-> 179.400-second demo shows the earlier clean v6 run and PR #4, a real
-> headless Tirion dashboard build-session trace, the hosted evidence-only
-> morning dashboard, and a clearly labeled fake-GitHub crash harness with real
-> SIGKILL/resume and no duplicate PR. No autonomous merge. Earlier v4/v5/v7/v8
-> attempts are disclosed as non-qualifying. Final production `src/` (28 files;
+> primary 176.0-second v9 live-capture demo cut (silent pending human
+> voice-over and YouTube/Loom upload) shows the v9 run and real ledger
+> handoffs, a labeled scratch-repo headless Tirion repair capture, live CLI
+> verification, live public PR #6 exact-head proof, the hosted v9 morning
+> dashboard, and a clearly labeled fake-GitHub crash harness with real
+> SIGKILL/resume and no duplicate PR. The earlier 179.400-second narrated demo
+> shows v6/PR #4 and a real headless Tirion dashboard build-session trace; it
+> is a disclosed fallback. No autonomous merge. Earlier v4/v5/v7/v8 attempts
+> are disclosed as non-qualifying. Final production `src/` (28 files;
 > 6,501 insertions/deletions across 8,488 → 9,833 lines) was
 > re-authored/refactored through real headless Tirion sessions (evidence
 > `docs/evidence/tirion-reauthoring.json`); the initial prototype, test suite,

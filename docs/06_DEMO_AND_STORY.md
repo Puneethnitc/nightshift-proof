@@ -6,7 +6,19 @@
 
 Short tagline: **Autonomous fixes with receipts. No executed evidence, no eligible PR. No autonomous merge.**
 
-## Produced demo (final)
+## Current v9 live-capture demo cut (awaiting human voice-over/upload)
+
+The primary demo cut is `docs/demo/nightshift-proof-demo-v9-silent.mp4`
+(**176.0 s**, 1920×1080, 30 fps, H.264, no audio stream, 24,513,121 bytes,
+SHA-256 `fb9d1d608cbe36b7153606f300f88f101a7d9098c1c142bdcfa9d55e16438192`).
+It shows the v9 run and real ledger handoffs, a labeled live headless Tirion
+scratch repair capture (explicitly separate from the v9 production session),
+real CLI verification, live public GitHub PR #6 proof, the labeled
+crash-recovery test harness, and the live hosted v9 morning dashboard. It is
+silent pending human voice-over from `docs/demo/narration-script-v9.md` and a
+YouTube/Loom upload. Scene timings/provenance are in `docs/demo/README.md`.
+
+## Earlier narrated v6 demo (fallback / historical)
 
 - **File:** [`docs/demo/nightshift-proof-demo.mp4`](demo/nightshift-proof-demo.mp4)
 - **Duration / format:** **179.400 s** (2:59.4, ≤180 s), 1920×1080, 30 fps,
@@ -52,7 +64,7 @@ Short tagline: **Autonomous fixes with receipts. No executed evidence, no eligib
 
 ## 3. Three-minute script
 
-The produced demo above follows the same arc with a tighter 179.4-second cut
+The earlier narrated v6 demo above follows the same arc with a tighter 179.4-second cut
 and real v6 evidence (v6 remains a valid qualifying run on pre-re-authoring
 source; the fresh v9 six-hour run on final production source `704af8f`
 completed `2026-12-22T12:43:46.368Z` with PR #6 and is documented in

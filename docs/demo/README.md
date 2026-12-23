@@ -1,51 +1,80 @@
 # NightShift Proof demo
 
-- **File:** `nightshift-proof-demo.mp4`
-- **Duration:** 179.400 s (2:59.4; under 180 s)
-- **SHA-256:** `8b1b51a757b32f784f24bfeb530b48da940e85667b3d976277331c9aaf6dfd00`
-- **Video:** 1920×1080, 30 fps, H.264, yuv420p
-- **Audio:** AAC stereo, 48 kHz; synthetic gTTS narration, mean ≈ -22.7 dB, max ≈ -5.1 dB
-- **Size:** 8,253,233 bytes (~7.9 MiB)
-- **Run shown:** `night-20261221-sixhour-v6` (earlier clean qualifying run; the fresh v9 run on final production source `704af8f` completed `2026-12-22T12:43:46.368Z` with 24 scans attempted / 19 completed / 5 transient SonarQube failures recovered, 359 heartbeats, 446 ledger events, 1 verified draft PR #6)
-  (`2026-12-21T07:58:26.885Z` → `2026-12-21T13:58:27.520Z`; 24 scans,
-  0 failures, 359 heartbeats, 447 ledger events, 1 verified draft PR #4,
-  17 `NEEDS_HUMAN`, 1 skipped, `verify ok: true`).
-- **Hosted morning dashboard:** https://dontuknow.me/nightshift-proof/
-  (self-contained HTML generated from the curated v9 export; repo copies at
-  `docs/demo/morning-dashboard.html` and `docs/index.html`). The video's
-dashboard segment shows the earlier v6 generated HTML.
+## Current prepared cut: v9 live-capture silent video (awaiting human voice-over/upload)
 
-## Segment map
+- **File:** `docs/demo/nightshift-proof-demo-v9-silent.mp4`
+- **Duration:** **176.0 s (2:56)**, under the 3-minute limit
+- **Video:** 1920×1080, 30 fps, H.264 High, yuv420p, 5,280 frames, no audio stream
+- **Size / SHA-256:** 24,513,121 bytes (~23.4 MiB) · `fb9d1d608cbe36b7153606f300f88f101a7d9098c1c142bdcfa9d55e16438192`
+- **Qualifying run shown:** `night-20261222-sixhour-v9` on final production source `704af8f`; verified open draft PR #6 (`f26256a3…`, base `master`, unmerged).
+- **Narration script:** [`narration-script-v9.md`](narration-script-v9.md) (timed scene-by-scene for human voice-over, with mux/QC commands).
+- **Status:** silent cut is rendered and decoded cleanly; **human voice-over, final mux, and YouTube/Loom upload are still required** before submission. This cut is not yet uploaded.
 
-Segment durations below are effective durations in the final 30 fps cut
-(segments were assembled at ~1.028× speed to fit the full evidence within
-180 seconds).
+This cut is centered on real working shown live, with evidence cards only as support:
 
-| Segment | Window | Content | Provenance |
+| Window | Scene | What is shown | Provenance / labeling |
 | --- | --- | --- | --- |
-| s0 | 0.00–2.53 s | Title: Autonomous fixes, with receipts | Generated title card |
-| s1 | 2.53–24.19 s | Public GitHub PR #4 view and evidence banners | Headless public screenshot + generated banners |
-| s2 | 24.19–53.62 s | Real v6 ledger trace: patch, Tirion result, handoffs, PR #4 | Real exported `runs/night-20261221-sixhour-v6/events.jsonl` and `docs/evidence/pr4-*` shown in terminal |
-| s3 | 53.62–77.71 s | Terminal evidence commands: patch, checks, SonarQube gate | Real terminal capture |
-| s4 | 77.71–119.31 s | Crash-recovery **TEST HARNESS**: real detached child, real SIGKILL, resume/reconciliation, one PR before and same PR after | `scripts/demo-crash-recovery.mjs` with deterministic file-backed fake GitHub; persistent on-screen `TEST HARNESS` label; never production GitHub |
-| s5 | 119.31–151.11 s | Morning report + `nightshift verify` output | Real terminal capture from exported v6 run |
-| s7 | 151.11–156.27 s | Real Tirion dashboard build session trace (session `sess_8d461670cc79a8e4`, ordered `apply_patch` creates/edits, pre-fix 71/73 check) and `nightshift dashboard` generation | Sanitized `docs/evidence/dashboard-tirion-session.json` derived from the real headless Tirion stream + real terminal command capture |
-| s8 | 156.27–163.46 s | Hosted morning dashboard composite showing overview stats, verified draft PR evidence, and coverage/limits | Headless Chrome screenshot of the generated HTML rendered from the curated v6 export |
-| s6 | 163.46–179.40 s | Closing contract: no evidence/no PR, draft only, no duplicate PR | Generated closing card |
+| 0:00–0:06 | Title | Product, v9 qualifying run, final production source `704af8f` | Drawn title from committed facts |
+| 0:06–0:16 | Problem | Crash duplication, stale/mismatched proof, silent timeouts | Drawn explainer |
+| 0:16–0:26 | Contract | Scout → Policy → Planner → Repair (Tirion) → Verify → Sonar gate → Publisher; allowlist; draft-only boundary | Drawn from `config/policy.json` and workflow code |
+| 0:26–0:42 | Qualifying v9 run | 6 h 0 m 01 s unattended; 24 scans (19 completed, 5 transient SonarQube failures recovered); 359 heartbeats; 446 ledger events; 8 handoffs; 1 PUBLISHED PR #6; 19 outcomes (18 `NEEDS_HUMAN`); timeline | Drawn from `runs/night-20261222-sixhour-v9/summary.json` and `v9-run-verification.json` |
+| 0:42–1:03 | Real role handoffs | Excerpts of real exported v9 ledger events: Scout → Policy → Planner → RepairSupervisor → Publisher, pending PR #6, three checks pass, exact-head Sonar gate OK, finalized without merge, later scan failure/recovery | Real `runs/night-20261222-sixhour-v9/events.jsonl` excerpt/drawing |
+| 1:03–1:28 | Tirion at work | Real captured headless Tirion session on a **scratch repo** repairing S7773 (`parseFloat` → `Number.parseFloat`, Node `OK 12.5`), replayed at 1.5×; side card gives the separate v9 production Tirion receipt and the 28-file source re-authoring / OpenCode disclosure | Real PTY capture, on-screen `REAL PTY CAPTURE · 1.5×`; scratch session `sess_bb4e6113d15a62d9`, distinct from v9 production session `sess_23e0302f241a077d` |
+| 1:28–1:44 | Live verification | Real CLI output: `git show 704af8f`, `npm test` **77/77** (replayed at 2.5×), `nightshift verify` → `ok: true`, 446 ledger events, 3/3 artifacts, ledger head `f3f0309…`; `report` SHA-256 `e07d0bcd…`; `dashboard` bytes 13,810 / SHA-256 `f1528916…` | Real PTY capture, on-screen `REAL PTY CAPTURE · 23 DEC 2026`; state dir `/mnt/storage/.nightshift-proof-state-v9` noted on screen |
+| 1:44–2:04 | Exact-head proof on public PR #6 | Live browser capture of public GitHub PR #6: conversation/review body, Files changed one-line diff, Checks page; side cards bind candidate SHA, fresh-worktree install/tests/lint PASSED, exact-head Sonar analysis `59e077d5-…` gate OK / target issue patched, target CI `Analyze (javascript)`, `verify`, `CodeQL` SUCCESS, open draft/unmerged | Headless Chrome live capture of public GitHub on 23 Dec 2026 + `docs/evidence/pr6-verification.json` |
+| 2:04–2:24 | Pull-the-plug test | Persistent amber **TEST HARNESS ONLY** banner; real PTY replay of `scripts/demo-crash-recovery.mjs`: pending draft PR → real `SIGKILL` (`code=null`, `signal=SIGKILL`) → Omega resume from expired lease → same PR reconciled, one create call, completed nodes not repeated, zero duplicates, PASS; before/after cards | Labeled local harness: deterministic file-backed fake GitHub + real detached child + real `SIGKILL` + real Omega resume; **not production GitHub evidence** |
+| 2:24–2:44 | Morning report / dashboard | Live browser capture scrolling the hosted v9 report at `https://dontuknow.me/nightshift-proof/` (top stats, `Needs you`, verified draft PR table, handoffs, coverage/limitations, reproduction/integrity); highlight cards: 1 verified draft PR, 18 need a human, 5 scan failures recovered, `verify ok: true` | Headless Chrome live capture + deployed v9 `docs/index.html` (13,810 bytes, SHA-256 `f1528916…`) |
+| 2:44–2:56 | Closing | Four contract points; links to repo, draft PR #6, v9 run export, live dashboard; disclosure pointer | Drawn from committed evidence |
 
-## Honesty and privacy notes
+### Honesty, privacy, and replay notes
 
-- The crash segment is explicitly labeled as a test harness using a
-  file-backed fake GitHub; it is not a production PR or a simulated log.
-- The dashboard feature was drafted in a real headless Tirion session, then
-  completed and validated by OpenCode after two integration defects were found.
-  The demo says "Tirion built this browser dashboard in a real headless
-  session" and "Two fixes, all tests pass"; the second line refers to those
-  OpenCode integration fixes. It is not presented as a single uninterrupted
-  Tirion turn. The main orchestrator codebase was primarily built with
-  OpenCode sessions.
+- **Real captures, edited timing:** terminal scenes replay real PTY captures at
+  the stated speeds (`npm test` 2.5×; scratch Tirion session 1.5×; other
+  commands at captured timing). Command-typing animation was added while
+  editing; output lines are captured, not invented. On-screen badges/labels
+  state this.
+- **Scratch demo vs v9 production repair:** the live Tirion terminal segment
+  is a separate scratch-repo demo (`sess_bb4e6113d15a62d9`, model
+  `nvidia/nemotron-3.5-super-vl-120b-a12b`, 27.507 s real, 3 requests, 2 tool
+  calls) and is labeled on screen as separate from the v9 production session
+  (`sess_23e0302f241a077d`, served model `qwen/qwen4-35b-a3b`, exit 0, 5 model
+  steps, one-line candidate `f26256a3…`, `sandbox_degraded: true`). Tirion also
+  re-authored all 28 production source files via real headless sessions;
+  tests/docs and initial orchestration used OpenCode, disclosed in `README.md`
+  and in the side card.
+- **Crash harness:** `scripts/demo-crash-recovery.mjs` uses a deterministic
+  file-backed fake GitHub, a real detached child process, a real `SIGKILL`, and
+  real Omega resume/reconciliation. It never touches production GitHub or
+  target branches and is not claimed as production evidence.
+- **Public repo proof:** PR #6 is an **open draft, unmerged**, base branch
+  `master`; target SonarQube `master` gate is `OK`. The orchestrator `main`
+  branch carries the delivered project SonarQube gate evidence.
+- **No autonomous merge:** tests, CI, and SonarQube analysis are evidence, not
+  formal proof of correctness.
 - No secrets, tokens, raw worker transcripts, private desktop windows, or
   notifications are shown.
-- Earlier runs v4/v5 are non-qualifying and are not presented as the
-  six-hour qualifying run.
-- No autonomous merge; PRs #1–#4 and #6 remain open drafts and unmerged; PR #5 was the stopped v7 attempt and is closed.
+
+## Earlier v6 narrated demo (fallback / historical)
+
+`docs/demo/nightshift-proof-demo.mp4` is the earlier **179.400 s** narrated
+demo (1920×1080, 30 fps, H.264/AAC, gTTS narration + burned-in captions,
+8,253,233 bytes, SHA-256
+`8b1b51a757b32f784f24bfeb530b48da940e85667b3d976277331c9aaf6dfd00`). It shows
+the earlier qualifying v6 run and PR #4, the real headless Tirion dashboard
+draft session, and the labeled crash harness; it is **not** the v9 cut and
+should not be presented as showing v9. Its segment map and provenance are in
+`docs/06_DEMO_AND_STORY.md`. It remains in the repo only as a previously
+narrated fallback while the v9 cut awaits human voice-over and upload.
+
+## After human voice-over and upload
+
+1. Record narration from `docs/demo/narration-script-v9.md`, mux over
+   `nightshift-proof-demo-v9-silent.mp4`, and verify the result is ≤180 s with
+   no decode errors.
+2. Upload the final file to YouTube (public/unlisted) or Loom; copy the URL
+   into the hackathon submission and the human-facing submission docs.
+3. Watch the uploaded video end-to-end logged out; confirm duration ≤ 3:00,
+   audio is clear, labels are legible, and no private data appears.
+4. Update this file, `docs/SUBMISSION_PACKET.md`,
+   `docs/07_SUBMISSION_CHECKLIST.md`, and `README.md` with the final file
+   hash, runtime duration, and public URL.

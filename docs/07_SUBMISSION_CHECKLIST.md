@@ -72,15 +72,18 @@ fields and exact human steps.
 
 ## Demo video
 
-- [x] Duration **180 seconds or less** — 179.400 s (2:59.4).
-- [x] Shows Tirion building the dashboard feature (real headless session `sess_8d461670cc79a8e4` ordered patch timeline, pre-fix 71/73 check, and `nightshift dashboard` generation) plus Tirion repairing the target (`sess_0808df2b1acf5450`, patch, served model, steps).
-- [x] Shows Omega workflow and structured handoffs (real exported v6 ledger trace).
-- [x] Shows a real pull-the-plug test with abrupt process termination (clearly labeled test harness, real SIGKILL).
-- [x] Shows resume/reconciliation and no duplicate PR (one PR before, same PR after).
-- [x] Shows real tests/policy/SonarQube evidence bound to candidate SHA.
-- [x] Shows six-hour morning report, including failures/human follow-ups and `verify` output, plus hosted evidence-only HTML dashboard (currently generated from v9; the video itself shows the earlier v6 run and is disclosed as such).
-- [x] Audio clear, text readable, captions helpful, no secrets/notifications/private windows visible (QC frames and decode check done; accidental browser frame discarded and re-recorded from terminal).
-- [ ] Exported video watched end-to-end by a human after any upload.
+- [x] Silent v9 live-capture cut rendered and verified: `docs/demo/nightshift-proof-demo-v9-silent.mp4` — **176.0 s (2:56)**, 1920×1080, 30 fps, H.264 High/yuv420p, 5,280 frames, **no audio stream**, 24,513,121 bytes, SHA-256 `fb9d1d608cbe36b7153606f300f88f101a7d9098c1c142bdcfa9d55e16438192`; `ffprobe` metadata and full `ffmpeg -f null -` decode clean; sampled full-res frames reviewed.
+- [x] Silent cut shows real working (not only cards): real PTY capture of headless Tirion repairing S7773 in a **labeled scratch repo** (1.5× replay, session `sess_bb4e6113d15a62d9`, 27.5 s real, 3 requests, 2 tool calls; clearly separated from v9 production repair `sess_23e0302f241a077d`/`qwen/qwen4-35b-a3b` in the side card); real CLI `git show 704af8f`, `npm test` 77/77 (2.5× replay), `verify ok: true` 3/3 artifacts, report SHA `e07d0bcd…`, dashboard 13,810 bytes / SHA `f1528916…`; live headless-browser capture of public GitHub PR #6 (conversation, files diff, checks) and of the hosted v9 dashboard.
+- [x] Shows Omega workflow and structured handoffs (real exported v9 ledger excerpt, 0:42–1:03).
+- [x] Shows a real pull-the-plug test with abrupt process termination: persistent amber **TEST HARNESS ONLY** banner; deterministic file-backed fake GitHub, real detached child, real `SIGKILL` (`code=null`, `signal=SIGKILL`), real Omega resume/reconciliation; one create call, completed nodes not repeated, zero duplicates; never touches production GitHub and not offered as production run evidence.
+- [x] Exact-head proof shown on screen: candidate `f26256a35526f863afc07ccb64b0ca216163b887`, fresh-worktree install/tests/lint PASSED, Sonar analysis `59e077d5-455b-451e-bee9-231db5e642ce` gate `OK` and target issue patched, target CI `Analyze (javascript)`/`verify`/`CodeQL` SUCCESS, PR #6 open draft/unmerged, base branch `master` (target default branch; target `master` gate `OK`).
+- [x] Shows morning report / hosted dashboard live capture generated only from the curated v9 export: verified draft PR #6, 18 need a human (15 rule-not-allowed, 3 already covered by open drafts), 5 scan failures recovered, `verify ok: true`, coverage/limitations; hosted copy matches `docs/index.html` byte-for-byte (13,810 bytes, SHA-256 `f1528916…`; report regenerates identically, SHA-256 `e07d0bcd…`).
+- [x] Timing/replay labels are explicit on screen: `npm test` 2.5×, Tirion scratch session 1.5×, crash harness 1×; command typing animation noted; output lines are real captures.
+- [x] Timed narration script and mux/QC instructions ready: `docs/demo/narration-script-v9.md` (11 scene windows, 437 words, ~149 wpm).
+- [ ] Human voice-over recorded from `docs/demo/narration-script-v9.md`, muxed over the silent cut, and final file checked ≤180 s with clear audio.
+- [ ] Final narrated v9 file uploaded to **YouTube or Loom** (public/unlisted); URL added to the submission; logged-out playback watched end-to-end by a human before submission.
+- [x] Earlier narrated fallback retained in repo and disclosed: `docs/demo/nightshift-proof-demo.mp4` — 179.400 s, SHA-256 `8b1b51a757b32f784f24bfeb530b48da940e85667b3d976277331c9aaf6dfd00`; shows earlier v6 run/PR #4 and is not presented as v9.
+- [ ] Omega repository starred before submissions close for HomeView draw (human optional).
 
 ## Morning report and bonus eligibility
 
@@ -118,7 +121,7 @@ fields and exact human steps.
 - [x] No “100% safe,” “formally proven,” “exactly once,” or guaranteed-winning claims (use "effectively-once external effects via reconciliation").
 - [x] Tests and quality gate rerun after the final code commit (`npm run check` 77/77; CI `50992815611` success on `704af8f`; SonarQube `main` gate OK, analysis `de6ffe38-c72d-4b92-9354-f723ab262c1a`, revision `704af8f`).
 - [x] Final `main` quality gate remains green after final docs/demo push (final HEAD verification recorded in progress log).
-- [x] Demo video is ≤180 s (179.400 s) and shows Tirion building the dashboard feature, agents at work, and the labeled pull-the-plug test.
+- [x] Silent v9 live-capture cut is 176.0 s (≤180 s) and shows real Tirion repair work, real CLI/public-PR/dashboard working, v9 ledger handoffs, and the labeled pull-the-plug harness; human voice-over, mux, and YouTube/Loom upload/URL remain unchecked above.
 - [ ] Submission includes repo, SonarQube project, run log, ≤3-minute video hosted on YouTube/Loom, feedback form, optional hosted morning dashboard link, and social URLs.
 - [ ] Submission confirmation saved (human).
 

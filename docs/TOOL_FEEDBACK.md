@@ -217,7 +217,7 @@
 - PR #4 evidence: `docs/evidence/pr4-verification.json`,
   `docs/evidence/pr4-tirion-result.json`,
   `docs/evidence/pr4-candidate.patch`
-- Demo: `docs/demo/nightshift-proof-demo.mp4` (v6 cut was 173.6 s; later extended to 179.4 s with real Tirion dashboard build and hosted-dashboard segments; see `docs/demo/README.md`)
+- Demo: primary v9 live-capture silent cut `docs/demo/nightshift-proof-demo-v9-silent.mp4` (176.0 s; awaiting human voice-over/upload; see `docs/demo/narration-script-v9.md` and `docs/demo/README.md`). Earlier narrated v6 fallback: `docs/demo/nightshift-proof-demo.mp4` (179.4 s; shows v6/PR #4, disclosed as such).
 - Open draft PRs: [#1](https://github.com/Puneethnitc/nightshift-target-morgan/pull/1),
   [#2](https://github.com/Puneethnitc/nightshift-target-morgan/pull/2),
   [#3](https://github.com/Puneethnitc/nightshift-target-morgan/pull/3),
@@ -323,8 +323,11 @@
   `docs/evidence/pr6-verification.json`,
   `docs/evidence/pr6-tirion-result.json`,
   `docs/evidence/pr6-candidate.patch`.
-- **Note on video:** the existing 179.4 s demo shows the earlier clean v6 run
-  and PR #4; that is disclosed in the submission packet and demo README. The
-  hosted dashboard (`docs/index.html`, 13,810 bytes, SHA-256
+- **Note on video:** the primary v9 live-capture demo cut
+  (`docs/demo/nightshift-proof-demo-v9-silent.mp4`, 176.0 s) is silent pending
+  human voice-over and YouTube/Loom upload; it is distinct from the earlier
+  narrated 179.4 s v6 demo (`docs/demo/nightshift-proof-demo.mp4`, shows
+  v6/PR #4, disclosed as fallback). The hosted dashboard (`docs/index.html`,
+  13,810 bytes, SHA-256
   `f152891641abfd54b61374692e0d5ec828aab2d6a024e09c480a128d9366ae1a`) is
   regenerated from the curated v9 export.
