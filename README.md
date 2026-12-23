@@ -4,9 +4,9 @@
 
 **Status (2026-12-23): qualifying six-hour run v9 complete on the final production source; submission docs point to v9/PR #6.** Run `night-20261222-sixhour-v9` ran continuously from `2026-12-22T06:43:45.225Z` to `2026-12-22T12:43:46.368Z` (6 h 0 m 1.143 s wall time; 21,600,005 ms monotonic) on clean source commit `704af8fd38ea9df4785f686f5686668a248742dd`, with **zero run interventions and zero restarts**. It recorded **24 scans (19 completed, 5 failed on transient SonarQube timeouts/fetch errors and recovered), 359 heartbeats, and 446 ledger events**. It published **one verified draft PR**: [PR #6](https://github.com/Puneethnitc/nightshift-target-morgan/pull/6) at candidate `f26256a35526f863afc07ccb64b0ca216163b887`; 18 items were quarantined for humans (15 rule-not-allowed, 3 already covered by earlier open draft PRs #2/#3/#4). Ledger verification passed (`ok: true`, 3/3 artifacts, head `f3f03093bee3410bc36d2d40b4951a469f294188d21d1757b4f1e2ac42f54535`). Curated run export: [`runs/night-20261222-sixhour-v9/`](runs/night-20261222-sixhour-v9/).
 
-The primary v9 demo cut is [`docs/demo/nightshift-proof-demo-v9-final.mp4`](docs/demo/nightshift-proof-demo-v9-final.mp4) (**176.0 s**, 1920×1080, 30 fps, H.264 High/AAC stereo 48 kHz, **28,085,656 bytes**, SHA-256 `38fb38da04fd3353cab9b60d3d30c26b1e6837f86fc7e462cf4151139760e6fc`). It shows the v9 qualifying run and ledger handoffs, a real headless Tirion repair capture (clearly labeled scratch session, distinct from the v9 production session), real CLI verification (`npm test` 77/77, `verify`, `report`, `dashboard`), live public GitHub PR #6 proof, the labeled crash-recovery test harness, and a live capture of the hosted v9 morning dashboard at [`https://dontuknow.me/nightshift-proof/`](https://dontuknow.me/nightshift-proof/). Its narration is **recorded by the project owner** (human voice, 10 of 11 scenes; no synthetic/cloned TTS in the final cut), with the **1:44–2:04 Exact-head proof scene intentionally left without narration** at the owner's request and disclosed here. The timed transcript is [`docs/demo/narration-script-v9.md`](docs/demo/narration-script-v9.md). Only the final submitted demo cut is stored in the repo. The final file is **not yet uploaded** to YouTube/Loom. The orchestrator test suite passes **77/77 tests** (`npm run check`). Current `main` CI and orchestrator SonarQube `main` quality-gate results are recorded in [`docs/AGENT_PROGRESS_LOG.md`](docs/AGENT_PROGRESS_LOG.md). No pull request has been merged; PRs #1–#4 and #6 are open drafts, and PR #5 is closed historical evidence from the stopped 14-minute v7 attempt.
+The primary v9 demo cut is [`docs/demo/nightshift-proof-demo-v9-final.mp4`](docs/demo/nightshift-proof-demo-v9-final.mp4) (**176.0 s**, 1920×1080, 30 fps, H.264 High/AAC stereo 48 kHz, **28,085,656 bytes**, SHA-256 `38fb38da04fd3353cab9b60d3d30c26b1e6837f86fc7e462cf4151139760e6fc`). It shows the v9 qualifying run and ledger handoffs, a real headless Tirion repair capture (clearly labeled scratch session, distinct from the v9 production session), real CLI verification (`npm test` 77/77, `verify`, `report`, `dashboard`), live public GitHub PR #6 proof, the labeled crash-recovery test harness, and a live capture of the hosted v9 morning dashboard at [`https://dontuknow.me/nightshift-proof/`](https://dontuknow.me/nightshift-proof/). Its narration is **recorded by the project owner** (human voice, 10 of 11 scenes; no synthetic/cloned TTS in the final cut), with the **1:44–2:04 Exact-head proof scene intentionally left without narration** at the owner's request and disclosed here. The timed transcript is [`docs/demo/narration-script-v9.md`](docs/demo/narration-script-v9.md). Only the final submitted demo cut is stored in the repo. The final file is **not yet uploaded** to YouTube/Loom. The orchestrator test suite passes **77/77 tests** (`npm run check`). Current `main` CI and orchestrator SonarQube `main` quality-gate status are visible on the public repo and [SonarCloud project](https://sonarcloud.io/project/overview?id=Puneethnitc_nightshift-proof). No pull request has been merged; PRs #1–#4 and #6 are open drafts, and PR #5 is closed historical evidence from the stopped 14-minute v7 attempt.
 
-**Run-history honesty:** v4 was cut off by a host poweroff at 5 h 15 m and v5 completed after a 7 h 45 m host auto-suspend gap; both are retained as supplementary, **non-qualifying** evidence. v6 completed cleanly for six hours on `f84b439` before the final Tirion re-authoring pass, but it is retained only as disclosed historical fallback evidence and is **not** the submitted qualifying run. v7 was stopped after 14 minutes (real draft PR #5, later closed), and v8 failed fast after ~5 minutes on a publisher bug that treated closed PR #5 as a live target; the fix is commit `704af8f` (closed PRs are history only) and neither v7 nor v8 is qualifying. **v9 is the sole submitted qualifying six-hour run on the final production source.** During v9, no prompts were answered, no code or policy was changed, and no process was restarted. Details are in [`docs/AGENT_PROGRESS_LOG.md`](docs/AGENT_PROGRESS_LOG.md) and [`docs/evidence/v9-run-verification.json`](docs/evidence/v9-run-verification.json).
+**Run-history honesty:** v9 is the sole submitted qualifying six-hour run on the final production source. Earlier attempts v4–v8 were not submitted (host interruption, superseded pre-re-authoring source, stopped attempt, or the closed-PR publisher bug fixed in `704af8f`); their old exports are not included here. During v9, no prompts were answered, no code or policy was changed, and no process was restarted. Details are in [`docs/evidence/v9-run-verification.json`](docs/evidence/v9-run-verification.json).
 
 NightShift Proof is a focused entry for the WeMakeDevs Night Shift hackathon. An Omega agent crew reads real SonarQube Cloud issues, selects only low-risk work, delegates each fix to Tirion's headless coding agent in an isolated Git worktree, independently verifies the result, and opens a draft pull request only when every release gate passes.
 
@@ -46,19 +46,14 @@ Three rules define the product:
 | Target CI | `Analyze (javascript)`, `verify`, and `CodeQL` all `SUCCESS` |
 | Draft state | open, draft, unmerged; human review required |
 
-Earlier clean six-hour run (historical fallback only; not the submitted run): `night-20261221-sixhour-v6` completed `2026-12-21T07:58:26.885Z` → `2026-12-21T13:58:27.520Z` on source `f84b439` with 24 scans / 0 failures / 359 heartbeats / 447 ledger events and draft PR #4 (issue `AaKJ47iBvqd8CN3Eg_tG`, `test/morgan.js:1053`, candidate `fe2f32608f8868d57d6071f311f2a92f865cfcf6`, Tirion session `sess_0808df2b1acf5450`). It was superseded by v9, which is the submitted qualifying run on the final production source.
-
 Supporting curated evidence:
 
 - [`runs/night-20261222-sixhour-v9/`](runs/night-20261222-sixhour-v9/) — public-safe run export (`report.md`, `summary.json`, `watch.json`, `events.jsonl`, `run.json`, `export-manifest.json`; hashes match manifest, secret-pattern scan clean).
 - [`docs/evidence/v9-run-verification.json`](docs/evidence/v9-run-verification.json) — completion, verify, item counts, scan-failure details, and open-draft-PR snapshot.
 - [`docs/evidence/pr6-verification.json`](docs/evidence/pr6-verification.json), [`pr6-tirion-result.json`](docs/evidence/pr6-tirion-result.json), [`pr6-candidate.patch`](docs/evidence/pr6-candidate.patch) — curated PR #6 evidence and sanitized Tirion subset.
-- [`runs/night-20261221-sixhour-v6/`](runs/night-20261221-sixhour-v6/), [`docs/evidence/v6-run-verification.json`](docs/evidence/v6-run-verification.json), [`docs/evidence/pr4-verification.json`](docs/evidence/pr4-verification.json), [`pr4-tirion-result.json`](docs/evidence/pr4-tirion-result.json), [`pr4-candidate.patch`](docs/evidence/pr4-candidate.patch) — earlier v6 evidence retained only for historical context/fallback.
-- [`docs/evidence/pr3-verification.json`](docs/evidence/pr3-verification.json) and [`runs/night-20261220-sixhour-v5/`](runs/night-20261220-sixhour-v5/) — supplementary, non-qualifying v5/PR #3 evidence.
-- [`docs/evidence/v5-host-suspend-incident.md`](docs/evidence/v5-host-suspend-incident.md) — honest disclosure of the v5 host suspend gap.
 - [`docs/evidence/dashboard-tirion-session.json`](docs/evidence/dashboard-tirion-session.json) — sanitized evidence for the real headless Tirion dashboard build session (`sess_8d461670cc79a8e4`), its ordered patch timeline, the pre-fix 71/73 result, and the two OpenCode integration fixes that followed.
 - [`docs/evidence/tirion-reauthoring.json`](docs/evidence/tirion-reauthoring.json) — sanitized evidence of the 28-file production `src/` re-authoring pass with real headless Tirion sessions, models, outcomes, and diff statistics.
-- [`docs/demo/morning-dashboard.html`](docs/demo/morning-dashboard.html) and [`docs/index.html`](docs/index.html) — self-contained HTML morning dashboard generated only from the curated v9 export (13,810 bytes, SHA-256 `f152891641abfd54b61374692e0d5ec828aab2d6a024e09c480a128d9366ae1a`), hosted at `https://dontuknow.me/nightshift-proof/`.
+- [`docs/index.html`](docs/index.html) — self-contained HTML morning dashboard generated only from the curated v9 export (13,810 bytes, SHA-256 `f152891641abfd54b61374692e0d5ec828aab2d6a024e09c480a128d9366ae1a`), hosted at `https://dontuknow.me/nightshift-proof/`.
 
 ## Demo
 
@@ -149,12 +144,12 @@ Execution is at-least-once; external effects are reconciled to be effectively-on
 
 - No autonomous merge; all output is a draft PR for human review. Open draft PRs #1–#4 and #6 remain unmerged; PR #5 is closed historical evidence from the stopped v7 attempt.
 - Passing tests and automated analysis are evidence, not formal correctness proof.
-- Model token usage/cost is recorded as `UNKNOWN` unless the provider exposes attributable pricing; the PR #6 and PR #4 Tirion results recorded token counts but pricing was unknown/unattributed.
+- Model token usage/cost is recorded as `UNKNOWN` unless the provider exposes attributable pricing; the PR #6 Tirion result recorded token counts but pricing was unknown/unattributed.
 - Unprivileged user namespaces are restricted on this host, so Omega runs Tirion with explicit full network and no shell confinement (`sandbox_degraded: true`); the run metadata records this limitation and the Tirion worker never receives publisher or SonarQube tokens.
 - Local hash-linked ledgers are tamper-evident, not remotely immutable or signed.
 - The watch runner is not a cluster scheduler; one lease-guarded supervisor owns a run.
-- The watch deadline is monotonic; a host suspend can therefore pause rather than invalidate elapsed runtime. That is why v5 is disclosed as non-qualifying (wall time 13 h 45 m with a 7 h 45 m suspend gap). v6 also completed continuously on wall and monotonic time but is retained only as historical fallback; v9 is the submitted qualifying run on both measures (0 recoveries, no process restarts; its 5 failed scans were transient SonarQube API timeouts/fetch errors that recovered on later scans).
-- The demo's crash segment is a labeled test harness, not a production GitHub crash. The v9 live-capture cut has owner-recorded human narration for 10 of 11 scenes (the 1:44–2:04 Exact-head proof scene is intentionally silent at the owner's request); the earlier v6 demo's narration was synthetic (gTTS). Both cuts were assembled with FFmpeg/Pillow.
+- The watch deadline is monotonic; earlier non-qualifying attempts are excluded from this submission. v9 is the submitted qualifying run on both wall and monotonic measures (0 recoveries, no process restarts; its 5 failed scans were transient SonarQube API timeouts/fetch errors that recovered on later scans).
+- The demo's crash segment is a labeled test harness, not a production GitHub crash. The v9 live-capture cut has owner-recorded human narration for 10 of 11 scenes (the 1:44–2:04 Exact-head proof scene is intentionally silent at the owner's request). The video was assembled with FFmpeg/Pillow.
 
 ## Tool and model disclosure
 
@@ -163,30 +158,20 @@ Execution is at-least-once; external effects are reconciled to be effectively-on
 - **Omega:** `@future-agi/omega-core`, `@future-agi/omega-sdk`, and `@future-agi/omega-memory` 1.5.0; real `AgentWorkflowRunner` with durable checkpoints, typed handoffs, `LocalSandbox`/subagent supervision, lease-guarded watch runtime, ledger, and deterministic report.
 - **Other AI coding assistance:** the **OpenCode** coding-agent harness was used to architect and write the initial prototype and the 77-test suite, orchestrate the Tirion re-authoring worktrees/sessions, run final validation, and produce the docs/demo/submission materials. Session model labels include **DeepSeek V4.1 Flash 1214 Free**; earlier labels were not recorded in repository artifacts and are not claimed. No GitHub Copilot, Cursor, Claude Code, or Codex runtime is part of the project.
 - **Honest authorship and limits:** the final production `src/` implementation was re-authored through real Tirion sessions in this hackathon, and Tirion performed every live target repair. The initial prototype, test suite, docs, demo, and verification pipeline originated in OpenCode and the tests were not rewritten by Tirion (test fixture ids and the closed-PR publisher regression tests were updated with OpenCode, including the v8 closed-PR publisher fix). The earlier dashboard draft also required two OpenCode integration fixes and final validation. This is disclosed plainly rather than overstating sole authorship.
-- **Speech/media:** the final v9 live-capture demo uses the project owner's recorded human narration for 10 of 11 scenes (1:44–2:04 Exact-head proof intentionally left silent; no synthetic/cloned TTS in the final cut). No earlier demo cuts are included in the repo. The video was captured/assembled with FFmpeg/Pillow. The crash segment is the labeled fake-GitHub test harness.
-- Full feedback: [`docs/TOOL_FEEDBACK.md`](docs/TOOL_FEEDBACK.md) and [`docs/FEEDBACK_FORM_RESPONSE.md`](docs/FEEDBACK_FORM_RESPONSE.md).
+- **Speech/media:** the final v9 live-capture demo uses the project owner's recorded human narration for 10 of 11 scenes (1:44–2:04 Exact-head proof intentionally left silent; no synthetic/cloned TTS in the final cut). The video was captured/assembled with FFmpeg/Pillow. The crash segment is the labeled fake-GitHub test harness.
 
 ## Documentation map
 
 | Document | Purpose |
 | --- | --- |
-| [Winning strategy](docs/01_WINNING_STRATEGY.md) | Requirement analysis, scorecard mapping, innovation, and scope cuts |
-| [Product specification](docs/02_PRODUCT_SPEC.md) | User journeys, functional requirements, policies, and acceptance criteria |
-| [Architecture](docs/03_ARCHITECTURE.md) | Agent graph, durable state, integrations, security, evidence schema, and repository design |
-| [Build plan](docs/04_BUILD_PLAN.md) | Five-day execution sequence, milestones, and cut line |
-| [Evidence and test plan](docs/05_EVIDENCE_AND_TEST_PLAN.md) | Test matrix, six-hour run protocol, crash proof, and submission evidence |
 | [Demo README](docs/demo/README.md) | Primary v9 narrated live-capture cut, scene provenance, replay/harness labeling, upload steps |
 | [v9 demo narration script](docs/demo/narration-script-v9.md) | Timed narration transcript, production notes, and on-screen accuracy notes |
-| [Demo and story](docs/06_DEMO_AND_STORY.md) | Narrative arc, v9 demo pointers, historical v6 storyboard, and judge Q&A |
-| [Submission checklist](docs/07_SUBMISSION_CHECKLIST.md) | Agent-completed vs human-required release checklist |
-| [Architecture red-team review](docs/08_ARCHITECTURE_REVIEW.md) | Attack scenarios, precise claims, and design corrections |
-| [Publisher design](docs/09_PUBLISHER_DESIGN.md) | Idempotent draft-PR publication and reconciliation design |
-| [Tool feedback](docs/TOOL_FEEDBACK.md) | Tirion/Omega observations, friction, and suggestions |
-| [Feedback form response](docs/FEEDBACK_FORM_RESPONSE.md) | Copy/paste hackathon feedback response |
-| [Submission packet](docs/SUBMISSION_PACKET.md) | Final links, facts, and human-only submission steps |
-| [Social post drafts](docs/SOCIAL_POSTS.md) | Truthful X/LinkedIn drafts ready for human posting |
-| [Progress log](docs/AGENT_PROGRESS_LOG.md) | Chronological record including v4/v5 non-qualifying disclosures |
-| [Tirion build runbook](prompts/TIRION_BUILD_PROMPT.md) | Phased instructions used during implementation |
+| [Morning dashboard](docs/index.html) | Self-contained HTML report generated from the curated v9 export (also live at https://dontuknow.me/nightshift-proof/) |
+| [v9 qualifying run export](runs/night-20261222-sixhour-v9/) | Timestamped six-hour run log (`events.jsonl`), summary, watch data, report, and export manifest |
+| [v9 run verification](docs/evidence/v9-run-verification.json) | Completion, verify, item counts, scan failures, and open-draft-PR snapshot |
+| [PR #6 verification](docs/evidence/pr6-verification.json) | Exact-head PR verification evidence ([candidate patch](docs/evidence/pr6-candidate.patch), [Tirion result](docs/evidence/pr6-tirion-result.json)) |
+| [Tirion re-authoring evidence](docs/evidence/tirion-reauthoring.json) | Per-file real headless Tirion sessions that re-authored production `src/` |
+| [Dashboard Tirion session](docs/evidence/dashboard-tirion-session.json) | Real headless Tirion draft session and OpenCode integration fixes for the dashboard |
 
 ## Scope discipline
 
@@ -203,7 +188,7 @@ The orchestrator itself contains production TypeScript, tests, and CI; its publi
 
 ## Compliance and tooling
 
-Do not commit credentials, raw unredacted worker transcripts, employer code, or private data. Do not fake logs, stage a fake recovery, recycle an old project, or claim checks that were not executed. The curated v9 and v6 exports contain only allowlisted public-safe files; secret-pattern scans are clean and raw worker transcripts stay external.
+Do not commit credentials, raw unredacted worker transcripts, employer code, or private data. Do not fake logs, stage a fake recovery, recycle an old project, or claim checks that were not executed. The curated v9 export contains only allowlisted public-safe files; secret-pattern scans are clean and raw worker transcripts stay external.
 
 ## Quickstart
 
@@ -214,4 +199,4 @@ npm ci --ignore-scripts
 npm run check
 ```
 
-`npm run check` runs Prettier check, ESLint, TypeScript typecheck, build, and **77 tests** using the real Omega engine with explicitly labeled fake external adapters where credentials would otherwise be required. It does not require credentials and is not presented as live repair evidence. The v9 run above is the submitted live evidence; v6 is retained only as historical fallback evidence.
+`npm run check` runs Prettier check, ESLint, TypeScript typecheck, build, and **77 tests** using the real Omega engine with explicitly labeled fake external adapters where credentials would otherwise be required. It does not require credentials and is not presented as live repair evidence. The v9 run above is the sole submitted live evidence.

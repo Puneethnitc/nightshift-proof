@@ -87,6 +87,4 @@ This cut is centered on real working shown live, with evidence cards only as sup
 2. Watch the uploaded video end-to-end logged out; confirm duration ≤ 3:00,
    audio is clear in the 10 narrated scenes, the intentional 1:44–2:04 silence
    is acceptable/disclosed, labels are legible, and no private data appears.
-3. Update this file, `docs/SUBMISSION_PACKET.md`,
-   `docs/FEEDBACK_FORM_RESPONSE.md`, `docs/SOCIAL_POSTS.md`,
-   `docs/07_SUBMISSION_CHECKLIST.md`, and `README.md` with the public URL.
+3. Update this file and `README.md` with the public URL.

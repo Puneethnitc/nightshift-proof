@@ -128,17 +128,13 @@ Every claim ships with its receipts, or it does not ship. Draft pull requests on
   production GitHub and is not offered as production run evidence.
 - **No autonomous merge:** SonarQube quality gate, tests, and CI are evidence,
   not formal proof of correctness. AI usage and limitations are disclosed in
-  `README.md`, `docs/SUBMISSION_PACKET.md`, and
-  `docs/FEEDBACK_FORM_RESPONSE.md`.
+  `README.md` and `docs/demo/README.md`.
 
 ## After the human upload
 
-1. Add the public/unlisted YouTube or Loom URL to the submission form and
-   `docs/SUBMISSION_PACKET.md` / checklist.
+1. Add the public/unlisted YouTube or Loom URL to the hackathon submission form.
 2. Watch the uploaded video end-to-end logged out; confirm duration ≤ 3:00,
    audio clear in the 10 narrated scenes, the intentional 1:44–2:04 silence
    acceptable/disclosed, labels legible, and no private data visible.
-3. Update `docs/demo/README.md`, `docs/SUBMISSION_PACKET.md`,
-   `docs/FEEDBACK_FORM_RESPONSE.md`, `docs/SOCIAL_POSTS.md`,
-   `docs/07_SUBMISSION_CHECKLIST.md`, and `README.md` to point at the uploaded
-   v9 final URL.
+3. Update `docs/demo/README.md` and `README.md` to point at the uploaded v9
+   final URL.
