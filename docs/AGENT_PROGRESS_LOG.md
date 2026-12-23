@@ -1033,3 +1033,45 @@ Each entry must record:
    cross-checked against actual source/final file hashes; `npm run check`
    passed **77/77** tests. The commit/push and post-push CI/SonarQube/Pages
    verification are recorded in the next entry.
+
+## 2026-12-23 18:35–18:45 IST — final v9 narrated demo pushed and verified
+
+1. **Push layout:** the initial combined commit containing docs + audio + final
+   video hit an HTTP 408 during pack transfer. It was split into three commits
+   and all were pushed to `main`:
+   - `fb478594d411b12956425abe1b96b9d5a7ad3304` — docs/evidence alignment to
+     owner-narrated v9 demo.
+   - `c9248a0167adae6640e75a3d760f1a188965d60f` — 10 owner-recorded source
+     clips in `docs/demo/recordings/`.
+   - `51efe5dda6f68bf7e1cc6300f4888976e042714f` — final narrated
+     `docs/demo/nightshift-proof-demo-v9-final.mp4`.
+2. **CI / Pages / SonarQube for each pushed commit (all verified):**
+   - `fb47859`: CI run `51339908721` success; Pages run `51339907910`
+     success; SonarCloud `main` analysis
+     `7cc39282-c480-4d32-a7be-08dafa4c8a1d` at `fb47859`, gate **OK**.
+   - `c9248a0`: CI run `51340226447` success; Pages run `51340222855`
+     success; SonarCloud `main` analysis
+     `927a87a4-b3ba-41fa-8c91-3a721c3fa8ab` at `c9248a0`, gate **OK**.
+   - `51efe5d`: CI run `51340619152` success; Pages run `51340616626`
+     success; SonarCloud `main` analysis
+     `25b8c1a2-a6c1-4cec-a127-b7a6e52bed3e` at `51efe5d`, gate **OK**.
+3. **Remote artifact spot-checks:** raw
+   `https://raw.githubusercontent.com/Puneethnitc/nightshift-proof/main/docs/demo/nightshift-proof-demo-v9-final.mp4`
+   returned HTTP 200, 28,085,656 bytes, SHA-256
+   `38fb38da04fd3353cab9b60d3d30c26b1e6837f86fc7e462cf4151139760e6fc`
+   matching the local final file. Raw `docs/demo/recordings/Title.m4a`
+   returned HTTP 200, 101,910 bytes, SHA-256
+   `353c1d6ca45a5944da6591f5131acf18d081615badf8ba88f6feb78dbf82d546`
+   matching `docs/evidence/demo-voiceover-v9.json`. Hosted
+   `https://dontuknow.me/nightshift-proof/` returned HTTP 200, 13,810 bytes,
+   SHA-256 `f152891641abfd54b61374692e0d5ec828aab2d6a024e09c480a128d9366ae1a`
+   matching `docs/index.html` and `docs/demo/morning-dashboard.html`
+   byte-for-byte.
+4. **Human-only steps remain:** upload
+   `docs/demo/nightshift-proof-demo-v9-final.mp4` to YouTube or Loom and copy
+   the public/unlisted URL into the submission; watch it end-to-end logged out
+   (confirming clear audio in the 10 narrated scenes and the intentional
+   1:44–2:04 silence); submit the feedback form; post X/LinkedIn; complete the
+   hackathon submission and save confirmation; optionally star Omega. The
+   final file has not been uploaded by the agent, and v6 remains historical
+   fallback only.
