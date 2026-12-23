@@ -60,8 +60,8 @@ fields and exact human steps.
 
 ## Six-hour run
 
-- [x] One continuous, uninterrupted run of at least six hours during the hackathon (`night-20261222-sixhour-v9` on final production source `704af8f`, 6 h 0 m 1.143 s wall / 21,600,005 ms monotonic; earlier `night-20261221-sixhour-v6` retained as fallback).
-- [x] Timestamped log saved and curated under `runs/night-20261222-sixhour-v9/` in the repo (plus earlier `runs/night-20261221-sixhour-v6/`).
+- [x] One continuous, uninterrupted run of at least six hours during the hackathon (`night-20261222-sixhour-v9` on final production source `704af8f`, 6 h 0 m 1.143 s wall / 21,600,005 ms monotonic; earlier `night-20261221-sixhour-v6` retained only as historical fallback).
+- [x] Timestamped log saved and curated under `runs/night-20261222-sixhour-v9/` in the repo (plus earlier `runs/night-20261221-sixhour-v6/` for historical fallback only).
 - [x] Start/end, monotonic duration, versions, config/policy digests, and process identity recorded.
 - [x] Zero run interventions (no prompts, manual edits, policy changes, recoveries, or restarts during v9).
 - [x] Real scans, decisions, work, idle periods, failures, and recovery events visible (v9: 24 scans attempted, 19 completed, 5 transient SonarQube failures that recovered, 18 `NEEDS_HUMAN`, 359 heartbeats).
@@ -82,7 +82,7 @@ fields and exact human steps.
 - [x] Timed narration script and mux/QC instructions ready: `docs/demo/narration-script-v9.md` (11 scene windows, 437 words, ~149 wpm).
 - [ ] Human voice-over recorded from `docs/demo/narration-script-v9.md`, muxed over the silent cut, and final file checked ≤180 s with clear audio.
 - [ ] Final narrated v9 file uploaded to **YouTube or Loom** (public/unlisted); URL added to the submission; logged-out playback watched end-to-end by a human before submission.
-- [x] Earlier narrated fallback retained in repo and disclosed: `docs/demo/nightshift-proof-demo.mp4` — 179.400 s, SHA-256 `8b1b51a757b32f784f24bfeb530b48da940e85667b3d976277331c9aaf6dfd00`; shows earlier v6 run/PR #4 and is not presented as v9.
+- [x] Earlier narrated fallback retained in repo and disclosed: `docs/demo/nightshift-proof-demo.mp4` — 179.400 s, SHA-256 `8b1b51a757b32f784f24bfeb530b48da940e85667b3d976277331c9aaf6dfd00`; shows earlier v6 run/PR #4, is not presented as v9, and is **not** the submission video.
 - [ ] Omega repository starred before submissions close for HomeView draw (human optional).
 
 ## Morning report and bonus eligibility
@@ -122,6 +122,7 @@ fields and exact human steps.
 - [x] Tests and quality gate rerun after the final code commit (`npm run check` 77/77; CI `50992815611` success on `704af8f`; SonarQube `main` gate OK, analysis `de6ffe38-c72d-4b92-9354-f723ab262c1a`, revision `704af8f`).
 - [x] Final `main` quality gate remains green after final docs/demo push (final HEAD verification recorded in progress log).
 - [x] Silent v9 live-capture cut is 176.0 s (≤180 s) and shows real Tirion repair work, real CLI/public-PR/dashboard working, v9 ledger handoffs, and the labeled pull-the-plug harness; human voice-over, mux, and YouTube/Loom upload/URL remain unchecked above.
+- [x] Submission-facing docs point primary run, demo, PR, candidate, checks, and dashboard links to v9/PR #6; v6 references are explicitly labeled historical fallback only.
 - [ ] Submission includes repo, SonarQube project, run log, ≤3-minute video hosted on YouTube/Loom, feedback form, optional hosted morning dashboard link, and social URLs.
 - [ ] Submission confirmation saved (human).
 

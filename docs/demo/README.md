@@ -1,6 +1,6 @@
 # NightShift Proof demo
 
-## Current prepared cut: v9 live-capture silent video (awaiting human voice-over/upload)
+## Submission demo cut: v9 live-capture silent video (awaiting human voice-over/upload)
 
 - **File:** `docs/demo/nightshift-proof-demo-v9-silent.mp4`
 - **Duration:** **176.0 s (2:56)**, under the 3-minute limit
@@ -60,11 +60,12 @@ This cut is centered on real working shown live, with evidence cards only as sup
 demo (1920×1080, 30 fps, H.264/AAC, gTTS narration + burned-in captions,
 8,253,233 bytes, SHA-256
 `8b1b51a757b32f784f24bfeb530b48da940e85667b3d976277331c9aaf6dfd00`). It shows
-the earlier qualifying v6 run and PR #4, the real headless Tirion dashboard
+the earlier v6 run (historical fallback) and PR #4, the real headless Tirion dashboard
 draft session, and the labeled crash harness; it is **not** the v9 cut and
 should not be presented as showing v9. Its segment map and provenance are in
 `docs/06_DEMO_AND_STORY.md`. It remains in the repo only as a previously
-narrated fallback while the v9 cut awaits human voice-over and upload.
+narrated historical fallback while the v9 cut awaits human voice-over and
+upload; it is **not** the submission video.
 
 ## After human voice-over and upload
 
@@ -76,5 +77,6 @@ narrated fallback while the v9 cut awaits human voice-over and upload.
 3. Watch the uploaded video end-to-end logged out; confirm duration ≤ 3:00,
    audio is clear, labels are legible, and no private data appears.
 4. Update this file, `docs/SUBMISSION_PACKET.md`,
+   `docs/FEEDBACK_FORM_RESPONSE.md`, `docs/SOCIAL_POSTS.md`,
    `docs/07_SUBMISSION_CHECKLIST.md`, and `README.md` with the final file
    hash, runtime duration, and public URL.

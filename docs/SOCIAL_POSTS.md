@@ -1,13 +1,15 @@
 # Social post drafts (human posting required)
 
 These drafts use only verified facts from qualifying run
-`night-20261222-sixhour-v9` (with v6 retained as an earlier qualifying run).
+`night-20261222-sixhour-v9` (v6 is retained only as historical fallback, not
+as the submitted run).
 Posting requires the human account holder on X and LinkedIn before the
 hackathon deadline. The primary demo cut is
 `docs/demo/nightshift-proof-demo-v9-silent.mp4` (176.0 s; silent, awaiting
 human voice-over using `docs/demo/narration-script-v9.md` and a YouTube/Loom
 upload). The earlier narrated `docs/demo/nightshift-proof-demo.mp4` (179.4 s;
-shows the earlier v6 run and PR #4, disclosed as such) is fallback only. The
+shows the earlier v6 run and PR #4, disclosed as such) is historical fallback
+only and must not be posted as the submission video. The
 hosted morning dashboard is https://dontuknow.me/nightshift-proof/ (generated
 from the curated v9 export). Add the uploaded v9 video URL to both posts before
 publishing. Do not claim first place, guaranteed safety, formal correctness, or
@@ -17,13 +19,16 @@ exactly-once execution.
 
 > Night Shift: NightShift Proof turns @SonarSource findings into verified draft PRs via @FutureAGI_ Omega + headless Tirion.
 >
-> 6h on final source: 24 scans, 1 verified draft PR (#6), 18 human-review. No auto-merge. Crash clip: labeled test harness.
+> 6h: 24 scans, 1 verified draft PR (#6), 18 human-review. No auto-merge.
+> Demo: [uploaded v9 demo URL]
 > https://github.com/Puneethnitc/nightshift-proof @WeMakeDevs
 
-Character check before posting: the URL counts as 23 characters on X. If X's
-composer reports it over the limit, trim `on final source` or one word while
-keeping `@SonarSource`, `@FutureAGI_`, `@WeMakeDevs`, "Night Shift",
-"24 scans", "1 verified draft PR (#6)", and "No auto-merge".
+Character check before posting: X counts each URL as 23 characters regardless of
+actual length; with the 23-character demo placeholder, this draft is **277
+characters** (≤280). If X's composer reports it over the limit after adding the
+real URL, trim wording while keeping `@SonarSource`, `@FutureAGI_`,
+`@WeMakeDevs`, "Night Shift", "24 scans", "1 verified draft PR (#6)", and
+"No auto-merge".
 
 ## LinkedIn draft
 
@@ -42,16 +47,14 @@ keeping `@SonarSource`, `@FutureAGI_`, `@WeMakeDevs`, "Night Shift",
 > failures that recovered), 359 heartbeats, 446 ledger events, 1 verified
 > draft PR (#6), and 18 items needing a human. Ledger verification passed 3/3
 > artifacts. Earlier v4/v5/v7/v8 attempts are disclosed as non-qualifying; v6
-> is retained as an earlier clean qualifying run.
+> is retained only as historical fallback.
 >
-> The primary 176-second v9 live-capture demo cut (awaiting human voice-over
-> and upload) shows the run, a real headless Tirion repair, live verification
-> and public PR #6 proof, the hosted morning dashboard, and a clearly labeled
+> The 176-second v9 live-capture demo cut (awaiting human voice-over and
+> upload) shows the run, a real headless Tirion repair, live verification and
+> public PR #6 proof, the hosted morning dashboard, and a clearly labeled
 > crash-recovery test harness (fake GitHub, real SIGKILL/resume) with one PR
-> before and the same PR after, no duplicate. The earlier 179.4-second
-> narrated demo shows v6/PR #4 and the Tirion dashboard build session, and is
-> disclosed as such. Morning dashboard:
-> https://dontuknow.me/nightshift-proof/
+> before and the same PR after, no duplicate. Demo: [uploaded v9 demo URL]
+> Morning dashboard: https://dontuknow.me/nightshift-proof/
 >
 > Repo: https://github.com/Puneethnitc/nightshift-proof
 > Draft PR: https://github.com/Puneethnitc/nightshift-target-morgan/pull/6

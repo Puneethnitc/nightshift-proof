@@ -148,7 +148,7 @@
 - Aborted provider-outage run: `night-20261219-sixhour-v2` (external state/log;
   not submitted as qualifying evidence)
 
-## Phase 5B clean v6 six-hour run and final integration observations
+## Phase 5B clean v6 six-hour run (historical fallback) and integration observations
 
 ### What worked
 
@@ -202,17 +202,18 @@
   right way to measure active runtime across suspend, but it can mask a wall
   gap unless exports also report wall elapsed and heartbeat gaps. v5 is
   explicitly non-qualifying because its wall time included a 7h45m suspend
-  gap; v6 qualifies on both wall and monotonic time with continuous
-  heartbeats.
-- **Four open draft PRs are expected, not duplicates:** PR #1 is the earlier
-  manual integration spike, PR #2 came from non-qualifying v4, PR #3 from
-  non-qualifying v5, and PR #4 from qualifying v6. Each targets a distinct
+  gap; v6 also completed continuously on wall and monotonic time with
+  continuous heartbeats (historical fallback only).
+- **Four open draft PRs were expected at the end of v6, not duplicates:**
+  PR #1 is the earlier manual integration spike, PR #2 came from
+  non-qualifying v4, PR #3 from non-qualifying v5, and PR #4 from the earlier
+  clean v6 run (historical fallback). Each targets a distinct
   `javascript:S7773` site; all remain open drafts and unmerged for human
-  review.
+  review (PR #6 was later added by v9).
 
 ### Final reproduction references
 
-- Qualifying run export: `runs/night-20261221-sixhour-v6/`
+- v6 run export (historical fallback only; **not** the submitted run): `runs/night-20261221-sixhour-v6/`
 - Completion/verify snapshot: `docs/evidence/v6-run-verification.json`
 - PR #4 evidence: `docs/evidence/pr4-verification.json`,
   `docs/evidence/pr4-tirion-result.json`,
@@ -223,7 +224,7 @@
   [#3](https://github.com/Puneethnitc/nightshift-target-morgan/pull/3),
   [#4](https://github.com/Puneethnitc/nightshift-target-morgan/pull/4)
 
-## Phase 6 morning dashboard feature and final integration observations
+## Phase 6 morning dashboard feature (historical v6 build) and integration observations
 
 ### What worked
 
@@ -239,10 +240,11 @@
   `shell` 22, `apply_patch` 8, `grep` 7, `diff_context` 1). The ordered
   `apply_patch` create/edit timeline and successful `tsc --noEmit` checks are
   preserved in `docs/evidence/dashboard-tirion-session.json`.
-- The generated HTML dashboard is 13,639 bytes, self-contained, generated only
-  from the curated v6 export, and matches the Markdown report's shared report
-  model; Markdown output stayed byte-identical. Post-fix `npm run check` passes
-  **73/73**.
+- Historical v6 build note: the generated HTML dashboard was 13,639 bytes,
+  self-contained, generated only from the curated v6 export, and matched the
+  Markdown report's shared report model; Markdown output stayed byte-identical
+  and post-fix `npm run check` passed **73/73**. The submitted v9 dashboard is
+  later regenerated from the curated v9 export (13,810 bytes) below.
 
 ### Exact friction and failures
 
@@ -330,4 +332,7 @@
   v6/PR #4, disclosed as fallback). The hosted dashboard (`docs/index.html`,
   13,810 bytes, SHA-256
   `f152891641abfd54b61374692e0d5ec828aab2d6a024e09c480a128d9366ae1a`) is
-  regenerated from the curated v9 export.
+  regenerated from the curated v9 export. Latest verified demo/docs commit
+  `52ae9db` passed CI `51325955403` / Pages `51325953408`; main gate `OK`
+  (analysis `307faba3-b87c-47ca-be6a-814d615d5ec0`, revision `52ae9db`); the
+  v9 docs-sync commit is re-verified in the progress log.

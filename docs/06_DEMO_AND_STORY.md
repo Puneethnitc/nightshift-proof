@@ -16,7 +16,9 @@ scratch repair capture (explicitly separate from the v9 production session),
 real CLI verification, live public GitHub PR #6 proof, the labeled
 crash-recovery test harness, and the live hosted v9 morning dashboard. It is
 silent pending human voice-over from `docs/demo/narration-script-v9.md` and a
-YouTube/Loom upload. Scene timings/provenance are in `docs/demo/README.md`.
+YouTube/Loom upload. This is the submission demo cut; the earlier narrated v6
+file below is historical fallback only. Scene timings/provenance are in
+`docs/demo/README.md`.
 
 ## Earlier narrated v6 demo (fallback / historical)
 
@@ -64,15 +66,17 @@ YouTube/Loom upload. Scene timings/provenance are in `docs/demo/README.md`.
 
 ## 3. Three-minute script
 
-The earlier narrated v6 demo above follows the same arc with a tighter 179.4-second cut
-and real v6 evidence (v6 remains a valid qualifying run on pre-re-authoring
-source; the fresh v9 six-hour run on final production source `704af8f`
-completed `2026-12-22T12:43:46.368Z` with PR #6 and is documented in
-`runs/night-20261222-sixhour-v9/` and the hosted dashboard). The original planning script below is retained for
-narrative reference; where it says "final run" or "recovery" without
-qualification, the produced video explicitly labels the recovery segment as a
-test harness and reports the actual v6 facts (PR #4, 24 scans, 0 failures,
-17 `NEEDS_HUMAN`, 1 skipped, 447 ledger events).
+The submitted demo is the 176.0 s v9 live-capture cut (silent pending human
+voice-over; scene map and on-screen labeling in `docs/demo/README.md`; voice
+script in `docs/demo/narration-script-v9.md`). It uses only v9 run facts:
+`night-20261222-sixhour-v9` on final production source `704af8f`, completed
+`2026-12-22T12:43:46.368Z`, with PR #6, 24 scans (19 completed, 5 transient
+failures recovered), 446 ledger events, 18 `NEEDS_HUMAN`, and `verify ok: true`.
+The earlier narrated v6 demo above is historical fallback only and is **not**
+the submission video. The original planning script below is retained only for
+narrative reference; where it says "final run" without qualification, the v9
+cut and final evidence point to v9/PR #6, while the old v6 fallback reports v6
+facts (PR #4, 24 scans, 0 failures, 17 `NEEDS_HUMAN`, 1 skipped, 447 events).
 
 Target **2:40–2:45**. Leave 15–20 seconds of safety margin.
 
@@ -194,7 +198,7 @@ node dist/src/nightshift.js dashboard night-20261222-sixhour-v9 --out morning-da
 
 The hosted copy is https://dontuknow.me/nightshift-proof/ (generated from the
 curated v9 export only; repository copy `docs/demo/morning-dashboard.html`).
-Markdown output remains byte-identical (`abdaa22384d483bbe381e51012bfa6a8c53da47a48b129889f0d59f5b82bf371`).
+Markdown output regenerates byte-identically for v9 (SHA-256 `e07d0bcd0858d1ccd8d0a5d4c00e902eb3ece931456e27d811bd97e20befa97d`; the older v6 report hash `abdaa223…` is historical only).
 The feature was drafted in real headless Tirion session
 `sess_8d461670cc79a8e4`, then completed by OpenCode after two integration
 fixes; see `docs/evidence/dashboard-tirion-session.json`.
@@ -210,10 +214,13 @@ Required tags:
 - LinkedIn: Sonar, Future AGI, WeMakeDevs
 
 **Ready-to-post drafts are in [`docs/SOCIAL_POSTS.md`](SOCIAL_POSTS.md).** They
-use only verified v9 facts: 6 h continuous run on final source `704af8f`, 24 scans (19 completed, 5 transient SonarQube failures that recovered),
-one verified draft PR (#4) at candidate
-`fe2f32608f8868d57d6071f311f2a92f865cfcf6`, 17 human-review items, 1 skipped,
-and a labeled fake-GitHub crash-recovery harness. Posting requires the human
+use only verified v9 facts: 6 h continuous run on final source `704af8f`, 24
+scans (19 completed, 5 transient SonarQube failures that recovered), 446 ledger
+events, one verified draft PR (#6) at candidate
+`f26256a35526f863afc07ccb64b0ca216163b887`, 18 human-review items, `verify
+ok: true`, the hosted v9 morning dashboard, and a labeled fake-GitHub
+crash-recovery harness. The earlier v6 demo/PR #4 is historical fallback only
+and must not be posted as the submission video. Posting requires the human
 account holder.
 
 Original draft template (superseded by the factual drafts above):

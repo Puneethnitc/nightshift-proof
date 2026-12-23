@@ -16,7 +16,7 @@
 
 Play the silent cut full-screen and record the script below in one take, keeping
 each paragraph inside its scene window (the video fades through black for about
-half a second at each cut). The script is timed for a calm ~155–160 words per
+half a second at each cut). The script is timed for a calm ~150 words per
 minute; if a line runs long, shorten the wording rather than speeding up the
 video. Do not add claims that are not in the script.
 
@@ -133,6 +133,7 @@ Every claim ships with its receipts, or it does not ship. Draft pull requests on
    `docs/SUBMISSION_PACKET.md` / checklist.
 2. Watch the uploaded video end-to-end logged out; confirm duration ≤ 3:00,
    audio clear, captions/description accurate, and no private data visible.
-3. Update `docs/demo/README.md` (currently documents the older v6 narrated demo)
-   and the submission checklist to point at the uploaded v9 final URL and its
-   runtime SHA-256.
+3. Update `docs/demo/README.md`, `docs/SUBMISSION_PACKET.md`,
+   `docs/FEEDBACK_FORM_RESPONSE.md`, `docs/SOCIAL_POSTS.md`,
+   `docs/07_SUBMISSION_CHECKLIST.md`, and `README.md` to point at the uploaded
+   v9 final URL and its runtime SHA-256.

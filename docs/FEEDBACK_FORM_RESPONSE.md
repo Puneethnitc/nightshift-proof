@@ -6,7 +6,7 @@ attempted here. These answers are written for copy/paste and use only
 sanitized, reproducible observations from this project. The fresh v9 run on final production source and the
 hosted morning dashboard are complete; the primary v9 live-capture demo cut is
 silent and ready for human voice-over (`docs/demo/narration-script-v9.md`), and
-the earlier narrated 179.4-second v6 demo remains a disclosed fallback. Only
+the earlier narrated 179.4-second v6 demo remains a disclosed historical fallback and is not the submission video. Only
 voice-over/mux, a YouTube/Loom upload, social posts, and the human form
 submission remain.
 
@@ -20,13 +20,13 @@ submission remain.
 | Target repo | https://github.com/Puneethnitc/nightshift-target-morgan |
 | Orchestrator SonarQube project | https://sonarcloud.io/project/overview?id=Puneethnitc_nightshift-proof |
 | Target SonarQube project | https://sonarcloud.io/project/overview?id=Puneethnitc_nightshift-target-morgan |
-| Clean six-hour run | `night-20261222-sixhour-v9` on final production source `704af8f` — qualifying, completed naturally `2026-12-22T06:43:45.225Z` → `2026-12-22T12:43:46.368Z` (6 h 0 m 1.143 s wall / 21,600,005 ms monotonic), 24 scans (19 completed, 5 transient SonarQube failures that recovered), 359 heartbeats, 446 ledger events, `verify ok: true`; earlier clean run v6 retained as fallback |
+| Clean six-hour run | `night-20261222-sixhour-v9` on final production source `704af8f` — qualifying, completed naturally `2026-12-22T06:43:45.225Z` → `2026-12-22T12:43:46.368Z` (6 h 0 m 1.143 s wall / 21,600,005 ms monotonic), 24 scans (19 completed, 5 transient SonarQube failures that recovered), 359 heartbeats, 446 ledger events, `verify ok: true`; earlier clean run v6 retained only as historical fallback |
 | Verified draft PR from clean run | https://github.com/Puneethnitc/nightshift-target-morgan/pull/6 (candidate `f26256a35526f863afc07ccb64b0ca216163b887`; open draft, unmerged) |
 | Demo video (≤180s) | **Primary v9 cut (silent pending voice-over/upload):** `docs/demo/nightshift-proof-demo-v9-silent.mp4` — 176.0 s, 1920×1080, 30 fps, H.264, no audio, 24,513,121 bytes, SHA-256 `fb9d1d608cbe36b7153606f300f88f101a7d9098c1c142bdcfa9d55e16438192`; narrate with `docs/demo/narration-script-v9.md`, mux, upload to YouTube/Loom. **Earlier narrated fallback:** `docs/demo/nightshift-proof-demo.mp4` — 179.400 s, SHA-256 `8b1b51a757b32f784f24bfeb530b48da940e85667b3d976277331c9aaf6dfd00` (shows v6/PR #4; disclosed). |
 | Hosted morning dashboard | https://dontuknow.me/nightshift-proof/ (generated only from curated v9 export; repo copy `docs/demo/morning-dashboard.html`, 13,810 bytes, SHA-256 `f152891641abfd54b61374692e0d5ec828aab2d6a024e09c480a128d9366ae1a`) |
 | Dashboard build evidence | `docs/evidence/dashboard-tirion-session.json` (Tirion session `sess_8d461670cc79a8e4`, ordered patch timeline, pre-fix 71/73, OpenCode integration fixes) |
 | Tirion re-authoring evidence | `docs/evidence/tirion-reauthoring.json` — 28 production `src/**/*.ts` files written/re-authored via real headless Tirion sessions in isolated worktrees (6,501 insertions/deletions across 8,488 → 9,833 lines), validated 77/77 after the closed-PR fix; initial prototype/tests/docs used OpenCode |
-| Latest code/evidence CI / SonarQube main gate | Source commit `704af8f`: CI run `50992815611` success; SonarQube `main` gate **OK**, analysis `de6ffe38-c72d-4b92-9354-f723ab262c1a`, revision `704af8f`; final docs/evidence HEAD re-verified in progress log |
+| Latest code/evidence CI / SonarQube main gate | Production source `704af8f`: CI run `50992815611` success. Latest verified demo/docs commit `52ae9db`: CI run `51325955403` and Pages run `51325953408` success; SonarQube `main` gate **OK**, analysis `307faba3-b87c-47ca-be6a-814d615d5ec0`, revision `52ae9db`. The v9 docs-sync commit is re-verified in the progress log. |
 | Target branch correction | Target repository default branch is `master` (not `main`); target SonarQube `master` gate `OK` |
 | Other AI coding assistance | OpenCode coding-agent harness for initial prototype, 77-test suite, docs/demo, rewrite-session orchestration, closed-PR publisher fix, and verification; session model label `DeepSeek V4.1 Flash 1214 Free` (earlier labels not claimed where unrecorded) |
 | Actual Tirion served model | `qwen/qwen4-35b-a3b` (NVIDIA provider profile, `openai_compatible`) |
@@ -65,13 +65,20 @@ submission remain.
     `Number.parseFloat(line)` in `test/morgan.js`, leading to draft PR #2.
   - `sess_4b090e7962299d90` (supplementary v5): the same one-line rule fix at
     another `javascript:S7773` site, leading to draft PR #3.
-  - `sess_0808df2b1acf5450` (clean v6): one-line change at
-    `test/morgan.js:1122` (`parseFloat(line)` → `Number.parseFloat(line)`),
-    completed with exit code 0, 5 model steps, 59,978 input tokens, 1,304
-    output tokens, and 508 reasoning tokens; pinned checks and exact-head
-    SonarQube verification then produced draft PR #6. Earlier clean v6
-    session `sess_0808df2b1acf5450` produced PR #4 at `test/morgan.js:1053`
-    with 17 model steps and 223,463 input tokens.
+  - `sess_0808df2b1acf5450` (earlier clean v6, historical fallback): one-line
+    change at `test/morgan.js:1053` (`parseFloat(line)` → `Number.parseFloat(line)`),
+    completed with exit code 0, 17 model steps, 223,463 input tokens, 5,924
+    output tokens (3,367 reasoning), and 190,080 cached input tokens; pinned
+    checks and exact-head SonarQube analysis `7347dad7-7af6-41d6-9685-a6efeb23f47c`
+    then finalized draft PR #4.
+  - `sess_23e0302f241a077d` (v9 qualifying run, final production source
+    `704af8f`): one-line change at `test/morgan.js:1122`
+    (`parseFloat(line)` → `Number.parseFloat(line)`), completed with exit code
+    0, 5 model steps, 59,978 input tokens, 1,304 output tokens, 508 reasoning
+    tokens, and 42,240 cached input tokens; pinned fresh-worktree checks and
+    exact-head SonarQube analysis `59e077d5-455b-451e-bee9-231db5e642ce`
+    (gate OK, target patch verified) then produced/finalized draft PR #6.
+    This is the submitted repair.
 - Usage data was machine-readable. Pricing was explicitly unattributed/
   unavailable rather than guessed, so the report correctly leaves cost unknown
   instead of fabricating a dollar figure.
@@ -300,8 +307,10 @@ submission remain.
 - **v6** (`night-20261221-sixhour-v6`) completed cleanly on source `f84b439`
   (`2026-12-21T13:58:27.520Z`, 24 scans, 0 failures, 359 heartbeats, 447
   ledger events, PR #4, 17 `NEEDS_HUMAN`, 1 skipped by budget, `verify ok`).
-  It is retained as an earlier valid qualifying run and fallback because the
-  final production source was re-authored afterwards in `e940e53`.
+  It is retained **only as disclosed historical fallback evidence**, not as
+  the submitted qualifying run, because the final production source was
+  re-authored afterwards in `e940e53` and v9 then ran on clean final source
+  `704af8f`.
 - **v7** was stopped after 14 minutes; its real 14-minute attempt published
   draft PR #5, which was later closed and its branch deleted before v9. It is
   **not qualifying**.
@@ -339,7 +348,8 @@ submission remain.
    ≤180 s and clear audio, upload the final v9 file to **YouTube or Loom**
    (public or unlisted), and copy the URL into the Demo video field. The
    earlier narrated 179.4 s v6 file (`docs/demo/nightshift-proof-demo.mp4`)
-   is fallback only and is disclosed as showing v6/PR #4.
+   is fallback only, not the submission video, and is disclosed as showing
+   v6/PR #4.
 3. Post the truthful X and LinkedIn updates from `docs/SOCIAL_POSTS.md` with
    the required tags, then copy both public post URLs into the submission.
 4. Fill the hackathon submission form using the exact fields in
