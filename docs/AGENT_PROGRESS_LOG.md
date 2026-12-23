@@ -850,3 +850,73 @@ Each entry must record:
    `docs/index.html` byte-for-byte (SHA-256
    `f152891641abfd54b61374692e0d5ec828aab2d6a024e09c480a128d9366ae1a`,
    13,810 bytes, contains run id `night-20261222-sixhour-v9`).
+
+## 2026-12-23 16:25–17:25 IST — v9 live-capture silent demo rebuilt; narration script and docs refreshed
+
+1. **New primary demo cut:** `docs/demo/nightshift-proof-demo-v9-silent.mp4`
+   is **176.0 s (2:56)**, 1920×1080, 30 fps, H.264 High/yuv420p, 5,280
+   frames, **no audio stream**, 24,513,121 bytes, SHA-256
+   `fb9d1d608cbe36b7153606f300f88f101a7d9098c1c142bdcfa9d55e16438192`.
+   It replaces the earlier 160.0 s card-heavy v9 silent cut (`ed521bda…`,
+   kept only at `/tmp/opencode/v9demo/old-160s-fallback.mp4`) with real working
+   shown live: live PTY replays, live headless-browser captures, and a real
+   headless Tirion repair session. `ffprobe` confirmed one H.264 video stream
+   only; full `ffmpeg -v error -f null -` decode passed; sampled full-res
+   frames and contact sheets were inspected for layout/legibility. Command
+   wrapping in the replay renderer was fixed to break at word boundaries.
+2. **Live captures used (all 23 Dec 2026):**
+   - Real PTY `npm test` (9.305 s, 93 lines, 77/77), `verify` (0.922 s,
+     `ok: true`, 446 ledger events, 3/3 artifacts, head `f3f0309…`), `report`
+     (0.939 s, SHA-256 `e07d0bcd…`), `dashboard` (0.951 s, 13,810 bytes,
+     SHA-256 `f1528916…`), `git show 704af8f`, and crash harness
+     `node scripts/demo-crash-recovery.mjs` (4.793 s, PASS).
+   - Real headless Tirion scratch session `sess_bb4e6113d15a62d9` on
+     `nvidia/nemotron-3.5-super-vl-120b-a12b`: 27.507 s, rc 0, 3 requests,
+     2 tool calls; greps S7773, edits `parseFloat` → `Number.parseFloat`,
+     prints `OK 12.5`; real `git diff` + `node demo-fix.js` capture. This is
+     labeled on screen as a **scratch demo separate from the v9 production
+     run** (`sess_23e0302f241a077d`, `qwen/qwen4-35b-a3b`, exit 0, 5 steps,
+     `sandbox_degraded: true`).
+   - Headless-Chrome live captures of public PR #6 conversation, Files
+     changed and Checks pages, and of the hosted v9 dashboard
+     `https://dontuknow.me/nightshift-proof/` (new 1100×680 near-1:1 capture,
+     118 frames, 11.786 s). Public PR #6 remains an open draft/unmerged, base
+     `master`.
+3. **Scene map (11 scenes):** title 0:00–0:06; problem 0:06–0:16; contract
+   0:16–0:26; v9 run stats/timeline 0:26–0:42; real ledger handoffs
+   0:42–1:03; live Tirion scratch repair + v9 production receipt 1:03–1:28;
+   live CLI verification 1:28–1:44; live public PR #6 proof 1:44–2:04;
+   labeled crash harness 2:04–2:24; hosted v9 dashboard live capture
+   2:24–2:44; closing/links 2:44–2:56. On-screen labels: `npm test` 2.5×
+   replay, Tirion scratch session 1.5× replay, crash harness 1× with persistent
+   amber `TEST HARNESS ONLY — file-backed fake GitHub · real child process +
+   real SIGKILL · NOT production GitHub evidence`; command typing animation
+   disclosed; outputs are real captures. No fabricated logs; no production
+   GitHub crash claimed; no secrets shown.
+4. **Narration script rewritten:** `docs/demo/narration-script-v9.md` now
+   matches the 176.0 s cut with 11 timed windows (~149 wpm total), mux/QC
+   commands (no `-shortest`, so a shorter voice-over cannot truncate the
+   video), and on-screen accuracy notes (scratch vs production session,
+   replay speeds, PR #6 draft/base `master`, fake-GitHub harness scope, tool
+   disclosure).
+5. **Docs refreshed:** `docs/demo/README.md` now documents the primary v9
+   silent cut and provenance, with the old 179.4 s narrated v6/PR #4 demo
+   (`8b1b51a7…`) clearly marked as a disclosed fallback. README,
+   `docs/06_DEMO_AND_STORY.md`, `docs/07_SUBMISSION_CHECKLIST.md`,
+   `docs/SUBMISSION_PACKET.md`, `docs/FEEDBACK_FORM_RESPONSE.md`,
+   `docs/SOCIAL_POSTS.md`, and `docs/TOOL_FEEDBACK.md` were updated to say the
+   v9 cut is silent pending **human voice-over/mux and YouTube/Loom upload**;
+   no doc claims the v9 cut is narrated or uploaded yet.
+6. **Validation and push:** `npm run check` passed 77/77 tests. Demo/docs
+   commit `b4c67148c3342a4e1bb297b978f7ca1290e4b287` pushed to `main`; CI
+   run `51325001152` success, Pages run `51324999193` success. SonarCloud
+   orchestrator `main` analysis `0d4085bc-9129-47fd-88f6-fcc1788fa1c4`
+   (revision `b4c67148…`) gate **OK**. Hosted dashboard returned HTTP 200 and
+   matched `docs/index.html` byte-for-byte (SHA-256 `f1528916…`); raw video
+   at GitHub returned HTTP 200 with content-length 24,513,121. PRs #1–#4 and
+   #6 remain open drafts/unmerged; PR #5 stays closed historical evidence.
+7. **Human-only steps still open:** record voice-over/mux from
+   `narration-script-v9.md`, upload final v9 video to YouTube or Loom, add URL
+   to submission/docs, watch logged out end-to-end, submit feedback form, post
+   X/LinkedIn, complete hackathon submission, optionally star Omega. Do not
+   submit the old v6 narrated video as v9 or present the silent cut as uploaded.
