@@ -920,3 +920,61 @@ Each entry must record:
    to submission/docs, watch logged out end-to-end, submit feedback form, post
    X/LinkedIn, complete hackathon submission, optionally star Omega. Do not
    submit the old v6 narrated video as v9 or present the silent cut as uploaded.
+
+## 2026-12-23 17:45 IST — final v9 submission-material consistency audit
+
+1. **Audit scope:** every submission-facing doc and link was checked against
+   the final qualifying run `night-20261222-sixhour-v9`, final production
+   source `704af8f`, verified draft PR #6 (candidate
+   `f26256a35526f863afc07ccb64b0ca216163b887`), and hosted v9 dashboard.
+   Primary run, demo, PR, candidate, checks, report hash, and dashboard links
+   now point to v9/PR #6; earlier v6/PR #4 material is labeled historical
+   fallback only and not the submission video.
+2. **Corrections:**
+   - `docs/FEEDBACK_FORM_RESPONSE.md`: corrected the mixed-up Tirion repair
+     session mapping. v6 `sess_0808df2b1acf5450` changed `test/morgan.js:1053`
+     (17 model steps, 223,463 input / 5,924 output / 3,367 reasoning / 190,080
+     cached input tokens, exit 0, analysis `7347dad7-…` → PR #4); v9
+     `sess_23e0302f241a077d` changed `test/morgan.js:1122` (5 model steps,
+     59,978 input / 1,304 output / 508 reasoning / 42,240 cached input tokens,
+     exit 0, analysis `59e077d5-…` → PR #6). Also fixed latest-verification
+     row and fallback wording.
+   - `docs/06_DEMO_AND_STORY.md`: social-draft facts now match v9 (PR #6,
+     candidate `f26256a3…`, 18 `NEEDS_HUMAN`, 446 ledger events, `verify
+     ok: true`); v9 Markdown report hash corrected to `e07d0bcd…` with the
+     older v6 hash marked historical.
+   - `docs/demo/narration-script-v9.md`: replaced the stale post-upload line
+     that said `docs/demo/README.md` documented the older v6 demo; it now lists
+     updating README, submission packet, feedback response, social posts,
+     checklist, and README with the uploaded v9 URL/hash.
+   - `docs/TOOL_FEEDBACK.md`: v6 Phase 5B export and dashboard build section
+     explicitly marked historical fallback/build; v9 Phase 5C remains the
+     submitted qualifying run.
+   - `README.md`, `docs/SUBMISSION_PACKET.md`, `docs/SOCIAL_POSTS.md`,
+     `docs/07_SUBMISSION_CHECKLIST.md`, and `docs/demo/README.md`: tightened
+     v6 wording as disclosed historical fallback only, not the submitted run
+     or submission video.
+   - `docs/SOCIAL_POSTS.md`: X draft tightened and given the demo-URL line;
+     weighted length is 277 characters with the 23-character demo placeholder
+     and both URLs counted as 23 characters (≤280), keeping required tags and
+     key v9 facts.
+3. **Validation:** `git diff --check` clean; `npm run check` passed **77/77**
+   tests. Submission-material audit commit
+   `8c1d81ca6898e672f140135d098c96336548dbc9` pushed to `main`
+   (`docs: align all submission materials to v9 run and PR #6`).
+4. **Post-push verification:** CI run `51329492403` success; Pages run
+   `51329489707` success; SonarCloud orchestrator `main` analysis
+   `e8d139e4-e4f6-4e91-8111-5b654cb9f505` at revision `8c1d81c` gate **OK**.
+   Earlier docs commit `52ae9db` re-confirmed CI `51325955403` / Pages
+   `51325953408` success and Sonar analysis `307faba3-…` gate **OK**. Hosted
+   dashboard returned HTTP 200 and matched `docs/index.html` byte-for-byte
+   (13,810 bytes, SHA-256 `f1528916…`); raw v9 silent video returned HTTP 200
+   with content-length 24,513,121; PR #6 remains open draft/unmerged, head
+   `f26256a3…`, base `master`.
+5. **Human-only steps remain:** record voice-over from
+   `docs/demo/narration-script-v9.md`, mux over
+   `docs/demo/nightshift-proof-demo-v9-silent.mp4`, upload final v9 video to
+   YouTube/Loom, update docs with URL/hash, watch logged out end-to-end,
+   submit feedback form, publish X/LinkedIn posts, complete and save the
+   hackathon submission, optionally star Omega. Do not submit the old v6
+   narrated file as v9.
