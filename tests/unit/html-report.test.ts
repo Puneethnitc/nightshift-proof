@@ -106,6 +106,7 @@ test("html report is deterministic, ordered, and evidence-complete", async (t) =
   assert.ok(html.includes("matches candidate"));
   assert.ok(html.includes("Span:"));
   assert.ok(html.includes("Left for human review"));
+  assert.ok(!/gradient/i.test(html));
   assert.ok(html.includes(CANDIDATE_SHA));
   assert.ok(html.includes(events.at(-1)!.eventHash));
   assert.ok(html.includes("not proof of correctness"));
