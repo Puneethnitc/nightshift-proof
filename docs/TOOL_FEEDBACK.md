@@ -218,7 +218,7 @@
 - PR #4 evidence: `docs/evidence/pr4-verification.json`,
   `docs/evidence/pr4-tirion-result.json`,
   `docs/evidence/pr4-candidate.patch`
-- Demo: primary v9 live-capture silent cut `docs/demo/nightshift-proof-demo-v9-silent.mp4` (176.0 s; awaiting human voice-over/upload; see `docs/demo/narration-script-v9.md` and `docs/demo/README.md`). Earlier narrated v6 fallback: `docs/demo/nightshift-proof-demo.mp4` (179.4 s; shows v6/PR #4, disclosed as such).
+- Demo: final v9 live-capture cut `docs/demo/nightshift-proof-demo-v9-final.mp4` (176.0 s; owner-recorded human narration for 10 of 11 scenes, 1:44–2:04 Exact-head proof scene intentionally silent at owner request; awaiting YouTube/Loom upload; provenance in `docs/evidence/demo-voiceover-v9.json`). Silent source: `docs/demo/nightshift-proof-demo-v9-silent.mp4`; script/production record: `docs/demo/narration-script-v9.md`; scene map: `docs/demo/README.md`. Earlier narrated v6 fallback: `docs/demo/nightshift-proof-demo.mp4` (179.4 s; gTTS; shows v6/PR #4, disclosed as such).
 - Open draft PRs: [#1](https://github.com/Puneethnitc/nightshift-target-morgan/pull/1),
   [#2](https://github.com/Puneethnitc/nightshift-target-morgan/pull/2),
   [#3](https://github.com/Puneethnitc/nightshift-target-morgan/pull/3),
@@ -325,12 +325,17 @@
   `docs/evidence/pr6-verification.json`,
   `docs/evidence/pr6-tirion-result.json`,
   `docs/evidence/pr6-candidate.patch`.
-- **Note on video:** the primary v9 live-capture demo cut
-  (`docs/demo/nightshift-proof-demo-v9-silent.mp4`, 176.0 s) is silent pending
-  human voice-over and YouTube/Loom upload; it is distinct from the earlier
-  narrated 179.4 s v6 demo (`docs/demo/nightshift-proof-demo.mp4`, shows
-  v6/PR #4, disclosed as fallback). The hosted dashboard (`docs/index.html`,
-  13,810 bytes, SHA-256
+- **Note on video:** the final v9 live-capture demo cut
+  (`docs/demo/nightshift-proof-demo-v9-final.mp4`, 176.0 s, 28,085,656 bytes,
+  SHA-256 `38fb38da04fd3353cab9b60d3d30c26b1e6837f86fc7e462cf4151139760e6fc`)
+  uses the project owner's recorded human narration for 10 of 11 scenes (no
+  synthetic/cloned TTS), with the 1:44–2:04 Exact-head proof scene
+  intentionally left silent at owner request; it awaits YouTube/Loom upload.
+  The silent source `docs/demo/nightshift-proof-demo-v9-silent.mp4` (176.0 s)
+  is retained for provenance. This final cut is distinct from the earlier
+  narrated 179.4 s v6 demo (`docs/demo/nightshift-proof-demo.mp4`, gTTS,
+  shows v6/PR #4, disclosed as fallback). The hosted dashboard
+  (`docs/index.html`, 13,810 bytes, SHA-256
   `f152891641abfd54b61374692e0d5ec828aab2d6a024e09c480a128d9366ae1a`) is
   regenerated from the curated v9 export. Latest verified demo/docs commit
   `52ae9db` passed CI `51325955403` / Pages `51325953408`; main gate `OK`

@@ -6,19 +6,27 @@
 
 Short tagline: **Autonomous fixes with receipts. No executed evidence, no eligible PR. No autonomous merge.**
 
-## Current v9 live-capture demo cut (awaiting human voice-over/upload)
+## Current v9 live-capture demo cut (owner-recorded narration; awaiting YouTube/Loom upload)
 
-The primary demo cut is `docs/demo/nightshift-proof-demo-v9-silent.mp4`
-(**176.0 s**, 1920×1080, 30 fps, H.264, no audio stream, 24,513,121 bytes,
-SHA-256 `fb9d1d608cbe36b7153606f300f88f101a7d9098c1c142bdcfa9d55e16438192`).
+The final primary demo cut is `docs/demo/nightshift-proof-demo-v9-final.mp4`
+(**176.0 s**, 1920×1080, 30 fps, H.264 High/yuv420p + AAC stereo 48 kHz,
+28,085,656 bytes, SHA-256
+`38fb38da04fd3353cab9b60d3d30c26b1e6837f86fc7e462cf4151139760e6fc`).
 It shows the v9 run and real ledger handoffs, a labeled live headless Tirion
 scratch repair capture (explicitly separate from the v9 production session),
 real CLI verification, live public GitHub PR #6 proof, the labeled
-crash-recovery test harness, and the live hosted v9 morning dashboard. It is
-silent pending human voice-over from `docs/demo/narration-script-v9.md` and a
-YouTube/Loom upload. This is the submission demo cut; the earlier narrated v6
-file below is historical fallback only. Scene timings/provenance are in
-`docs/demo/README.md`.
+crash-recovery test harness, and the live hosted v9 morning dashboard. Its
+narration is the project owner's recorded human voice for 10 of 11 scenes (no
+synthetic/cloned TTS), with the **1:44–2:04 Exact-head proof scene intentionally
+left silent** at the owner's request while the live browser capture and
+evidence cards remain on screen. Source clips are in `docs/demo/recordings/`,
+timing/processing evidence in `docs/evidence/demo-voiceover-v9.json`, and the
+silent source cut in `docs/demo/nightshift-proof-demo-v9-silent.mp4`
+(176.0 s, 24,513,121 bytes, SHA-256
+`fb9d1d608cbe36b7153606f300f88f101a7d9098c1c142bdcfa9d55e16438192`). A
+YouTube/Loom upload is still pending. This is the submission demo cut; the
+earlier narrated v6 file below is historical fallback only. Scene
+timings/provenance are in `docs/demo/README.md`.
 
 ## Earlier narrated v6 demo (fallback / historical)
 
@@ -66,9 +74,11 @@ file below is historical fallback only. Scene timings/provenance are in
 
 ## 3. Three-minute script
 
-The submitted demo is the 176.0 s v9 live-capture cut (silent pending human
-voice-over; scene map and on-screen labeling in `docs/demo/README.md`; voice
-script in `docs/demo/narration-script-v9.md`). It uses only v9 run facts:
+The submitted demo is the final 176.0 s v9 live-capture cut (owner-recorded
+human narration for 10 of 11 scenes; the 1:44–2:04 Exact-head proof scene is
+intentionally silent at owner request; scene map and on-screen labeling in
+`docs/demo/README.md`; transcript/production record in
+`docs/demo/narration-script-v9.md`). It uses only v9 run facts:
 `night-20261222-sixhour-v9` on final production source `704af8f`, completed
 `2026-12-22T12:43:46.368Z`, with PR #6, 24 scans (19 completed, 5 transient
 failures recovered), 446 ledger events, 18 `NEEDS_HUMAN`, and `verify ok: true`.

@@ -4,12 +4,15 @@ These drafts use only verified facts from qualifying run
 `night-20261222-sixhour-v9` (v6 is retained only as historical fallback, not
 as the submitted run).
 Posting requires the human account holder on X and LinkedIn before the
-hackathon deadline. The primary demo cut is
-`docs/demo/nightshift-proof-demo-v9-silent.mp4` (176.0 s; silent, awaiting
-human voice-over using `docs/demo/narration-script-v9.md` and a YouTube/Loom
-upload). The earlier narrated `docs/demo/nightshift-proof-demo.mp4` (179.4 s;
-shows the earlier v6 run and PR #4, disclosed as such) is historical fallback
-only and must not be posted as the submission video. The
+hackathon deadline. The final v9 demo cut is
+`docs/demo/nightshift-proof-demo-v9-final.mp4` (176.0 s; 28,085,656 bytes;
+SHA-256 `38fb38da04fd3353cab9b60d3d30c26b1e6837f86fc7e462cf4151139760e6fc`);
+it uses the project owner's recorded human narration for 10 of 11 scenes (no
+synthetic/cloned TTS), with the 1:44–2:04 Exact-head proof scene intentionally
+silent at owner request, and awaits a human YouTube/Loom upload. The earlier
+narrated `docs/demo/nightshift-proof-demo.mp4` (179.4 s; shows the earlier v6
+run and PR #4, disclosed as such) is historical fallback only and must not be
+posted as the submission video. The
 hosted morning dashboard is https://dontuknow.me/nightshift-proof/ (generated
 from the curated v9 export). Add the uploaded v9 video URL to both posts before
 publishing. Do not claim first place, guaranteed safety, formal correctness, or
@@ -24,11 +27,11 @@ exactly-once execution.
 > https://github.com/Puneethnitc/nightshift-proof @WeMakeDevs
 
 Character check before posting: X counts each URL as 23 characters regardless of
-actual length; with the 23-character demo placeholder, this draft is **277
-characters** (≤280). If X's composer reports it over the limit after adding the
-real URL, trim wording while keeping `@SonarSource`, `@FutureAGI_`,
-`@WeMakeDevs`, "Night Shift", "24 scans", "1 verified draft PR (#6)", and
-"No auto-merge".
+actual length; with the demo URL placeholder replaced by a real URL (23-count)
+and the repo URL counted as 23, this draft is **261 characters** (≤280). If X's
+composer reports it over the limit after adding the real URL, trim wording
+while keeping `@SonarSource`, `@FutureAGI_`, `@WeMakeDevs`, "Night Shift",
+"24 scans", "1 verified draft PR (#6)", and "No auto-merge".
 
 ## LinkedIn draft
 
@@ -49,11 +52,12 @@ real URL, trim wording while keeping `@SonarSource`, `@FutureAGI_`,
 > artifacts. Earlier v4/v5/v7/v8 attempts are disclosed as non-qualifying; v6
 > is retained only as historical fallback.
 >
-> The 176-second v9 live-capture demo cut (awaiting human voice-over and
-> upload) shows the run, a real headless Tirion repair, live verification and
-> public PR #6 proof, the hosted morning dashboard, and a clearly labeled
-> crash-recovery test harness (fake GitHub, real SIGKILL/resume) with one PR
-> before and the same PR after, no duplicate. Demo: [uploaded v9 demo URL]
+> The 176-second v9 live-capture demo cut (owner-recorded human narration for
+> 10 of 11 scenes, with the 1:44–2:04 Exact-head proof scene intentionally
+> silent; awaiting upload) shows the run, a real headless Tirion repair, live
+> verification and public PR #6 proof, the hosted morning dashboard, and a
+> clearly labeled crash-recovery test harness (fake GitHub, real SIGKILL/resume)
+> with one PR before and the same PR after, no duplicate. Demo: [uploaded v9 demo URL]
 > Morning dashboard: https://dontuknow.me/nightshift-proof/
 >
 > Repo: https://github.com/Puneethnitc/nightshift-proof

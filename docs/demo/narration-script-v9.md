@@ -1,10 +1,11 @@
-# NightShift Proof — v9 live-capture demo narration script (for human voice-over)
+# NightShift Proof — v9 live-capture demo narration script and production record
 
-**Silent video to narrate:** `docs/demo/nightshift-proof-demo-v9-silent.mp4`
-**Format:** 1920×1080, 30 fps, H.264 High, yuv420p, **176.0 s (2:56)**, 5,280 frames, **no audio stream**
-**Size / SHA-256:** 24,513,121 bytes · `fb9d1d608cbe36b7153606f300f88f101a7d9098c1c142bdcfa9d55e16438192`
+**Final narrated video:** `docs/demo/nightshift-proof-demo-v9-final.mp4`
+**Format:** 1920×1080, 30 fps, H.264 High, yuv420p, **176.0 s (2:56)**, 5,280 frames, AAC stereo 48 kHz
+**Size / SHA-256 (final):** 28,085,656 bytes · `38fb38da04fd3353cab9b60d3d30c26b1e6837f86fc7e462cf4151139760e6fc`
+**Silent source cut retained:** `docs/demo/nightshift-proof-demo-v9-silent.mp4` — 24,513,121 bytes, SHA-256 `fb9d1d608cbe36b7153606f300f88f101a7d9098c1c142bdcfa9d55e16438192`
 **Qualifying run shown:** `night-20261222-sixhour-v9` on final production source `704af8f`; verified draft PR #6.
-**Status:** silent cut ready for human voice-over; not yet narrated or uploaded to YouTube/Loom.
+**Narration status:** the project owner recorded their own voice on a phone for **10 of 11 scenes**; source clips are in `docs/demo/recordings/` and processing/timing evidence is in `docs/evidence/demo-voiceover-v9.json`. **No synthetic or cloned TTS is used in the final cut.** The **1:44–2:04 Exact-head proof scene was intentionally left without narration** at the owner's request. The final file is rendered/decode-checked but **not yet uploaded** to YouTube/Loom.
 
 > This cut mixes real live terminal/browser captures with concise evidence cards.
 > No logs are fabricated, no production GitHub crash is claimed, and every
@@ -12,39 +13,61 @@
 > Tirion repair segment is a **separate scratch-repo demo**, clearly labeled as
 > distinct from the v9 production run.
 
-## How to use
+## Production record and how the narration was prepared
 
-Play the silent cut full-screen and record the script below in one take, keeping
-each paragraph inside its scene window (the video fades through black for about
-half a second at each cut). The script is timed for a calm ~150 words per
-minute; if a line runs long, shorten the wording rather than speeding up the
-video. Do not add claims that are not in the script.
+The owner read the timed script below as 10 separate phone recordings (mono
+M4A, AAC 48 kHz), leaving the Exact-head proof paragraph unrecorded by choice.
+Each clip was trimmed to speech, fit inside its scene window, and muxed over
+the silent cut with the video stream copied. The final file keeps all 176.0 s
+of visuals, including the 20 s silent visual segment at 1:44–2:04. Do not add
+narrative claims for that silent segment that are not visible in its live
+browser capture and evidence cards.
 
-Mux the voice-over without re-encoding the video:
+The owner-recorded source clips are:
+
+| Scene window | Source clip |
+| --- | --- |
+| 0:00–0:06 | `docs/demo/recordings/Title.m4a` |
+| 0:06–0:16 | `docs/demo/recordings/Problem.m4a` |
+| 0:16–0:26 | `docs/demo/recordings/Contract.m4a` |
+| 0:26–0:42 | `docs/demo/recordings/Qualifying run.m4a` |
+| 0:42–1:03 | `docs/demo/recordings/Real role handoff.m4a` |
+| 1:03–1:28 | `docs/demo/recordings/Tirion at work.m4a` |
+| 1:28–1:44 | `docs/demo/recordings/Live verification.m4a` |
+| 1:44–2:04 | *(intentionally no recording — Exact-head proof left silent)* |
+| 2:04–2:24 | `docs/demo/recordings/Pull the plug.m4a` |
+| 2:24–2:44 | `docs/demo/recordings/Morning report.m4a` |
+| 2:44–2:56 | `docs/demo/recordings/Closing.m4a` |
+
+Processing summary: leading/trailing silence trimmed; overlong pauses capped at
+0.30 s in `Contract`, `Qualifying run`, `Real role handoff`, and `Pull the
+plug`; `Contract` sped to 1.139× and `Pull the plug` to 1.0225× to fit; clips
+placed 0.06 s after scene cuts with 8 ms edge fades; combined track raised
++6 dB with a limiter; 16-bit 48 kHz WAV muxed as AAC. Per-clip source hashes,
+durations, and placement are recorded in `docs/evidence/demo-voiceover-v9.json`.
+
+### Reproduce the mux/QC (for provenance)
 
 ```bash
-ffmpeg -i docs/demo/nightshift-proof-demo-v9-silent.mp4 -i voice.m4a \
-  -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -ar 48000 \
+ffmpeg -i docs/demo/nightshift-proof-demo-v9-silent.mp4 -i voice-track.wav \
+  -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -ar 48000 -ac 2 \
+  -t 176.000 -movflags +faststart \
   docs/demo/nightshift-proof-demo-v9-final.mp4
 ```
 
-Do **not** add `-shortest`: if the voice-over ends before 2:56 it would cut off the
-closing cards. Without `-shortest`, a shorter voice track simply leaves trailing
-silence. Verify the muxed file plays through 2:56 and is **≤ 3:00 (180 s)**. If
-your voice-over runs past 176 s, either tighten the delivery or check that the
-final container is still ≤ 180 s before uploading.
-
-Quick QC after muxing:
+Do **not** add `-shortest`: a shorter audio track must not truncate the closing
+cards. Verify the final file is **≤ 3:00 (180 s)** and decodes cleanly:
 
 ```bash
 ffprobe -v error -show_entries format=duration,size:stream=codec_type,codec_name,width,height,r_frame_rate \
   -of json docs/demo/nightshift-proof-demo-v9-final.mp4
 ffmpeg -v error -i docs/demo/nightshift-proof-demo-v9-final.mp4 -f null -
+sha256sum docs/demo/nightshift-proof-demo-v9-final.mp4
 ```
 
-Then upload the final file to YouTube (unlisted or public) or Loom and add the
-URL to the submission form/materials. A human must confirm the upload and
-watch the result end-to-end before submission.
+The final file has not been uploaded to YouTube or Loom. A human must upload
+it, confirm the upload and audio playback end-to-end, and add the URL to the
+submission form/materials.
 
 ## Timed script
 
@@ -83,8 +106,10 @@ A real headless Tirion session repairs S7773 in a scratch repo, replayed at one 
 
 Run the proof yourself. Real captured CLI output: seventy-seven tests pass, shown at two-and-a-half times speed; verify returns ok true with all three artifacts; the report regenerates byte-identically; and the dashboard hash matches the deployed page.
 
-### 1:44–2:04 — Exact-head proof on public GitHub PR #6 (20 s)
+### 1:44–2:04 — Exact-head proof on public GitHub PR #6 (20 s) — **no narration by owner request**
 *Visual: live headless-browser capture of public PR #6 (open draft, base `master`, unmerged): conversation shows the human-review body, executed checks, exact-head SonarQube evidence and trust boundary; Files changed shows the one-line `test/morgan.js` diff; Checks shows the green verify/check results. Right cards bind candidate SHA `f26256a3…`, fresh-worktree install/tests/lint PASSED, Sonar analysis `59e077d5-…` gate OK and target issue patched, target CI `Analyze (javascript)`, `verify`, `CodeQL` SUCCESS.*
+
+*[Intentionally left without narration at the owner's request; the final cut is silent for this 20 s visual segment. The text below records the prepared script but was not recorded.]*
 
 Evidence is pinned to one candidate commit. Three fresh-worktree checks pass: install, tests, and lint. SonarQube analysis matches the exact candidate SHA, gate OK, and the target issue is verified patched. Public GitHub PR number six is an open draft on base master, target CI green — unmerged, waiting for a human.
 
@@ -132,8 +157,9 @@ Every claim ships with its receipts, or it does not ship. Draft pull requests on
 1. Add the public/unlisted YouTube or Loom URL to the submission form and
    `docs/SUBMISSION_PACKET.md` / checklist.
 2. Watch the uploaded video end-to-end logged out; confirm duration ≤ 3:00,
-   audio clear, captions/description accurate, and no private data visible.
+   audio clear in the 10 narrated scenes, the intentional 1:44–2:04 silence
+   acceptable/disclosed, labels legible, and no private data visible.
 3. Update `docs/demo/README.md`, `docs/SUBMISSION_PACKET.md`,
    `docs/FEEDBACK_FORM_RESPONSE.md`, `docs/SOCIAL_POSTS.md`,
    `docs/07_SUBMISSION_CHECKLIST.md`, and `README.md` to point at the uploaded
-   v9 final URL and its runtime SHA-256.
+   v9 final URL.

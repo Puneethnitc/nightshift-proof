@@ -978,3 +978,58 @@ Each entry must record:
    submit feedback form, publish X/LinkedIn posts, complete and save the
    hackathon submission, optionally star Omega. Do not submit the old v6
    narrated file as v9.
+
+## 2026-12-23 17:58–18:35 IST — owner-recorded narration muxed into final v9 demo; docs aligned
+
+1. **Owner recordings:** the project owner recorded their own human voice on a
+   phone for 10 of the 11 v9 demo scenes (mono AAC 48 kHz M4A clips) and
+   intentionally left the **1:44–2:04 Exact-head proof on public GitHub PR #6**
+   scene without narration. The 10 source clips are saved under
+   `docs/demo/recordings/` (`Title.m4a`, `Problem.m4a`, `Contract.m4a`,
+   `Qualifying run.m4a`, `Real role handoff.m4a`, `Tirion at work.m4a`,
+   `Live verification.m4a`, `Pull the plug.m4a`, `Morning report.m4a`,
+   `Closing.m4a`) with per-file bytes and SHA-256 recorded in
+   `docs/evidence/demo-voiceover-v9.json`. No synthetic TTS, neural TTS, or
+   voice cloning was used in the final cut.
+2. **Narration assembly:** per-clip leading/trailing silence was trimmed
+   (0.10 s / 0.08 s margins); pauses over 0.30 s were capped in `Contract`,
+   `Qualifying run`, `Real role handoff`, and `Pull the plug`; `Contract`
+   used `atempo=1.139` and `Pull the plug` `atempo=1.0225` to fit their
+   windows; clips were placed 0.06 s after each scene cut with 8 ms edge
+   fades. The combined 176.000 s track was raised +6 dB with a limiter
+   (measured -18.1 LUFS integrated, -1.4 dBTP true peak, 16-bit 48 kHz WAV)
+   and muxed without `-shortest`.
+3. **Final narrated v9 video:** `docs/demo/nightshift-proof-demo-v9-final.mp4`
+   — **176.000 s**, 1920×1080, 30 fps, H.264 High/yuv420p, 5,280 frames (video
+   stream copied from `docs/demo/nightshift-proof-demo-v9-silent.mp4` without
+   re-encoding) + AAC-LC stereo 48 kHz audio (measured ~156 kb/s; ~192 kb/s
+   target), **28,085,656 bytes**, SHA-256
+   `38fb38da04fd3353cab9b60d3d30c26b1e6837f86fc7e462cf4151139760e6fc`. Full
+   `ffmpeg -v error -i ... -f null -` decode passed; `ffprobe` confirms
+   176.000 s and the expected streams. Decoded-audio checks found active
+   speech (>-40 dB) in all 10 narrated scene windows and digital silence
+   (-120 dB peak) across the intentional 1:44–2:04 Exact-head proof window.
+   The final file has **not** been uploaded to YouTube/Loom.
+4. **Evidence added:** `docs/evidence/demo-voiceover-v9.json`
+   (`schema: nightshift-proof/demo-voiceover-v1`) records the final/silent
+   hashes, audio/video format, human-recorded provenance, intentional silent
+   scene, processing summary, and every source clip's byte count, SHA-256,
+   duration, pause cap, tempo adjustment, and final placement. The silent
+   source cut remains at `docs/demo/nightshift-proof-demo-v9-silent.mp4`
+   (24,513,121 bytes, SHA-256
+   `fb9d1d608cbe36b7153606f300f88f101a7d9098c1c142bdcfa9d55e16438192`).
+5. **Submission docs updated:** `README.md`, `docs/demo/README.md`,
+   `docs/demo/narration-script-v9.md`, `docs/SUBMISSION_PACKET.md`,
+   `docs/FEEDBACK_FORM_RESPONSE.md`, `docs/SOCIAL_POSTS.md`,
+   `docs/07_SUBMISSION_CHECKLIST.md`, `docs/06_DEMO_AND_STORY.md`, and
+   `docs/TOOL_FEEDBACK.md` now point to the final owner-narrated v9 cut,
+   disclose that 10 of 11 scenes are owner-recorded human narration with the
+   Exact-head proof scene intentionally silent, retain v6 only as disclosed
+   historical fallback, and keep the YouTube/Loom upload marked human-only.
+   Also corrected the documented X weighted character count from 277 to
+   **261** (demo placeholder and repo URL each counted as 23; draft text
+   unchanged) — still ≤280 with all required tags/facts.
+6. **Validation:** `git diff --check` clean; evidence JSON validated and
+   cross-checked against actual source/final file hashes; `npm run check`
+   passed **77/77** tests. The commit/push and post-push CI/SonarQube/Pages
+   verification are recorded in the next entry.
